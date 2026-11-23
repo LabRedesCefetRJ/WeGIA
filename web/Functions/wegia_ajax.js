@@ -34,17 +34,32 @@
         return (typeof msg === 'string' && msg.trim() !== '') ? msg : null;
     }
 
-    /** Mostra "Erro: <mensagem do servidor>" ou, sem mensagem, o texto padrão. */
-    function alertarErro(origem, padrao) {
+    /** Motivo do erro: a mensagem do servidor ou, num 403 sem corpo (permissao()), o aviso de permissão. */
+    function motivo(origem) {
         var msg = mensagemDoServidor(origem);
-        if (!msg && origem && typeof origem.responseText === 'string') {
+        if (!msg && origem && origem.status === 403) {
+            msg = 'Você não tem permissão para realizar esta ação.';
+        }
+        if (!msg && origem && typeof origem.responseText === 'string' && origem.responseText !== '') {
             console.error(origem.responseText);
         }
+        return msg;
+    }
+
+    /** Texto do erro para mostrar na tela (sem o prefixo "Erro:"). */
+    function mensagemErro(origem, padrao) {
+        return motivo(origem) || padrao || PADRAO;
+    }
+
+    /** Mostra "Erro: <motivo>" ou, sem motivo, o texto padrão. */
+    function alertarErro(origem, padrao) {
+        var msg = motivo(origem);
         alert(msg ? 'Erro: ' + msg : (padrao || PADRAO));
     }
 
     global.WegiaAjax = {
         mensagemDoServidor: mensagemDoServidor,
+        mensagemErro: mensagemErro,
         alertarErro: alertarErro
     };
 })(window);
