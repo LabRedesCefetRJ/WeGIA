@@ -346,9 +346,9 @@ try {
 
 								<div class="form-group">
 									<label>Status do Processo:</label>
-									<a href="lista_pa_status.php" class="btn btn-link p-0" title="Cadastrar e gerenciar status">
+									<button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0" title="Cadastrar status">
 										<i class="fa fa-plus"></i>
-									</a>
+									</button>
 
 									<select name="id_status" id="selectStatusProcesso" class="form-control select-status-processo" style="min-width: 200px;">
 										<?php foreach ($statusProcesso as $status): ?>
@@ -615,7 +615,7 @@ try {
 
 								<div>
 									<label>Status do Processo:</label>
-									<button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+									<button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0">
 										<i class="fa fa-plus"></i>
 									</button>
 
@@ -1454,6 +1454,7 @@ function formatCpfField(field) {
 	</script>
 
 	<script src="../../Functions/pa_status.js"></script>
+	<script src="../../Functions/cadastro_rapido.js"></script>
 
 	<script>
 		$(document).on('click', '.btn-editar-perfil', function() {

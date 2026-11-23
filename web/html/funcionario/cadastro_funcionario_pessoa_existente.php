@@ -106,6 +106,7 @@ try {
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="<?php echo WWW; ?>Functions/cadastro_rapido.js"></script>
 
   <script>
     console.log("oi");
@@ -280,7 +281,7 @@ try {
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="situacao">Situação<sup class="obrig">*</sup></label>
-                  <a onclick="adicionar_situacao()" aria-label="Adicionar situação"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                  <a href="#" role="button" onclick="adicionar_situacao(); return false;" title="Cadastrar situação" aria-label="Adicionar situação"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                   <div class="col-md-6">
                     <select class="form-control input-lg mb-md" name="situacao" id="situacao" required>
                       <option selected disabled>Selecionar</option>
@@ -295,7 +296,7 @@ try {
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="cargo">Cargo<sup class="obrig">*</sup></label>
-                  <a onclick="adicionar_cargo()" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                  <a href="#" role="button" onclick="adicionar_cargo(); return false;" title="Cadastrar cargo" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                   <div class="col-md-6">
                     <select class="form-control input-lg mb-md" name="cargo" id="cargo" required>
                       <option selected disabled>Selecionar</option>
@@ -606,6 +607,11 @@ try {
     }
 
     function adicionar_situacao() {
+      // Modal de cadastro rápido (Functions/cadastro_rapido.js)
+      if (window.WegiaCadastroRapido) {
+        WegiaCadastroRapido.situacao();
+        return;
+      }
       url = '../../dao/adicionar_situacao.php';
       var situacao = window.prompt("Cadastre uma Nova Situação:");
       if (!situacao) {

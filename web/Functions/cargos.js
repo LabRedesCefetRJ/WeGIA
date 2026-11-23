@@ -17,6 +17,11 @@ function gerarCargo() {
 }
 
 function adicionar_cargo() {
+    // Modal de cadastro rápido (Functions/cadastro_rapido.js), quando a página o carrega
+    if (window.WegiaCadastroRapido) {
+        WegiaCadastroRapido.cargo();
+        return;
+    }
     url = '../../controle/control.php';
     var cargo = window.prompt("Cadastre um Novo Cargo:");
     if (!cargo) {
