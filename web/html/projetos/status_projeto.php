@@ -94,6 +94,7 @@ $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 						<ol class="breadcrumbs">
 							<li><a href="../home.php"><i class="fa fa-home"></i></a></li>
 							<li><span>Projetos</span></li>
+							<li><a href="informacao_projeto.php">Informações Projetos</a></li>
 							<li><span>Status de Projetos</span></li>
 						</ol>
 						<a class="sidebar-right-toggle"><i class="fa fa-chevron-left"></i></a>

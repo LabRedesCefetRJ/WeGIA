@@ -85,6 +85,10 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                 <h4 class="mb-xlg">Informações do Projeto</h4>
                 <h5 class="obrig">Campos Obrigatórios(*)</h5>
 
+                <a href="status_projeto.php" class="btn btn-default btn-sm" style="margin-bottom: 15px;">
+                  <i class="fa fa-list"></i> Gerenciar status
+                </a>
+
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="nome_projeto">Nome do Projeto<sup class="obrig">*</sup></label>
                   <div class="col-md-8">
