@@ -33,13 +33,12 @@ function adicionarTurma() {
                 $('#nova_turma_descricao').val('');
                 recarregarListaTurmas();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         }
     });
@@ -63,12 +62,11 @@ function removerTurma(id_turma) {
             if (response.success) {
                 recarregarListaTurmas();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }

@@ -518,6 +518,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
   <script src="../../assets/vendor/jquery-datatables/media/js/jquery.dataTables.js"></script>
   <script src="../../assets/vendor/jquery-datatables-bs3/assets/js/datatables.js"></script>
   <script src="../../assets/vendor/select2/select2.min.js"></script>
+  <script src="../../Functions/wegia_ajax.js"></script>
   <script src="../../Functions/projetos_editar.js"></script>
   <script src="../../Functions/projetos_equipe.js"></script>
   <script src="../../Functions/projetos_atendido.js"></script>

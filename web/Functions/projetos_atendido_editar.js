@@ -23,12 +23,11 @@ function adicionarNovoStatusAtendido() {
                 carregarStatusAtendido();
                 alert('Status cadastrado com sucesso!');
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }
@@ -82,13 +81,12 @@ function submeterEdicaoAtendido() {
             if (response.success) {
                 window.location.href = 'editar_projeto.php?id_projeto=' + idProjeto + '&msg=Atendido atualizado com sucesso!';
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
                 $('#btn-salvar').prop('disabled', false).text('Salvar Alterações');
             }
         },
         error: function(xhr) {
-            alert('Erro ao salvar alterações.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr, 'Erro ao salvar alterações.');
             $('#btn-salvar').prop('disabled', false).text('Salvar Alterações');
         }
     });

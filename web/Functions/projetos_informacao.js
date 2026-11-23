@@ -76,12 +76,11 @@ function excluirStatus() {
         alert('Status excluído com sucesso.');
         location.reload();
       } else {
-        alert('Erro: ' + (response.message || 'Tente novamente.'));
+        WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
       }
     },
     error: function(xhr) {
-      var mensagem = xhr.responseJSON && xhr.responseJSON.message;
-      alert(mensagem ? 'Erro: ' + mensagem : 'Erro ao conectar com o servidor.');
+      WegiaAjax.alertarErro(xhr);
     }
   });
 }
