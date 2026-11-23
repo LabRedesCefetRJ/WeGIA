@@ -38,7 +38,7 @@ try {
 /** A descrição é gravada com entidades HTML (FILTER_SANITIZE_SPECIAL_CHARS); decodifica e escapa uma vez só. */
 function textoStatus(string $descricao): string
 {
-	return htmlspecialchars(html_entity_decode($descricao, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+	return htmlspecialchars(Util::decodificarEntidades($descricao), ENT_QUOTES, 'UTF-8');
 }
 
 $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');

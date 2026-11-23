@@ -231,7 +231,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                       <div class="form-group">
                         <label class="col-md-3 control-label" for="nome_projeto">Nome do Projeto<sup class="obrig">*</sup></label>
                         <div class="col-md-8">
-                          <input type="text" class="form-control" id="nome_projeto" value="<?= htmlspecialchars($projeto['nome']) ?>" required>
+                          <input type="text" class="form-control" id="nome_projeto" value="<?= htmlspecialchars(Util::decodificarEntidades($projeto['nome'])) ?>" required>
                         </div>
                       </div>
 
@@ -242,7 +242,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                             <option selected disabled>Selecionar</option>
                             <?php foreach ($tipos as $tipo): ?>
                               <option value="<?= $tipo['id_tipo'] ?>" <?= ($tipo['id_tipo'] == $projeto['id_tipo']) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($tipo['descricao']) ?>
+                                <?= htmlspecialchars(Util::decodificarEntidades($tipo['descricao'])) ?>
                               </option>
                             <?php endforeach; ?>
                           </select>
@@ -256,7 +256,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                             <option selected disabled>Selecionar</option>
                             <?php foreach ($locais as $local): ?>
                               <option value="<?= $local['id_local'] ?>" <?= ($local['id_local'] == $projeto['id_local']) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($local['nome']) ?>
+                                <?= htmlspecialchars(Util::decodificarEntidades($local['nome'])) ?>
                               </option>
                             <?php endforeach; ?>
                           </select>
@@ -270,7 +270,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                             <option selected disabled>Selecionar</option>
                             <?php foreach ($statusProjeto as $status): ?>
                               <option value="<?= $status['id_status'] ?>" <?= ($status['id_status'] == $projeto['id_status']) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($status['descricao']) ?>
+                                <?= htmlspecialchars(Util::decodificarEntidades($status['descricao'])) ?>
                               </option>
                             <?php endforeach; ?>
                           </select>
@@ -294,7 +294,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                       <div class="form-group">
                         <label class="col-md-3 control-label" for="descricao_projeto">Descrição</label>
                         <div class="col-md-8">
-                          <textarea class="form-control" id="descricao_projeto" rows="4"><?= htmlspecialchars($projeto['descricao'] ?? '') ?></textarea>
+                          <textarea class="form-control" id="descricao_projeto" rows="4"><?= htmlspecialchars(Util::decodificarEntidades($projeto['descricao'] ?? '')) ?></textarea>
                         </div>
                       </div>
 
@@ -338,7 +338,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                                   <option selected disabled>Selecionar Função</option>
                                   <?php foreach ($funcoes as $funcao): ?>
                                     <option value="<?= $funcao['id_funcao'] ?>">
-                                      <?= htmlspecialchars($funcao['descricao']) ?>
+                                      <?= htmlspecialchars(Util::decodificarEntidades($funcao['descricao'])) ?>
                                     </option>
                                   <?php endforeach; ?>
                                 </select>
@@ -519,6 +519,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
   <script src="../../assets/vendor/jquery-datatables-bs3/assets/js/datatables.js"></script>
   <script src="../../assets/vendor/select2/select2.min.js"></script>
   <script src="../../Functions/wegia_ajax.js"></script>
+  <script src="../../Functions/wegia_texto.js"></script>
   <script src="../../Functions/projetos_editar.js"></script>
   <script src="../../Functions/projetos_equipe.js"></script>
   <script src="../../Functions/projetos_atendido.js"></script>

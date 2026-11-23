@@ -121,14 +121,14 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                       <div class="form-group">
                         <label class="col-md-3 control-label" for="nome_turma">Nome<sup class="obrig">*</sup></label>
                         <div class="col-md-8">
-                          <input type="text" class="form-control" id="nome_turma" maxlength="150" value="<?= htmlspecialchars($turma['nome']) ?>" required>
+                          <input type="text" class="form-control" id="nome_turma" maxlength="150" value="<?= htmlspecialchars(Util::decodificarEntidades($turma['nome'])) ?>" required>
                         </div>
                       </div>
 
                       <div class="form-group">
                         <label class="col-md-3 control-label" for="descricao_turma">Descrição</label>
                         <div class="col-md-8">
-                          <textarea class="form-control" id="descricao_turma" maxlength="255" rows="4"><?= htmlspecialchars($turma['descricao'] ?? '') ?></textarea>
+                          <textarea class="form-control" id="descricao_turma" maxlength="255" rows="4"><?= htmlspecialchars(Util::decodificarEntidades($turma['descricao'] ?? '')) ?></textarea>
                         </div>
                       </div>
 

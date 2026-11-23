@@ -85,7 +85,9 @@ function recarregarListaTurmas() {
             tabelaTurmas.clear();
             if (response.success && response.data) {
                 $.each(response.data, function(i, turma) {
-                    const descricao = turma.descricao || '--';
+                    // Os textos vêm gravados com entidades HTML; decodifica antes de escapar
+                    const nome      = WegiaTexto.decodificar(turma.nome);
+                    const descricao = WegiaTexto.decodificar(turma.descricao) || '--';
                     const turmaId = parseInt(turma.id_turma, 10);
                     if(!Number.isFinite(turmaId)){
                         return;
@@ -102,7 +104,7 @@ function recarregarListaTurmas() {
                         '<i class="fa fa-trash"></i></button>';
 
                     tabelaTurmas.row.add([
-                        escapeHtml(turma.nome),
+                        escapeHtml(nome),
                         escapeHtml(descricao),
                         acoes
                     ]).nodes().to$().attr('id', 'turma-' + turmaId);

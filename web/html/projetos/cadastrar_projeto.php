@@ -103,7 +103,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                     <select class="form-control input-lg mb-md" id="tipo_projeto" required>
                       <option selected disabled>Selecionar</option>
                       <?php foreach ($tipos as $tipo): ?>
-                        <option value="<?= $tipo['id_tipo'] ?>"><?= htmlspecialchars($tipo['descricao']) ?></option>
+                        <option value="<?= $tipo['id_tipo'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($tipo['descricao'])) ?></option>
                       <?php endforeach; ?>
                     </select>
                   </div>
@@ -116,7 +116,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                     <select class="form-control input-lg mb-md" id="local_projeto" required>
                       <option selected disabled>Selecionar</option>
                       <?php foreach ($locais as $local): ?>
-                        <option value="<?= $local['id_local'] ?>"><?= htmlspecialchars($local['nome']) ?></option>
+                        <option value="<?= $local['id_local'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($local['nome'])) ?></option>
                       <?php endforeach; ?>
                     </select>
                   </div>
@@ -129,7 +129,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                     <select class="form-control input-lg mb-md" id="status_projeto" required>
                       <option selected disabled>Selecionar</option>
                       <?php foreach ($statusProjeto as $status): ?>
-                        <option value="<?= $status['id_status'] ?>"><?= htmlspecialchars($status['descricao']) ?></option>
+                        <option value="<?= $status['id_status'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($status['descricao'])) ?></option>
                       <?php endforeach; ?>
                     </select>
                   </div>
