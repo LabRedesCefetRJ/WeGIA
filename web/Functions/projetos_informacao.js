@@ -79,8 +79,9 @@ function excluirStatus() {
         alert('Erro: ' + (response.message || 'Tente novamente.'));
       }
     },
-    error: function() {
-      alert('Erro ao conectar com o servidor.');
+    error: function(xhr) {
+      var mensagem = xhr.responseJSON && xhr.responseJSON.message;
+      alert(mensagem ? 'Erro: ' + mensagem : 'Erro ao conectar com o servidor.');
     }
   });
 }

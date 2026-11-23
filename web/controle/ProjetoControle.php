@@ -120,11 +120,12 @@ class ProjetoControle
 
             $csrf_token = $_POST['csrf_token'] ?? null;
             if (!Csrf::validateToken($csrf_token)) {
+                http_response_code(403);
                 echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
                 return;
             }
 
-            $id_status = filter_input(INPUT_POST, 'id_status', FILTER_SANITIZE_NUMBER_INT);
+            $id_status =filter_input(INPUT_POST, 'id_status', FILTER_SANITIZE_NUMBER_INT);
 
             if (!$id_status || $id_status < 1) {
                 echo json_encode(['success' => false, 'message' => 'Status inválido']);
