@@ -238,8 +238,15 @@
     }
 
     function tokenCsrf() {
-        var campo = document.querySelector('input[name="csrf_token"]');
+        var campo = document.querySelector('input[name="csrf_token"], input#csrf_token');
         return campo ? campo.value : '';
+    }
+
+    /** Converte entidades HTML (descrições gravadas com FILTER_SANITIZE_SPECIAL_CHARS) em texto. */
+    function decodificarEntidades(texto) {
+        var area = document.createElement('textarea');
+        area.innerHTML = texto;
+        return area.value;
     }
 
     window.WegiaCadastroRapido = {
@@ -322,6 +329,29 @@
                     document.querySelectorAll('.select-status-processo, #status-processo').forEach(function (select) {
                         adicionarOpcao(select, item, select === selectAlvo);
                     });
+                }
+            });
+        },
+
+        statusProjeto: function (opcoes) {
+            opcoes = opcoes || {};
+            abrir({
+                titulo: 'Novo status',
+                subtitulo: 'Status de projeto',
+                rotulo: 'Nome do status',
+                placeholder: 'Ex.: Em andamento',
+                maxlength: 100,
+                linkGerenciar: 'status_projeto.php',
+                textoGerenciar: 'Gerenciar status',
+                origem: document.activeElement,
+                corpo: function (descricao) {
+                    return {nomeClasse: 'ProjetoControle', metodo: 'adicionarStatus', status: descricao, csrf_token: tokenCsrf()};
+                },
+                extrairItem: function (dados) {
+                    return {id: dados.novo.id_status, descricao: decodificarEntidades(dados.novo.descricao)};
+                },
+                aoSalvar: function (item) {
+                    adicionarOpcao(document.querySelector(opcoes.select || '#status_projeto'), item, true);
                 }
             });
         }

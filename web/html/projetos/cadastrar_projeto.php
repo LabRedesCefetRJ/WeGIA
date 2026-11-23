@@ -120,7 +120,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="status_projeto">Status<sup class="obrig">*</sup></label>
-                  <a onclick="adicionar_status()" style="cursor:pointer"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
+                  <a onclick="WegiaCadastroRapido.statusProjeto()" style="cursor:pointer" title="Cadastrar status"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
                   <div class="col-md-8">
                     <select class="form-control input-lg mb-md" id="status_projeto" required>
                       <option selected disabled>Selecionar</option>
@@ -173,6 +173,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
+  <script src="../../Functions/cadastro_rapido.js"></script>
   <script src="../../Functions/projetos_cadastrar.js"></script>
 
   <script type="text/javascript">

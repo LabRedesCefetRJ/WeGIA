@@ -55,22 +55,7 @@ function adicionar_local() {
   .catch(function() { alert('Erro ao adicionar local.'); });
 }
 
-function adicionar_status() {
-  var status = window.prompt('Cadastre um Novo Status:');
-  if (!status || !status.trim()) return;
-
-  fetch(CONTROL_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nomeClasse: 'ProjetoControle', metodo: 'adicionarStatus', status: status.trim(), csrf_token: $('#csrf_token').val() })
-  })
-  .then(function(r) { return r.json(); })
-  .then(function(dados) {
-    if (dados.erro) { alert(dados.erro); return; }
-    recarregarSelects(dados);
-  })
-  .catch(function() { alert('Erro ao adicionar status.'); });
-}
+// O "+" do status usa WegiaCadastroRapido.statusProjeto() (Functions/cadastro_rapido.js).
 
 function limparFormulario() {
   $('#nome_projeto').val('');

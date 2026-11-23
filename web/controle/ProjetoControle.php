@@ -8,6 +8,7 @@ require_once ROOT . "/classes/projetos/Projeto.php";
 require_once ROOT . "/classes/Util.php";
 require_once ROOT . "/classes/Csrf.php";
 require_once ROOT . "/controle/FuncionarioControle.php";
+require_once ROOT . "/html/permissao/permissao.php";
 
 /**
  * Padrão de resposta das requisições AJAX deste controller:
@@ -72,15 +73,72 @@ class ProjetoControle
         }
     }
 
+    // ================== STATUS DE PROJETO (tela html/projetos/status_projeto.php) ==================
+
+    /** Tamanho da coluna projeto_status.descricao */
+    private const TAMANHO_STATUS = 100;
+
+    /** Escrita em status de projeto exige gravar no recurso 81 (Projetos), como o cadastro. */
+    private function exigirPermissaoEscritaStatus(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
+            throw new InvalidArgumentException('Método não permitido.', 405);
+
+        permissaoOuLancar($_SESSION['id_pessoa'], 81, 3);
+    }
+
+    /**
+     * Valida a descrição do status. Ela é gravada com FILTER_SANITIZE_SPECIAL_CHARS,
+     * como no cadastro, porque as telas de projetos montam o HTML com esse valor.
+     */
+    private function descricaoStatusOuLancar($valor): string
+    {
+        $descricao = Util::textoObrigatorioOuLancar(filter_var($valor ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Status não informado.');
+
+        if (mb_strlen($descricao) > self::TAMANHO_STATUS)
+            throw new InvalidArgumentException('O nome do status é muito longo (máximo de ' . self::TAMANHO_STATUS . ' caracteres).', 422);
+
+        return $descricao;
+    }
+
     public function adicionarStatus()
     {
         try {
             $data = $this->lerJSON();
             Csrf::validarOuLancar($data['csrf_token'] ?? null);
-            $status = Util::textoObrigatorioOuLancar(filter_var($data['status'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Status não informado.');
+            $this->exigirPermissaoEscritaStatus();
+            $status = $this->descricaoStatusOuLancar($data['status'] ?? '');
 
-            $this->projetoDAO->adicionarStatusProjeto($status);
-            Util::responderJson(['sucesso' => true, 'status' => $this->projetoDAO->listarStatusProjeto()]);
+            if ($this->projetoDAO->existeStatusProjeto($status))
+                throw new InvalidArgumentException('Já existe um status com essa descrição.', 409);
+
+            $id_status = $this->projetoDAO->adicionarStatusProjeto($status);
+            Util::responderJson([
+                'sucesso' => true,
+                'novo'    => ['id_status' => $id_status, 'descricao' => $status],
+                'status'  => $this->projetoDAO->listarStatusProjeto(),
+            ]);
+        } catch (Exception $e) {
+            Util::tratarException($e, self::ERRO_INTERNO);
+        }
+    }
+
+    public function atualizarStatus()
+    {
+        try {
+            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
+            $this->exigirPermissaoEscritaStatus();
+            $id_status = Util::idOuLancar($_POST['id_status'] ?? null, 'Status inválido');
+            $descricao = $this->descricaoStatusOuLancar($_POST['descricao'] ?? '');
+
+            if ($this->projetoDAO->buscarStatusProjeto($id_status) === null)
+                throw new InvalidArgumentException('Status não encontrado.', 404);
+
+            if ($this->projetoDAO->existeStatusProjeto($descricao, $id_status))
+                throw new InvalidArgumentException('Já existe um status com essa descrição.', 409);
+
+            $this->projetoDAO->atualizarStatusProjeto($id_status, $descricao);
+            Util::responderJson(['success' => true]);
         } catch (Exception $e) {
             Util::tratarException($e, self::ERRO_INTERNO);
         }
@@ -90,6 +148,7 @@ class ProjetoControle
     {
         try {
             Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
+            $this->exigirPermissaoEscritaStatus();
             $id_status = Util::idOuLancar($_POST['id_status'] ?? null, 'Status inválido');
 
             if ($this->projetoDAO->statusEmUso($id_status))

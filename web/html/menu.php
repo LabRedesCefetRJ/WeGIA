@@ -579,6 +579,12 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 							<span>Informações Projetos</span>
 						</a>
 					</li>
+					<li>
+						<a href="<?= WWW ?>html/projetos/status_projeto.php">
+							<i class="fa-solid fa-tags"></i>
+							<span>Status de Projetos</span>
+						</a>
+					</li>
 				</ul>
 			</li>
 			<!--fim projetos-->
