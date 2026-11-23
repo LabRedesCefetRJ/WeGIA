@@ -97,6 +97,48 @@ class Util
         self::validarNomePessoaOuLancar($nome, $campo, $codigo);
     }
 
+    /**
+     * Retorna o valor como id inteiro positivo ou lança InvalidArgumentException com a mensagem informada.
+     * Ex.: $id = Util::idOuLancar($_POST['id'] ?? null, 'Turma inválida');
+     */
+    public static function idOuLancar($valor, string $mensagem, int $codigo = 422): int
+    {
+        $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($id === false) {
+            throw new InvalidArgumentException($mensagem, $codigo);
+        }
+
+        return $id;
+    }
+
+    /**
+     * Retorna o texto sem espaços nas pontas ou lança InvalidArgumentException se ele estiver vazio.
+     */
+    public static function textoObrigatorioOuLancar($valor, string $mensagem, int $codigo = 422): string
+    {
+        $texto = is_string($valor) ? trim($valor) : '';
+
+        if ($texto === '') {
+            throw new InvalidArgumentException($mensagem, $codigo);
+        }
+
+        return $texto;
+    }
+
+    /**
+     * Envia uma resposta JSON com o código HTTP informado.
+     */
+    public static function responderJson(array $corpo, int $codigoHttp = 200): void
+    {
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
+
+        http_response_code($codigoHttp);
+        echo json_encode($corpo);
+    }
+
     public static function primeiroSobrenome(?string $sobrenome): string
     {
         if ($sobrenome === null || trim($sobrenome) === '') {
@@ -191,9 +233,12 @@ class Util
     }
 
     /**
-     * Registra o log de erro e emite um JSON para o cliente
+     * Registra o log de erro e emite um JSON para o cliente.
+     *
+     * Com $mensagemErroInterno, erros 5xx respondem essa mensagem genérica em vez
+     * da mensagem da exceção, que pode trazer detalhes internos (o log fica completo).
      */
-    public static function tratarException(Throwable $e): void
+    public static function tratarException(Throwable $e, ?string $mensagemErroInterno = null): void
     {
         // Log interno com o rastreio completo da exceção
         error_log($e->__toString());
@@ -217,6 +262,10 @@ class Util
         if ($e instanceof PaymentServiceException) {
             echo json_encode([
                 'erro' => $e->getMensagemCliente()
+            ]);
+        } elseif ($httpCode >= 500 && $mensagemErroInterno !== null) {
+            echo json_encode([
+                'erro' => $mensagemErroInterno
             ]);
         } elseif ($e instanceof PDOException) {
             echo json_encode([

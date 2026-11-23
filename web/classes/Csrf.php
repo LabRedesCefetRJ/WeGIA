@@ -39,4 +39,15 @@ class Csrf
         return isset($_SESSION['csrf_token']) &&
             hash_equals($_SESSION['csrf_token'], (string) $token);
     }
+
+    /**
+     * Valida o token e lança InvalidArgumentException com código 403 se for inválido.
+     * Feito para ser usado dentro de um try cujo catch chama Util::tratarException().
+     */
+    public static function validarOuLancar(?string $token): void
+    {
+        if (!self::validateToken($token)) {
+            throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
+        }
+    }
 }
