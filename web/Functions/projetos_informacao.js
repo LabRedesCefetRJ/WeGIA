@@ -59,8 +59,21 @@ function excluirStatus() {
     return;
   }
 
-  alert('Atenção: só é possível excluir status que não estejam sendo utilizados por nenhum projeto.');
+  var nomeStatus = $('#filtro_status option:selected').text();
 
+  WegiaConfirmacao.perguntar({
+    titulo: 'Excluir status',
+    mensagem: 'Deseja excluir o status "' + nomeStatus + '"?',
+    detalhe: 'Só é possível excluir status que não estejam sendo utilizados por nenhum projeto.',
+    textoConfirmar: 'Excluir'
+  }).then(function(confirmou) {
+    if (confirmou) {
+      enviarExclusaoStatus(idStatus);
+    }
+  });
+}
+
+function enviarExclusaoStatus(idStatus) {
   $.ajax({
     url: '../../controle/control.php',
     type: 'POST',

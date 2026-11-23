@@ -131,6 +131,7 @@ $msg = isset($_GET['msg']) ? htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8')
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
   <script>window.projetosData = <?= json_encode($projetos) ?>;</script>
   <script src="../../Functions/wegia_ajax.js"></script>
+  <script src="../../Functions/wegia_confirmacao.js"></script>
   <script src="../../Functions/projetos_informacao.js"></script>
   <script>
     $(function() {
