@@ -195,6 +195,9 @@ try {
 					<button type="button" class="btn btn-primary" style="margin-bottom: 15px;" data-toggle="modal" data-target="#modalNovoProcesso">
 						<i class="fa fa-plus"></i> Cadastrar Novo Processo
 					</button>
+					<a href="lista_pa_status.php" class="btn btn-default" style="margin-bottom: 15px;">
+						<i class="fa fa-list"></i> Gerenciar status
+					</a>
 				</div>
 
 				<section class="panel panel-primary">
@@ -343,9 +346,9 @@ try {
 
 								<div class="form-group">
 									<label>Status do Processo:</label>
-									<button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+									<a href="lista_pa_status.php" class="btn btn-link p-0" title="Cadastrar e gerenciar status">
 										<i class="fa fa-plus"></i>
-									</button>
+									</a>
 
 									<select name="id_status" id="selectStatusProcesso" class="form-control select-status-processo" style="min-width: 200px;">
 										<?php foreach ($statusProcesso as $status): ?>

@@ -24,6 +24,9 @@ class PaStatusControle
 
             $dao = new PaStatusDAO();
 
+            if ($dao->existeDescricao($descricao))
+                throw new InvalidArgumentException('Já existe um status com essa descrição.', 400);
+
             if (!$dao->inserir($descricao))
                 throw new Exception('Erro ao inserir nova descrição', 500);
 
@@ -35,47 +38,99 @@ class PaStatusControle
         }
     }
 
+    /**
+     * Status que vêm com o sistema. O código depende deles (1 é o status
+     * inicial de um processo e 2, "Concluído", libera o cadastro do atendido),
+     * então não podem ser renomeados nem excluídos.
+     */
+    public const STATUS_SISTEMA = [1, 2, 3, 4];
+
+    private const PAGINA_LISTA = '../html/atendido/lista_pa_status.php';
+
+    /**
+     * Valida método, token CSRF e permissão de gravação em Processo de Aceitação.
+     */
+    private function validarRequisicaoDeEscrita(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            throw new InvalidArgumentException('Método não permitido.', 405);
+        }
+
+        require_once ROOT . '/classes/Csrf.php';
+        if (!Csrf::validateToken($_POST['csrf_token'] ?? null)) {
+            throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
+        }
+
+        require_once ROOT . '/html/permissao/permissao.php';
+        permissao($_SESSION['id_pessoa'], 14, 7);
+    }
+
+    private function voltarParaLista(?string $erro = null): void
+    {
+        if ($erro !== null) {
+            $_SESSION['mensagem_erro'] = $erro;
+        }
+        header('Location: ' . self::PAGINA_LISTA);
+        exit();
+    }
+
     public function atualizar()
     {
-        try {
-            $id = intval($_POST['id'] ?? 0);
-            $descricao = trim($_POST['descricao'] ?? '');
-            if ($id <= 0 || empty($descricao)) {
-                throw new InvalidArgumentException('ID e descrição são obrigatórios.');
-            }
+        $this->validarRequisicaoDeEscrita();
 
-            $dao = new PaStatusDAO();
-            $dao->atualizar($id, $descricao);
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+        $descricao = trim((string)($_POST['descricao'] ?? ''));
 
-            $_SESSION['msg'] = 'Status atualizado com sucesso!';
-            header('Location: ../html/lista_pa_status.php');
-            exit();
-        } catch (Exception $e) {
-            $_SESSION['mensagem_erro'] = 'Erro ao atualizar status.';
-            header('Location: ../html/lista_pa_status.php');
-            exit();
+        if (!$id || $id < 1) {
+            $this->voltarParaLista('Status inválido.');
         }
+        if ($descricao === '' || mb_strlen($descricao) > 512) {
+            $this->voltarParaLista('Informe uma descrição com até 512 caracteres.');
+        }
+        if (in_array($id, self::STATUS_SISTEMA, true)) {
+            $this->voltarParaLista('Os status padrão do sistema não podem ser alterados.');
+        }
+
+        $dao = new PaStatusDAO();
+        if ($dao->buscarPorId($id) === null) {
+            $this->voltarParaLista('Status não encontrado.');
+        }
+        if ($dao->existeDescricao($descricao, $id)) {
+            $this->voltarParaLista('Já existe um status com essa descrição.');
+        }
+
+        $dao->atualizar($id, $descricao);
+
+        $_SESSION['msg'] = 'Status atualizado com sucesso!';
+        $this->voltarParaLista();
     }
 
     public function excluir()
     {
-        try {
-            $id = intval($_GET['id'] ?? 0);
-            if ($id <= 0) {
-                throw new InvalidArgumentException('ID inválido.');
-            }
+        $this->validarRequisicaoDeEscrita();
 
-            $dao = new PaStatusDAO();
-            $dao->excluir($id);
-
-            $_SESSION['msg'] = 'Status excluído com sucesso!';
-            header('Location: ../html/lista_pa_status.php');
-            exit();
-        } catch (Exception $e) {
-            $_SESSION['mensagem_erro'] = 'Erro ao excluir status.';
-            header('Location: ../html/lista_pa_status.php');
-            exit();
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) {
+            $this->voltarParaLista('Status inválido.');
         }
+        if (in_array($id, self::STATUS_SISTEMA, true)) {
+            $this->voltarParaLista('Os status padrão do sistema não podem ser excluídos.');
+        }
+
+        $dao = new PaStatusDAO();
+        if ($dao->buscarPorId($id) === null) {
+            $this->voltarParaLista('Status não encontrado.');
+        }
+
+        $usos = $dao->contarUsos($id);
+        if ($usos > 0) {
+            $this->voltarParaLista("Não é possível excluir: o status está em uso em {$usos} processo(s)/etapa(s). Altere o status deles antes.");
+        }
+
+        $dao->excluir($id);
+
+        $_SESSION['msg'] = 'Status excluído com sucesso!';
+        $this->voltarParaLista();
     }
 
     public function listar(): array
