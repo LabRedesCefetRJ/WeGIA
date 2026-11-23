@@ -1,269 +1,246 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
-
-if (session_status() === PHP_SESSION_NONE)
+if (session_status() === PHP_SESSION_NONE) {
 	session_start();
+}
 
 if (!isset($_SESSION['usuario'])) {
-	header("Location: " . WWW . "index.php");
-	exit();
+	header("Location: ../../index.php");
+	exit(401);
 } else {
 	session_regenerate_id();
 }
 
+// Ver a tela: Permissões (como antes). Cadastrar, renomear e excluir: gravação em Funcionário (CargoControle)
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
 permissao($_SESSION['id_pessoa'], 91, 1);
 
-$conexao = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
+require_once ROOT . '/dao/CargoDAO.php';
+require_once ROOT . '/controle/CargoControle.php';
+require_once ROOT . '/classes/Util.php';
+require_once ROOT . '/classes/Csrf.php';
+require_once ROOT . '/html/personalizacao_display.php';
+require_once ROOT . '/html/geral/msg.php';
 
-// Adiciona a Função display_campo($nome_campo, $tipo_campo)
-require_once ROOT . "/html/personalizacao_display.php";
-$cargo = mysqli_query($conexao, "SELECT * FROM cargo");
+try {
+	$listaCargos = (new CargoDAO())->listarComUso();
+} catch (Exception $e) {
+	Util::tratarException($e);
+	header("Location: ../home.php");
+	exit();
+}
+
+$error = $_SESSION['mensagem_erro'] ?? '';
+unset($_SESSION['mensagem_erro']);
+$csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
-<html class="fixed" lang="pt-br">
+<html class="fixed">
 
 <head>
-
-	<!-- Basic -->
 	<meta charset="UTF-8">
-	<title>Listar Cargos</title>
-	<!-- Mobile Metas -->
-	<!-- Mobile Metas -->
+	<title>Cargos</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-	<link href="http://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700,800|Shadows+Into+Light" rel="stylesheet" type="text/css">
-	<!-- Vendor CSS -->
+
 	<link rel="stylesheet" href="../../assets/vendor/bootstrap/css/bootstrap.css" />
 	<link rel="stylesheet" href="../../assets/vendor/font-awesome/css/font-awesome.css" />
-	<link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.1.1/css/all.css">
-	<link rel="stylesheet" href="../../assets/vendor/magnific-popup/magnific-popup.css" />
-	<link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
 	<link rel="icon" href="<?php display_campo("Logo", 'file'); ?>" type="image/x-icon" id="logo-icon">
-
-	<!-- Specific Page Vendor CSS -->
-	<link rel="stylesheet" href="../../assets/vendor/select2/select2.css" />
-	<link rel="stylesheet" href="../../assets/vendor/jquery-datatables-bs3/assets/css/datatables.css" />
-
-	<!-- Theme CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
-
-	<!-- Skin CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/skins/default.css" />
-
-	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
-
-	<!-- Head Libs -->
+	<link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.1.1/css/all.css">
 	<script src="../../assets/vendor/modernizr/modernizr.js"></script>
 
-	<!-- Vendor -->
 	<script src="../../assets/vendor/jquery/jquery.min.js"></script>
 	<script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
 	<script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
 	<script src="../../assets/vendor/nanoscroller/nanoscroller.js"></script>
-	<script src="../../assets/vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
-	<script src="../../assets/vendor/magnific-popup/magnific-popup.js"></script>
-	<script src="../../assets/vendor/jquery-placeholder/jquery.placeholder.js"></script>
-
-	<!-- Specific Page Vendor -->
-	<script src="../../assets/vendor/jquery-autosize/jquery.autosize.js"></script>
-
-	<!-- Theme Base, Components and Settings -->
 	<script src="../../assets/javascripts/theme.js"></script>
-
-	<!-- Theme Custom -->
 	<script src="../../assets/javascripts/theme.custom.js"></script>
-
-	<!-- Theme Initialization Files -->
 	<script src="../../assets/javascripts/theme.init.js"></script>
-
-
-	<!-- javascript functions -->
-	<script src="<?php echo WWW; ?>Functions/onlyNumbers.js"></script>
-	<script src="<?php echo WWW; ?>Functions/onlyChars.js"></script>
-	<script src="<?php echo WWW; ?>Functions/mascara.js"></script>
-	<script src="<?php echo WWW; ?>Functions/cargos.js"></script>
-
-	<script type="text/javascript">
+	<script>
 		$(function() {
-			$("#header").load("<?php echo WWW; ?>html/header.php");
-			$(".menuu").load("<?php echo WWW; ?>html/menu.php");
+			$("#header").load("../header.php");
+			$(".menuu").load("../menu.php");
 		});
 	</script>
-
-
+	<style>
+		.tabela-cargos td { vertical-align: middle !important; }
+		.tabela-cargos .acoes { white-space: nowrap; width: 1%; }
+		.tabela-cargos .form-renomear { display: flex; gap: 6px; }
+		.tabela-cargos .form-renomear input { min-width: 180px; }
+	</style>
 </head>
 
 <body>
 	<section class="body">
-		<!-- start: header -->
-		<header id="header">
-		</header>
-		<!-- end: header -->
-
+		<div id="header"></div>
 		<div class="inner-wrapper">
-			<!-- start: sidebar -->
-			<aside id="sidebar-left" class="sidebar-left menuu">
-			</aside>
+			<aside id="sidebar-left" class="sidebar-left menuu"></aside>
 
 			<section role="main" class="content-body">
 				<header class="page-header">
-					<h2>Cargos </h2>
+					<h2>Cargos</h2>
 					<div class="right-wrapper pull-right">
 						<ol class="breadcrumbs">
-							<li>
-								<a href="../home.php">
-									<i class="fa fa-home"></i>
-								</a>
-							</li>
-							<li><span>Páginas</span></li>
+							<li><a href="../home.php"><i class="fa fa-home"></i></a></li>
+							<li><span>Configurações</span></li>
 							<li><span>Cargos</span></li>
 						</ol>
 						<a class="sidebar-right-toggle"><i class="fa fa-chevron-left"></i></a>
 					</div>
 				</header>
 
-				<!-- start: page -->
-				<div class="row">
-					<section class="panel">
-						<header class="panel-heading">
-							<div class="panel-actions">
-								<a href="#" class="fa fa-caret-down"></a>
+				<?php sessionMsg(); ?>
+
+				<?php if ($error): ?>
+					<div class="alert alert-danger alert-block">
+						<a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
+						<p><?= htmlspecialchars($error) ?></p>
+					</div>
+				<?php endif; ?>
+
+				<div id="erro-novo-cargo" class="alert alert-danger" style="display: none;"></div>
+
+				<section class="panel panel-primary">
+					<header class="panel-heading">
+						<h2 class="panel-title">Novo cargo</h2>
+					</header>
+					<div class="panel-body">
+						<form id="formNovoCargo" class="form-inline">
+							<div class="form-group">
+								<label for="novo_cargo" class="sr-only">Descrição</label>
+								<input type="text" id="novo_cargo" class="form-control" maxlength="30" placeholder="Descrição do cargo" required style="min-width: 260px;">
 							</div>
-							<h2 class="panel-title">Cargos</h2>
-						</header>
-						<div class="panel-body">
-							<?php
-							if (isset($_GET['msg_c'])) {
-								$msg = $_GET['msg_c'];
-								echo ('<div class="alert alert-success" role="alert">
-										' . htmlspecialchars($msg) . '
-									  </div>');
-							} else if (isset($_GET['msg_e'])) {
-								$msg = $_GET['msg_e'];
-								echo ('<div class="alert alert-danger" role="alert">
-										' . htmlspecialchars($msg) . '
-									  </div>');
-							}
-							?>
-							<table class="table text-center table-bordered table-striped mb-none" id="datatable-default">
+							<button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Adicionar</button>
+						</form>
+					</div>
+				</section>
+
+				<section class="panel panel-primary">
+					<header class="panel-heading">
+						<h2 class="panel-title">Cargos cadastrados</h2>
+					</header>
+					<div class="panel-body">
+						<p class="text-muted">
+							Cargos de funcionários e voluntários. O que cada cargo pode acessar é definido em
+							<a href="cadastrar_permissoes.php">Permissões</a>. Os cargos padrão do sistema não podem ser
+							alterados nem excluídos. Um cargo só pode ser excluído quando nenhum funcionário ou voluntário
+							estiver nele; as permissões dele são excluídas junto.
+						</p>
+						<div class="table-responsive">
+							<table class="table table-bordered table-striped tabela-cargos">
 								<thead>
 									<tr>
-										<th>Id</th>
-										<th>Cargo</th>
-										<th>Salvar</th>
-										<th>Deletar</th>
+										<th>Descrição</th>
+										<th>Em uso</th>
+										<th>Permissões</th>
+										<th class="acoes">Ações</th>
 									</tr>
 								</thead>
-								<tbody id="tabela">
-									<?php
-									$cargos = mysqli_query($conexao, "SELECT * FROM `cargo`");
-									while ($row = $cargos->fetch_array(MYSQLI_ASSOC)) {
-										$id_cargo = $row['id_cargo'];
-										$cargo = htmlspecialchars($row['cargo'], ENT_QUOTES, 'UTF-8');
-										if ($id_cargo != 1 && $id_cargo != 2)
-											echo "<tr><td>$id_cargo</td><td><input id='$id_cargo' type='text' value='$cargo'></td><td><a id='a_$id_cargo' class='btn btn-primary' href='salvar_cargo.php?id_cargo=$id_cargo&value='>Salvar</a><td><a class='btn btn-danger' href='deletar_cargo.php?id_cargo=$id_cargo'>Deletar</a></td></tr>";
-									}
+								<tbody>
+									<?php foreach ($listaCargos as $cargo):
+										$id = (int)$cargo['id_cargo'];
+										$descricao = htmlspecialchars($cargo['cargo'] ?? '', ENT_QUOTES, 'UTF-8');
+										$qtdFuncionarios = (int)$cargo['qtd_funcionarios'];
+										$qtdVoluntarios = (int)$cargo['qtd_voluntarios'];
+										$qtdPermissoes = (int)$cargo['qtd_permissoes'];
+										$emUso = $qtdFuncionarios + $qtdVoluntarios;
+										$padrao = in_array($id, CargoControle::CARGOS_SISTEMA, true);
 									?>
+										<tr>
+											<td>
+												<?php if ($padrao): ?>
+													<?= $descricao ?> <span class="label label-default">Padrão do sistema</span>
+												<?php else: ?>
+													<form method="post" action="../../controle/control.php" class="form-renomear">
+														<input type="hidden" name="nomeClasse" value="CargoControle">
+														<input type="hidden" name="metodo" value="atualizar">
+														<input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+														<input type="hidden" name="id" value="<?= $id ?>">
+														<input type="text" name="descricao" class="form-control input-sm" value="<?= $descricao ?>" maxlength="30" required aria-label="Descrição do cargo">
+														<button type="submit" class="btn btn-sm btn-primary" title="Salvar a nova descrição"><i class="fa fa-save"></i> Salvar</button>
+													</form>
+												<?php endif; ?>
+											</td>
+											<td>
+												<?php if ($emUso === 0): ?>
+													<span class="text-muted">Não</span>
+												<?php else: ?>
+													<?= $qtdFuncionarios ?> funcionário(s)<?= $qtdVoluntarios ? ', ' . $qtdVoluntarios . ' voluntário(s)' : '' ?>
+												<?php endif; ?>
+											</td>
+											<td>
+												<?= $qtdPermissoes ? $qtdPermissoes . ' recurso(s)' : '<span class="text-muted">Nenhuma</span>' ?>
+											</td>
+											<td class="acoes">
+												<?php if (!$padrao): ?>
+													<form method="post" action="../../controle/control.php" class="form-excluir" data-descricao="<?= $descricao ?>" data-permissoes="<?= $qtdPermissoes ?>">
+														<input type="hidden" name="nomeClasse" value="CargoControle">
+														<input type="hidden" name="metodo" value="excluir">
+														<input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+														<input type="hidden" name="id" value="<?= $id ?>">
+														<button type="submit" class="btn btn-sm btn-danger" <?= $emUso ? 'disabled title="Em uso: altere o cargo dos funcionários/voluntários antes de excluir"' : 'title="Excluir cargo"' ?>>
+															<i class="fa fa-trash"></i> Excluir
+														</button>
+													</form>
+												<?php endif; ?>
+											</td>
+										</tr>
+									<?php endforeach; ?>
 								</tbody>
 							</table>
-						</div><br>
-						<button onclick="adicionar_cargo()" class="btn btn-primary pull-right">Adicionar cargo</button>
-					</section>
+						</div>
+					</div>
+				</section>
 			</section>
 		</div>
 	</section>
-	</div>
-	<!-- end: page -->
-	</section>
-	</div>
 
-	<div align="right">
-		<iframe src="https://www.wegia.org/software/footer/conf.html" width="200" height="60" style="border:none;"></iframe>
-	</div>
-	</section>
-
-	<!-- Vendor -->
 	<script>
-		$(document).ready(function() {
-
-			function atualiza() {
-				console.log($(this).val());
-				var id = this.id;
-				$("#a_" + id).attr("href", `salvar_cargo.php?id_cargo=${id}&value=${$(this).val()}`)
-			}
-
-			$("input").change(function() {
-				console.log($(this).val());
-				var id = this.id;
-				$("#a_" + id).attr("href", `salvar_cargo.php?id_cargo=${id}&value=${$(this).val()}`)
-			})
-
-			setInterval(function() {
-				$("input").change(function() {
-					console.log($(this).val());
-					var id = this.id;
-					$("#a_" + id).attr("href", `salvar_cargo.php?id_cargo=${id}&value=${$(this).val()}`)
-				})
-			}, 300)
-		})
-	</script>
-	<script>
-		$(document).ready(function() {
-			setTimeout(function() {
-				$(".alert").fadeOut();
-				window.history.replaceState({}, document.title, window.location.pathname);
-			}, 3000);
+		// Exclusão: pede confirmação mostrando o nome do cargo
+		document.querySelectorAll('.form-excluir').forEach(function(form) {
+			form.addEventListener('submit', function(e) {
+				var permissoes = parseInt(form.dataset.permissoes, 10);
+				var aviso = permissoes ? ' As ' + permissoes + ' permissão(ões) dele também serão excluídas.' : '';
+				if (!confirm('Deseja excluir o cargo "' + form.dataset.descricao + '"?' + aviso + ' Essa ação não pode ser desfeita.')) {
+					e.preventDefault();
+				}
+			});
 		});
 
-		function adicionar_cargo() {
-			url = '../../controle/control.php';
-			var cargo = window.prompt("Cadastre um Novo Cargo:");
-			if (!cargo) {
-				return
+		// Novo cargo
+		document.getElementById('formNovoCargo').addEventListener('submit', function(e) {
+			e.preventDefault();
+			var campo = document.getElementById('novo_cargo');
+			var erro = document.getElementById('erro-novo-cargo');
+			var descricao = campo.value.trim();
+			erro.style.display = 'none';
+			if (!descricao) {
+				return;
 			}
-			situacao = cargo.trim();
-			if (cargo == '') {
-				return
-			}
-			data = {
-				nomeClasse: 'CargoControle',
-				metodo: 'incluir',
-				cargo: cargo
-			};
-
-			$.ajax({
-				type: "POST",
-				url: url,
-				data: JSON.stringify(data),
-				contentType: "application/json",
-				success: function(response) {
-					window.location.reload();
-				},
-				dataType: 'text'
+			fetch('../../controle/control.php', {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({
+					nomeClasse: 'CargoControle',
+					metodo: 'incluir',
+					cargo: descricao
+				})
+			}).then(function(resposta) {
+				if (!resposta.ok) {
+					return resposta.json().catch(function() { return {}; }).then(function(corpo) {
+						throw new Error(corpo.erro || corpo.mensagem || 'Não foi possível cadastrar o cargo.');
+					});
+				}
+				window.location.reload();
+			}).catch(function(err) {
+				erro.textContent = err.message;
+				erro.style.display = 'block';
 			});
-		}
+		});
 	</script>
-	<script src="../../assets/vendor/select2/select2.js"></script>
-	<script src="../../assets/vendor/jquery-datatables/media/js/jquery.dataTables.js"></script>
-	<script src="../../assets/vendor/jquery-datatables/extras/TableTools/js/dataTables.tableTools.min.js"></script>
-	<script src="../../assets/vendor/jquery-datatables-bs3/assets/js/datatables.js"></script>
-
-	<!-- Theme Base, Components and Settings -->
-	<script src="../../assets/javascripts/theme.js"></script>
-
-	<!-- Theme Custom -->
-	<script src="../../assets/javascripts/theme.custom.js"></script>
-
-	<!-- Theme Initialization Files -->
-	<script src="../../assets/javascripts/theme.init.js"></script>
-
-
-	<!-- Examples -->
-	<script src="../../assets/javascripts/tables/examples.datatables.default.js"></script>
-	<script src="../../assets/javascripts/tables/examples.datatables.row.with.details.js"></script>
-	<script src="../../assets/javascripts/tables/examples.datatables.tabletools.js"></script>
 </body>
 
 </html>
