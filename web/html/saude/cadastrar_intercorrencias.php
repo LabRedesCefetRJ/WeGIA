@@ -10,16 +10,10 @@ if (!isset($_SESSION['usuario'])) {
   exit();
 }
 
-if (!isset($_SESSION['id_fichamedica'])) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/cadastrar_intercorrencias.php');
-  exit;
-}
-
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
 
 require_once "./verifica_permissao_saude.php";
 
-include_once '../../classes/Cache.php';
 require_once "../personalizacao_display.php";
 
 require_once ROOT . "/controle/SaudeControle.php";
@@ -30,16 +24,18 @@ if (!is_numeric($_GET['id_fichamedica']) || $_GET['id_fichamedica'] < 1) {
 }
 
 $id = $_GET['id_fichamedica'];
-$cache = new Cache();
-$teste = $cache->read($id);
+// Busca sempre do banco pelo id da URL (antes vinha de um cache de arquivo
+// compartilhado entre usuários e entidades - issue #1601)
+$_SESSION['id_fichamedica'] = (new SaudeDAO())->listar($id);
+if (empty(json_decode($_SESSION['id_fichamedica'], true))) {
+  $_SESSION['msg'] = "Ficha médica não encontrada.";
+  $_SESSION['tipo'] = "error";
+  header('Location: ../home.php');
+  exit();
+}
 $_SESSION['id_upload_med'] = $id;
 require_once "../../dao/Conexao.php";
 $pdo = Conexao::connect();
-
-if (!isset($teste)) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/cadastrar_intercorrencias.php?id_fichamedica=' . $id . '&id=' . $id);
-  exit;
-}
 
 $teste = $pdo->query("SELECT nome, f.id_funcionario FROM pessoa p JOIN funcionario f ON(p.id_pessoa = f.id_pessoa) WHERE f.id_pessoa = " . $_SESSION['id_pessoa'])->fetchAll(PDO::FETCH_ASSOC);
 $id_funcionario = $teste[0]['nome'];
