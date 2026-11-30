@@ -36,7 +36,7 @@ class SituacaoControle
             throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
         }
         if ($json) {
-            permissaoOuLancar($_SESSION['id_pessoa'], 11, 3);
+            exigirPermissao($_SESSION['id_pessoa'], 11, 3);
         } else {
             permissao($_SESSION['id_pessoa'], 11, 3);
         }

@@ -34,8 +34,8 @@ class CargoControle
         }
 
         // Mesmas exigências de atualizar/excluir: token CSRF e permissão de gravar em Funcionário
-        Csrf::validarOuLancar(is_string($token) ? $token : null);
-        permissaoOuLancar($_SESSION['id_pessoa'], 11, 3);
+        Csrf::exigirToken(is_string($token) ? $token : null);
+        exigirPermissao($_SESSION['id_pessoa'], 11, 3);
 
         if ($cargoDescricao === '' || mb_strlen($cargoDescricao) > 30) {
             throw new InvalidArgumentException('Informe uma descrição com até 30 caracteres.', 400);

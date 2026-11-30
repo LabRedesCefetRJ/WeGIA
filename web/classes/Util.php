@@ -99,9 +99,9 @@ class Util
 
     /**
      * Retorna o valor como id inteiro positivo ou lança InvalidArgumentException com a mensagem informada.
-     * Ex.: $id = Util::idOuLancar($_POST['id'] ?? null, 'Turma inválida');
+     * Ex.: $id = Util::exigirId($_POST['id'] ?? null, 'Turma inválida');
      */
-    public static function idOuLancar($valor, string $mensagem, int $codigo = 422): int
+    public static function exigirId($valor, string $mensagem, int $codigo = 422): int
     {
         $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
@@ -115,7 +115,7 @@ class Util
     /**
      * Retorna o texto sem espaços nas pontas ou lança InvalidArgumentException se ele estiver vazio.
      */
-    public static function textoObrigatorioOuLancar($valor, string $mensagem, int $codigo = 422): string
+    public static function exigirTexto($valor, string $mensagem, int $codigo = 422): string
     {
         $texto = is_string($valor) ? trim($valor) : '';
 

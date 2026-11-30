@@ -49,9 +49,9 @@ class ProjetoControle
     {
         try {
             $data = $this->lerJSON();
-            Csrf::validarOuLancar($data['csrf_token'] ?? null);
-            $tipo = Util::textoObrigatorioOuLancar(filter_var($data['tipo'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Tipo não informado.');
-            $this->tamanhoOuLancar($tipo, 100, 'O tipo');
+            Csrf::exigirToken($data['csrf_token'] ?? null);
+            $tipo = Util::exigirTexto(filter_var($data['tipo'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Tipo não informado.');
+            $this->exigirTamanho($tipo, 100, 'O tipo');
 
             $this->projetoDAO->adicionarTipoProjeto($tipo);
             Util::responderJson(['sucesso' => true, 'tipos' => $this->projetoDAO->listarTiposProjeto()]);
@@ -64,9 +64,9 @@ class ProjetoControle
     {
         try {
             $data = $this->lerJSON();
-            Csrf::validarOuLancar($data['csrf_token'] ?? null);
-            $local = Util::textoObrigatorioOuLancar(filter_var($data['local'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Local não informado.');
-            $this->tamanhoOuLancar($local, 150, 'O local');
+            Csrf::exigirToken($data['csrf_token'] ?? null);
+            $local = Util::exigirTexto(filter_var($data['local'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Local não informado.');
+            $this->exigirTamanho($local, 150, 'O local');
 
             $this->projetoDAO->adicionarLocalProjeto($local);
             Util::responderJson(['sucesso' => true, 'locais' => $this->projetoDAO->listarLocaisProjeto()]);
@@ -86,16 +86,16 @@ class ProjetoControle
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
             throw new InvalidArgumentException('Método não permitido.', 405);
 
-        permissaoOuLancar($_SESSION['id_pessoa'], 81, 3);
+        exigirPermissao($_SESSION['id_pessoa'], 81, 3);
     }
 
     /**
      * Valida a descrição do status. Ela é gravada com FILTER_SANITIZE_SPECIAL_CHARS,
      * como no cadastro, porque as telas de projetos montam o HTML com esse valor.
      */
-    private function descricaoStatusOuLancar($valor): string
+    private function exigirDescricaoStatus($valor): string
     {
-        $descricao = Util::textoObrigatorioOuLancar(filter_var($valor ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Status não informado.');
+        $descricao = Util::exigirTexto(filter_var($valor ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Status não informado.');
 
         if (mb_strlen($descricao) > self::TAMANHO_STATUS)
             throw new InvalidArgumentException('O nome do status é muito longo (máximo de ' . self::TAMANHO_STATUS . ' caracteres).', 422);
@@ -107,9 +107,9 @@ class ProjetoControle
     {
         try {
             $data = $this->lerJSON();
-            Csrf::validarOuLancar($data['csrf_token'] ?? null);
+            Csrf::exigirToken($data['csrf_token'] ?? null);
             $this->exigirPermissaoEscritaStatus();
-            $status = $this->descricaoStatusOuLancar($data['status'] ?? '');
+            $status = $this->exigirDescricaoStatus($data['status'] ?? '');
 
             if ($this->projetoDAO->existeStatusProjeto($status))
                 throw new InvalidArgumentException('Já existe um status com essa descrição.', 409);
@@ -128,10 +128,10 @@ class ProjetoControle
     public function atualizarStatus()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
             $this->exigirPermissaoEscritaStatus();
-            $id_status = Util::idOuLancar($_POST['id_status'] ?? null, 'Status inválido');
-            $descricao = $this->descricaoStatusOuLancar($_POST['descricao'] ?? '');
+            $id_status = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
+            $descricao = $this->exigirDescricaoStatus($_POST['descricao'] ?? '');
 
             if ($this->projetoDAO->buscarStatusProjeto($id_status) === null)
                 throw new InvalidArgumentException('Status não encontrado.', 404);
@@ -149,9 +149,9 @@ class ProjetoControle
     public function removerStatus()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
             $this->exigirPermissaoEscritaStatus();
-            $id_status = Util::idOuLancar($_POST['id_status'] ?? null, 'Status inválido');
+            $id_status = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
 
             if ($this->projetoDAO->statusEmUso($id_status))
                 throw new InvalidArgumentException('Não é possível excluir: este status está sendo utilizado por um ou mais projetos.', 409);
@@ -197,7 +197,7 @@ class ProjetoControle
         if (empty($nome) || strlen($nome) < 3)
             throw new InvalidArgumentException('Nome não informado ou inválido.', 422);
 
-        $this->tamanhoOuLancar($nome, 150, 'O nome do projeto');
+        $this->exigirTamanho($nome, 150, 'O nome do projeto');
 
         if (!$id_tipo || $id_tipo < 1)
             throw new InvalidArgumentException('Tipo de projeto não informado ou inválido.', 422);
@@ -238,7 +238,7 @@ class ProjetoControle
     {
         try {
             $dados = $this->obterDadosRequisicao();
-            Csrf::validarOuLancar($dados['csrf_token'] ?? null);
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
 
             $this->validarDadosProjeto($dados);
 
@@ -302,9 +302,9 @@ class ProjetoControle
     {
         try {
             $dados = $this->obterDadosRequisicao();
-            Csrf::validarOuLancar($dados['csrf_token'] ?? null);
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
 
-            $id_projeto = Util::idOuLancar($dados['id_projeto'] ?? null, 'ID do projeto inválido.');
+            $id_projeto = Util::exigirId($dados['id_projeto'] ?? null, 'ID do projeto inválido.');
 
             $this->validarDadosProjeto($dados);
 
@@ -330,7 +330,7 @@ class ProjetoControle
      * aspas, & e < > por entidades (ex.: "&#10;"). O limite da coluna vale para o texto já
      * codificado, então a checagem é feita nele: sem ela o banco recusa e a resposta é um 500.
      */
-    private function tamanhoOuLancar(string $valorCodificado, int $maximo, string $campo): string
+    private function exigirTamanho(string $valorCodificado, int $maximo, string $campo): string
     {
         if (mb_strlen($valorCodificado) > $maximo)
             throw new InvalidArgumentException("$campo passou do limite de $maximo caracteres (quebras de linha, aspas, & e < > ocupam mais de um).", 422);
@@ -362,10 +362,10 @@ class ProjetoControle
     public function adicionarMembroEquipe()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
-            $id_pessoa  = Util::idOuLancar($_POST['funcionario_id'] ?? null, 'Pessoa inválida');
-            $id_funcao  = Util::idOuLancar($_POST['funcao_id'] ?? null, 'Função inválida');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_pessoa  = Util::exigirId($_POST['funcionario_id'] ?? null, 'Pessoa inválida');
+            $id_funcao  = Util::exigirId($_POST['funcao_id'] ?? null, 'Função inválida');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarMembroEquipe($projeto_id, $id_pessoa, $id_funcao)]);
         } catch (Exception $e) {
@@ -376,9 +376,9 @@ class ProjetoControle
     public function removerMembroEquipe()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id         = Util::idOuLancar($_POST['id'] ?? null, 'ID inválido');
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->removerMembroEquipe($id, $projeto_id)]);
         } catch (Exception $e) {
@@ -400,7 +400,7 @@ class ProjetoControle
     public function listarEquipeAjax()
     {
         try {
-            $projeto_id = Util::idOuLancar($_GET['projeto_id'] ?? null, 'Projeto inválido');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Projeto inválido');
             $turma_ids  = $this->turmaIdsDaRequisicao();
 
             $equipe = !empty($turma_ids)
@@ -416,7 +416,7 @@ class ProjetoControle
     public function listarUmMembroEquipeAjax()
     {
         try {
-            $id     = Util::idOuLancar($_GET['id'] ?? null, 'ID inválido');
+            $id     = Util::exigirId($_GET['id'] ?? null, 'ID inválido');
             $membro = $this->projetoDAO->buscarMembroEquipe($id);
 
             if (!$membro)
@@ -431,10 +431,10 @@ class ProjetoControle
     public function alterarFuncaoMembroEquipe()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id         = Util::idOuLancar($_POST['id'] ?? null, 'ID inválido');
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
-            $id_funcao  = Util::idOuLancar($_POST['id_funcao'] ?? null, 'Função inválida');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_funcao  = Util::exigirId($_POST['id_funcao'] ?? null, 'Função inválida');
 
             Util::responderJson(['success' => $this->projetoDAO->alterarFuncaoMembroEquipe($id, $projeto_id, $id_funcao)]);
         } catch (Exception $e) {
@@ -445,9 +445,9 @@ class ProjetoControle
     public function adicionarFuncaoProjeto()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $descricao = Util::textoObrigatorioOuLancar(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição da função não informada');
-            $this->tamanhoOuLancar($descricao, 100, 'A função');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $descricao = Util::exigirTexto(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição da função não informada');
+            $this->exigirTamanho($descricao, 100, 'A função');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarFuncaoProjeto($descricao)]);
         } catch (Exception $e) {
@@ -480,7 +480,7 @@ class ProjetoControle
     public function listarAtendidosProjetoAjax()
     {
         try {
-            $projeto_id = Util::idOuLancar($_GET['projeto_id'] ?? null, 'Projeto inválido');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Projeto inválido');
             $turma_ids  = $this->turmaIdsDaRequisicao();
 
             $atendidos = !empty($turma_ids)
@@ -496,7 +496,7 @@ class ProjetoControle
     public function listarUmAtendidoProjetoAjax()
     {
         try {
-            $id       = Util::idOuLancar($_GET['id'] ?? null, 'ID inválido');
+            $id       = Util::exigirId($_GET['id'] ?? null, 'ID inválido');
             $atendido = $this->projetoDAO->buscarAtendidoProjeto($id);
 
             if (!$atendido)
@@ -520,9 +520,9 @@ class ProjetoControle
     public function adicionarAtendidoProjeto()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $projeto_id  = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
-            $id_atendido = Util::idOuLancar($_POST['atendido_id'] ?? null, 'Atendido inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $projeto_id  = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_atendido = Util::exigirId($_POST['atendido_id'] ?? null, 'Atendido inválido');
             $id_status   = 1; // Status "Ativo" fixo ao vincular um atendido ao projeto
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarAtendidoProjeto($projeto_id, $id_atendido, $id_status)]);
@@ -534,9 +534,9 @@ class ProjetoControle
     public function removerAtendidoProjeto()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id         = Util::idOuLancar($_POST['id'] ?? null, 'ID inválido');
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->removerAtendidoProjeto($id, $projeto_id)]);
         } catch (Exception $e) {
@@ -547,10 +547,10 @@ class ProjetoControle
     public function atualizarStatusAtendidoProjeto()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id         = Util::idOuLancar($_POST['id'] ?? null, 'ID inválido');
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
-            $id_status  = Util::idOuLancar($_POST['id_status'] ?? null, 'Status inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_status  = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->atualizarStatusAtendidoProjeto($id, $projeto_id, $id_status)]);
         } catch (Exception $e) {
@@ -561,9 +561,9 @@ class ProjetoControle
     public function adicionarStatusAtendidoProjeto()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $descricao = Util::textoObrigatorioOuLancar(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição do status não informada');
-            $this->tamanhoOuLancar($descricao, 100, 'O status');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $descricao = Util::exigirTexto(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição do status não informada');
+            $this->exigirTamanho($descricao, 100, 'O status');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarStatusAtendidoProjeto($descricao)]);
         } catch (Exception $e) {
@@ -576,8 +576,8 @@ class ProjetoControle
     public function listarExecutantesForaDaTurmaAjax()
     {
         try {
-            $projeto_id = Util::idOuLancar($_GET['projeto_id'] ?? null, 'Parâmetros inválidos');
-            $turma_id   = Util::idOuLancar($_GET['turma_id'] ?? null, 'Parâmetros inválidos');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Parâmetros inválidos');
+            $turma_id   = Util::exigirId($_GET['turma_id'] ?? null, 'Parâmetros inválidos');
 
             Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarExecutantesForaDaTurma($projeto_id, $turma_id)]);
         } catch (Exception $e) {
@@ -588,7 +588,7 @@ class ProjetoControle
     public function listarExecutantesDaTurmaAjax()
     {
         try {
-            $turma_id = Util::idOuLancar($_GET['turma_id'] ?? null, 'Turma inválida');
+            $turma_id = Util::exigirId($_GET['turma_id'] ?? null, 'Turma inválida');
 
             Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarExecutantesDaTurma($turma_id)]);
         } catch (Exception $e) {
@@ -599,8 +599,8 @@ class ProjetoControle
     public function listarAtendidosForaDaTurmaAjax()
     {
         try {
-            $projeto_id = Util::idOuLancar($_GET['projeto_id'] ?? null, 'Parâmetros inválidos');
-            $turma_id   = Util::idOuLancar($_GET['turma_id'] ?? null, 'Parâmetros inválidos');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Parâmetros inválidos');
+            $turma_id   = Util::exigirId($_GET['turma_id'] ?? null, 'Parâmetros inválidos');
 
             Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarAtendidosForaDaTurma($projeto_id, $turma_id)]);
         } catch (Exception $e) {
@@ -611,7 +611,7 @@ class ProjetoControle
     public function listarAtendidosDaTurmaAjax()
     {
         try {
-            $turma_id = Util::idOuLancar($_GET['turma_id'] ?? null, 'Turma inválida');
+            $turma_id = Util::exigirId($_GET['turma_id'] ?? null, 'Turma inválida');
 
             Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarAtendidosDaTurma($turma_id)]);
         } catch (Exception $e) {
@@ -622,7 +622,7 @@ class ProjetoControle
     public function listarTurmasAjax()
     {
         try {
-            $projeto_id = Util::idOuLancar($_GET['projeto_id'] ?? null, 'Projeto inválido');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Projeto inválido');
 
             Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarTurmasProjeto($projeto_id)]);
         } catch (Exception $e) {
@@ -633,7 +633,7 @@ class ProjetoControle
     public function listarUmaTurmaAjax()
     {
         try {
-            $id_turma = Util::idOuLancar($_GET['id_turma'] ?? null, 'Turma inválida');
+            $id_turma = Util::exigirId($_GET['id_turma'] ?? null, 'Turma inválida');
             $turma    = $this->projetoDAO->listarUmaTurma($id_turma);
 
             if (!$turma)
@@ -648,13 +648,13 @@ class ProjetoControle
     public function editarTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id_turma   = Util::idOuLancar($_POST['id_turma'] ?? null, 'Turma inválida');
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
-            $nome       = Util::textoObrigatorioOuLancar(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma   = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $nome       = Util::exigirTexto(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
             $descricao  = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-            $this->tamanhoOuLancar($nome, 150, 'O nome da turma');
-            $this->tamanhoOuLancar($descricao, 255, 'A descrição da turma');
+            $this->exigirTamanho($nome, 150, 'O nome da turma');
+            $this->exigirTamanho($descricao, 255, 'A descrição da turma');
 
             Util::responderJson(['success' => $this->projetoDAO->editarTurma($id_turma, $projeto_id, $nome, $descricao !== '' ? $descricao : null)]);
         } catch (Exception $e) {
@@ -665,12 +665,12 @@ class ProjetoControle
     public function adicionarTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
-            $nome       = Util::textoObrigatorioOuLancar(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $nome       = Util::exigirTexto(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
             $descricao  = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-            $this->tamanhoOuLancar($nome, 150, 'O nome da turma');
-            $this->tamanhoOuLancar($descricao, 255, 'A descrição da turma');
+            $this->exigirTamanho($nome, 150, 'O nome da turma');
+            $this->exigirTamanho($descricao, 255, 'A descrição da turma');
 
             $id_turma = $this->projetoDAO->adicionarTurma($projeto_id, $nome, $descricao !== '' ? $descricao : null);
 
@@ -683,9 +683,9 @@ class ProjetoControle
     public function removerTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id_turma   = Util::idOuLancar($_POST['id_turma'] ?? null, 'Turma inválida');
-            $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma   = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->removerTurma($id_turma, $projeto_id)]);
         } catch (Exception $e) {
@@ -696,9 +696,9 @@ class ProjetoControle
     public function adicionarExecutanteTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id_turma  = Util::idOuLancar($_POST['id_turma'] ?? null, 'Turma inválida');
-            $id_pessoa = Util::idOuLancar($_POST['id_pessoa'] ?? null, 'Executante inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma  = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_pessoa = Util::exigirId($_POST['id_pessoa'] ?? null, 'Executante inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarExecutanteTurma($id_turma, $id_pessoa)]);
         } catch (Exception $e) {
@@ -709,9 +709,9 @@ class ProjetoControle
     public function removerExecutanteTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id_turma  = Util::idOuLancar($_POST['id_turma'] ?? null, 'Turma inválida');
-            $id_pessoa = Util::idOuLancar($_POST['id_pessoa'] ?? null, 'ID de pessoa inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma  = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_pessoa = Util::exigirId($_POST['id_pessoa'] ?? null, 'ID de pessoa inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->removerExecutanteTurma($id_turma, $id_pessoa)]);
         } catch (Exception $e) {
@@ -722,9 +722,9 @@ class ProjetoControle
     public function adicionarAtendidoTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id_turma    = Util::idOuLancar($_POST['id_turma'] ?? null, 'Turma inválida');
-            $id_atendido = Util::idOuLancar($_POST['id_atendido'] ?? null, 'Atendido inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma    = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_atendido = Util::exigirId($_POST['id_atendido'] ?? null, 'Atendido inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarAtendidoTurma($id_turma, $id_atendido)]);
         } catch (Exception $e) {
@@ -735,9 +735,9 @@ class ProjetoControle
     public function removerAtendidoTurma()
     {
         try {
-            Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
-            $id_turma    = Util::idOuLancar($_POST['id_turma'] ?? null, 'Turma inválida');
-            $id_atendido = Util::idOuLancar($_POST['id_atendido'] ?? null, 'ID de atendido inválido');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma    = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_atendido = Util::exigirId($_POST['id_atendido'] ?? null, 'ID de atendido inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->removerAtendidoTurma($id_turma, $id_atendido)]);
         } catch (Exception $e) {

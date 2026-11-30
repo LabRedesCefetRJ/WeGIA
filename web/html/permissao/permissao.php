@@ -38,7 +38,7 @@ function permissao($id_pessoa, $id_recurso, $id_acao = 1): void
  * Versão para requisições AJAX/JSON: sem permissão, lança LogicException com código 403
  * em vez de redirecionar. Feita para um try cujo catch chama Util::tratarException().
  */
-function permissaoOuLancar($id_pessoa, $id_recurso, $id_acao = 1): void
+function exigirPermissao($id_pessoa, $id_recurso, $id_acao = 1): void
 {
 	try {
 		checarPermissao($id_pessoa, $id_recurso, $id_acao);
@@ -49,7 +49,7 @@ function permissaoOuLancar($id_pessoa, $id_recurso, $id_acao = 1): void
 }
 
 /**
- * Regra de permissão usada por permissao() e permissaoOuLancar().
+ * Regra de permissão usada por permissao() e exigirPermissao().
  * Lança LogicException (403) quando a pessoa não tem a ação no recurso.
  */
 function checarPermissao($id_pessoa, $id_recurso, $id_acao = 1): void
