@@ -85,7 +85,8 @@ class VisitadoControle
     public function detalhar()
     {
         try {
-            permissao($_SESSION['id_pessoa'], 20, 5);
+            // O control.php só confere se o cargo tem o recurso, não o nível: aqui exige leitura
+            exigirPermissao($_SESSION['id_pessoa'], 20, 5);
 
             $idVisitado = filter_input(INPUT_GET, 'id_visitado', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if (!$idVisitado)

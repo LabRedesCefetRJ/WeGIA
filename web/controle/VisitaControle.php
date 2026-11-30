@@ -178,7 +178,8 @@ class VisitaControle
     public function listarHistorico()
     {
         try {
-            permissao($_SESSION['id_pessoa'], 20, 5);
+            // O control.php só confere se o cargo tem o recurso, não o nível: aqui exige leitura
+            exigirPermissao($_SESSION['id_pessoa'], 20, 5);
 
             $filtros = self::lerFiltrosHistorico($_GET);
             $grupos = (new VisitaDAO())->listarHistorico($filtros);
