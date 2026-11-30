@@ -772,25 +772,28 @@ require_once "../../controle/AtendidoControle.php";
                             <button type="button" class="close" style="color: #c50114" data-dismiss="modal">&times;</button>
                             <h4 class="modal-title">Adicionar uma Foto</h4>
                           </div>
+                          <?php $tamanhoMaximoFoto = min(Util::TAMANHO_MAXIMO_IMAGEM, Util::tamanhoMaximoUpload()); ?>
+                          <form class="form-horizontal" id="form-foto-atendido" method="POST" action="../../controle/control.php" enctype="multipart/form-data" data-tamanho-maximo="<?= $tamanhoMaximoFoto ?>" data-tamanho-maximo-texto="<?= htmlspecialchars(Util::formatarBytes($tamanhoMaximoFoto)) ?>">
                           <div class="modal-body">
-                            <form class="form-horizontal" method="POST" action="../../controle/control.php" enctype="multipart/form-data">
                               <input type="hidden" name="nomeClasse" value="AtendidoControle">
                               <input type="hidden" name="metodo" value="alterarImagem">
                               <?= Csrf::inputField() ?>
                               <div class="form-group">
-                                <label class="col-md-4 control-label" for="imgperfil">Carregue nova imagem de perfil:</label>
+                                <label class="col-md-4 control-label" for="imgform">Carregue nova imagem de perfil:</label>
                                 <div class="col-md-8">
-                                  <input type="file" name="imgperfil" size="60" id="imgform" class="form-control" required>
+                                  <input type="file" name="imgperfil" size="60" id="imgform" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" required>
+                                  <p class="help-block">JPG, PNG, GIF ou WEBP, até <?= htmlspecialchars(Util::formatarBytes($tamanhoMaximoFoto)) ?>.</p>
                                 </div>
                               </div>
+                              <div class="alert alert-danger" id="erro-foto-atendido" role="alert" style="display: none;"></div>
                           </div>
                           <div class="modal-footer">
                             <input type="hidden" name="idatendido" value="<?= $id ?>">
                             <input class="btn btn-danger" type="button" id="fecharmodal" data-dismiss="modal" value="Cancelar Alteração">
                             <input class="btn btn-primary" type="submit" id="formsubmit" value="Alterar imagem">
                           </div>
+                          </form>
                         </div>
-                        </form>
                       </div>
                     </div>
                   </div>
@@ -1523,6 +1526,8 @@ require_once "../../controle/AtendidoControle.php";
   <script src="../../assets/javascripts/tables/examples.datatables.default.js"></script>
   <script src="../../assets/javascripts/tables/examples.datatables.row.with.details.js"></script>
   <script src="../../assets/javascripts/tables/examples.datatables.tabletools.js"></script>
+  <script src="../../Functions/wegia_ajax.js"></script>
+  <script src="../../Functions/foto_atendido.js"></script>
   <div class="modal fade" id="excluirimg" role="dialog">
     <div class="modal-dialog">
       <!-- Modal content-->

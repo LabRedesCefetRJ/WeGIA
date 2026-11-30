@@ -126,6 +126,110 @@ class Util
         return $texto;
     }
 
+    /** Tipos aceitos por exigirImagem (MIME detectado pelo conteúdo, não pela extensão). */
+    public const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+    /** Tamanho máximo padrão de exigirImagem, em bytes. */
+    public const TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024;
+
+    /**
+     * Valida um arquivo de $_FILES como imagem e retorna o conteúdo binário.
+     * Confere o erro do upload, o tamanho e o tipo real (finfo + getimagesize).
+     * Lança InvalidArgumentException (422, ou 413 para tamanho) com uma mensagem para o usuário.
+     * Ex.: $img = Util::exigirImagem($_FILES['imgperfil'] ?? null);
+     */
+    public static function exigirImagem($arquivo, ?int $tamanhoMaximo = null): string
+    {
+        $tamanhoMaximo = min($tamanhoMaximo ?? self::TAMANHO_MAXIMO_IMAGEM, self::tamanhoMaximoUpload());
+        $limiteTexto = self::formatarBytes($tamanhoMaximo);
+
+        if (!is_array($arquivo) || !isset($arquivo['error']) || is_array($arquivo['error'])) {
+            throw new InvalidArgumentException('Selecione uma imagem para enviar.', 422);
+        }
+
+        switch ($arquivo['error']) {
+            case UPLOAD_ERR_OK:
+                break;
+            case UPLOAD_ERR_NO_FILE:
+                throw new InvalidArgumentException('Selecione uma imagem para enviar.', 422);
+            case UPLOAD_ERR_INI_SIZE:
+            case UPLOAD_ERR_FORM_SIZE:
+                throw new InvalidArgumentException("A imagem passa do tamanho máximo permitido ($limiteTexto).", 413);
+            case UPLOAD_ERR_PARTIAL:
+                throw new InvalidArgumentException('O envio da imagem não foi concluído. Tente novamente.', 422);
+            default:
+                throw new RuntimeException('Falha no upload da imagem (código ' . (int) $arquivo['error'] . ').', 500);
+        }
+
+        if (!is_uploaded_file($arquivo['tmp_name'])) {
+            throw new InvalidArgumentException('Selecione uma imagem para enviar.', 422);
+        }
+
+        $tamanho = (int) filesize($arquivo['tmp_name']);
+        if ($tamanho === 0) {
+            throw new InvalidArgumentException('O arquivo enviado está vazio.', 422);
+        }
+        if ($tamanho > $tamanhoMaximo) {
+            throw new InvalidArgumentException("A imagem passa do tamanho máximo permitido ($limiteTexto).", 413);
+        }
+
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($arquivo['tmp_name']);
+        if (!in_array($mime, self::TIPOS_IMAGEM, true) || @getimagesize($arquivo['tmp_name']) === false) {
+            throw new InvalidArgumentException('O arquivo enviado não é uma imagem válida. Formatos aceitos: JPG, PNG, GIF e WEBP.', 422);
+        }
+
+        $conteudo = file_get_contents($arquivo['tmp_name']);
+        if ($conteudo === false) {
+            throw new RuntimeException('Não foi possível ler a imagem enviada.', 500);
+        }
+
+        return $conteudo;
+    }
+
+    /** Menor limite de upload do PHP (upload_max_filesize e post_max_size), em bytes. */
+    public static function tamanhoMaximoUpload(): int
+    {
+        $limites = array_filter([
+            self::bytesDoIni((string) ini_get('upload_max_filesize')),
+            self::bytesDoIni((string) ini_get('post_max_size')),
+        ]);
+
+        return $limites ? min($limites) : PHP_INT_MAX;
+    }
+
+    /** Converte valores do php.ini como "2M" ou "512K" em bytes (0 = sem limite). */
+    private static function bytesDoIni(string $valor): int
+    {
+        $valor = trim($valor);
+        if ($valor === '') {
+            return 0;
+        }
+
+        $numero = (int) $valor;
+        switch (strtoupper(substr($valor, -1))) {
+            case 'G':
+                $numero *= 1024;
+                // no break
+            case 'M':
+                $numero *= 1024;
+                // no break
+            case 'K':
+                $numero *= 1024;
+        }
+
+        return max(0, $numero);
+    }
+
+    /** Ex.: 2097152 → "2 MB". */
+    public static function formatarBytes(int $bytes): string
+    {
+        if ($bytes >= 1024 * 1024) {
+            return rtrim(rtrim(number_format($bytes / (1024 * 1024), 1, ',', ''), '0'), ',') . ' MB';
+        }
+
+        return max(1, (int) round($bytes / 1024)) . ' KB';
+    }
+
     /**
      * Converte entidades HTML de volta em texto (ex.: "&#10;" vira quebra de linha, "&#34;" vira aspas).
      *
