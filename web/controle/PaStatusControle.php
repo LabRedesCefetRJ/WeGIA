@@ -20,8 +20,8 @@ class PaStatusControle
             require_once ROOT . '/classes/Csrf.php';
             require_once ROOT . '/html/permissao/permissao.php';
             $token = $data['csrf_token'] ?? null;
-            Csrf::validarOuLancar(is_string($token) ? $token : null);
-            permissaoOuLancar($_SESSION['id_pessoa'], 14, 3);
+            Csrf::exigirToken(is_string($token) ? $token : null);
+            exigirPermissao($_SESSION['id_pessoa'], 14, 3);
 
             $descricao = trim((string)($data['descricao'] ?? ''));
 
