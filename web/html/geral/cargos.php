@@ -226,7 +226,8 @@ $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 				body: JSON.stringify({
 					nomeClasse: 'CargoControle',
 					metodo: 'incluir',
-					cargo: descricao
+					cargo: descricao,
+					csrf_token: '<?= $csrfToken ?>'
 				})
 			}).then(function(resposta) {
 				if (!resposta.ok) {

@@ -34,7 +34,8 @@ function adicionar_cargo() {
     data = {
         nomeClasse: 'CargoControle',
         metodo: 'incluir',
-        cargo: cargo
+        cargo: cargo,
+        csrf_token: (document.querySelector('input[name="csrf_token"]') || {}).value || ''
     };
 
     $.ajax({

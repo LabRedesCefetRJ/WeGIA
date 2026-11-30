@@ -23,7 +23,11 @@ class SituacaoControle
 
     private const PAGINA_LISTA = '../html/geral/situacoes.php';
 
-    private function validarRequisicaoDeEscrita(?string $token): void
+    /**
+     * $json: na requisição AJAX (incluir) a falta de permissão responde 403 em JSON;
+     * nos formulários (atualizar/excluir) redireciona para a home, como permissao().
+     */
+    private function validarRequisicaoDeEscrita(?string $token, bool $json = false): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             throw new InvalidArgumentException('Método não permitido.', 405);
@@ -31,7 +35,11 @@ class SituacaoControle
         if (!Csrf::validateToken($token)) {
             throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
         }
-        permissao($_SESSION['id_pessoa'], 11, 3);
+        if ($json) {
+            permissaoOuLancar($_SESSION['id_pessoa'], 11, 3);
+        } else {
+            permissao($_SESSION['id_pessoa'], 11, 3);
+        }
     }
 
     private function validarDescricao(string $descricao): ?string
@@ -61,7 +69,7 @@ class SituacaoControle
             throw new InvalidArgumentException('JSON inválido.', 400);
         }
 
-        $this->validarRequisicaoDeEscrita($dados['csrf_token'] ?? null);
+        $this->validarRequisicaoDeEscrita(is_string($dados['csrf_token'] ?? null) ? $dados['csrf_token'] : null, true);
 
         $descricao = trim((string)($dados['descricao'] ?? ''));
         $erro = $this->validarDescricao($descricao);

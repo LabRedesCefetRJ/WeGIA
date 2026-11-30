@@ -216,7 +216,7 @@ $csrfToken = Csrf::generateToken();
 			fetch('../../controle/control.php', {
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
-				body: JSON.stringify({nomeClasse: 'PaStatusControle', metodo: 'incluir', descricao: descricao})
+				body: JSON.stringify({nomeClasse: 'PaStatusControle', metodo: 'incluir', descricao: descricao, csrf_token: '<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>'})
 			}).then(function(resposta) {
 				if (!resposta.ok) {
 					return resposta.json().catch(function() { return {}; }).then(function(corpo) {

@@ -264,7 +264,7 @@
                 textoGerenciar: 'Gerenciar cargos',
                 origem: document.activeElement,
                 corpo: function (descricao) {
-                    return {nomeClasse: 'CargoControle', metodo: 'incluir', cargo: descricao};
+                    return {nomeClasse: 'CargoControle', metodo: 'incluir', cargo: descricao, csrf_token: tokenCsrf()};
                 },
                 extrairItem: function (dados) {
                     return {id: dados.id_cargo, descricao: dados.cargo};
@@ -315,7 +315,7 @@
                 textoGerenciar: 'Gerenciar status',
                 origem: botao,
                 corpo: function (descricao) {
-                    return {nomeClasse: 'PaStatusControle', metodo: 'incluir', descricao: descricao};
+                    return {nomeClasse: 'PaStatusControle', metodo: 'incluir', descricao: descricao, csrf_token: tokenCsrf()};
                 },
                 extrairItem: function (lista, descricao) {
                     // incluir devolve a lista completa; o novo é o de maior id com essa descrição

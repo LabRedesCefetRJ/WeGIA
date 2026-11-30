@@ -20,7 +20,8 @@ function adicionar_status(botao) {
         body: JSON.stringify({
             descricao,
             nomeClasse,
-            metodo
+            metodo,
+            csrf_token: (document.querySelector('input[name="csrf_token"]') || {}).value || ''
         })
     })
         .then(response => {

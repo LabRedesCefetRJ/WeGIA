@@ -16,11 +16,17 @@ class PaStatusControle
                 throw new InvalidArgumentException('JSON inválido.', 400);
             }
 
-            $descricao = $data['descricao'] ?? null;
-            $descricao = trim($descricao);
+            // Token CSRF e permissão de gravar em Processo de Aceitação
+            require_once ROOT . '/classes/Csrf.php';
+            require_once ROOT . '/html/permissao/permissao.php';
+            $token = $data['csrf_token'] ?? null;
+            Csrf::validarOuLancar(is_string($token) ? $token : null);
+            permissaoOuLancar($_SESSION['id_pessoa'], 14, 3);
 
-            if (!$descricao || empty($descricao) || strlen($descricao) > 512)
-                throw new InvalidArgumentException('Informe uma descrição válida.' . $descricao, 400);
+            $descricao = trim((string)($data['descricao'] ?? ''));
+
+            if ($descricao === '' || mb_strlen($descricao) > 512)
+                throw new InvalidArgumentException('Informe uma descrição com até 512 caracteres.', 400);
 
             $dao = new PaStatusDAO();
 

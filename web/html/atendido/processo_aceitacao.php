@@ -17,6 +17,7 @@ permissao($_SESSION['id_pessoa'], 14);
 require_once '../../dao/Conexao.php';
 require_once '../../dao/ProcessoAceitacaoDAO.php';
 require_once '../../dao/PaStatusDAO.php';
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Csrf.php';
 require_once "../personalizacao_display.php";
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
@@ -156,6 +157,8 @@ try {
 </head>
 
 <body>
+    <?php // Token usado pelo "+" de status (cadastro_rapido.js) ?>
+    <?= Csrf::inputField() ?>
 	<section class="body">
 		<!-- start: header -->
 		<div id="header"></div>

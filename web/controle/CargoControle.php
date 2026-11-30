@@ -25,11 +25,17 @@ class CargoControle
             // Decodifica o JSON
             $data = json_decode($json, true);
 
+            $token = is_array($data) ? ($data['csrf_token'] ?? null) : null;
             $cargoDescricao = trim((string) ($data['cargo'] ?? ''));
         } else {
             // Recebe os dados do formulário normalmente
+            $token = $_POST['csrf_token'] ?? null;
             $cargoDescricao = trim((string) filter_input(INPUT_POST, 'cargo', FILTER_UNSAFE_RAW));
         }
+
+        // Mesmas exigências de atualizar/excluir: token CSRF e permissão de gravar em Funcionário
+        Csrf::validarOuLancar(is_string($token) ? $token : null);
+        permissaoOuLancar($_SESSION['id_pessoa'], 11, 3);
 
         if ($cargoDescricao === '' || mb_strlen($cargoDescricao) > 30) {
             throw new InvalidArgumentException('Informe uma descrição com até 30 caracteres.', 400);
