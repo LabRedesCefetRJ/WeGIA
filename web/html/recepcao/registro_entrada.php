@@ -125,14 +125,14 @@ require_once "../personalizacao_display.php";
 						</header>
 						<div class="panel-body">
 							<form id="formBuscaCpf" class="busca-cpf" autocomplete="off" novalidate>
-								<label for="cpfBusca">CPF do visitante</label>
+								<label for="cpfBusca" id="rotuloBusca">CPF ou nome do visitante</label>
 								<div class="input-group">
-									<input type="text" class="form-control" id="cpfBusca" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="ajudaCpf">
+									<input type="text" class="form-control" id="cpfBusca" maxlength="100" placeholder="000.000.000-00 ou nome" aria-describedby="ajudaCpf">
 									<span class="input-group-btn">
 										<button type="submit" class="btn btn-primary" id="botaoBuscarCpf"><i class="fa fa-search" aria-hidden="true"></i> Buscar</button>
 									</span>
 								</div>
-								<p class="help-block" id="ajudaCpf">Digite o CPF e tecle Enter. Se a pessoa ainda não for visitante, o cadastro abre aqui mesmo.</p>
+								<p class="help-block" id="ajudaCpf">Digite o CPF ou o nome e tecle Enter. Se a pessoa ainda não for visitante, o cadastro abre aqui mesmo.</p>
 							</form>
 
 							<div id="resultadoCpf"></div>

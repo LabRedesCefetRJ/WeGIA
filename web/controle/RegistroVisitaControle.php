@@ -25,6 +25,7 @@ class RegistroVisitaControle
     private const RECURSO_RECEPCAO = 20;
     private const ACAO_LER = 5;
     private const ACAO_LER_GRAVAR = 7;
+    private const LIMITE_BUSCA_NOME = 10;
 
     private const SEXOS = ['m', 'f', 'o'];
 
@@ -165,6 +166,40 @@ class RegistroVisitaControle
             $this->responder($pessoa === null
                 ? ['situacao' => 'novo', 'cpf' => $cpf]
                 : ['situacao' => 'pessoa', 'cpf' => $cpf, 'pessoa' => $pessoa]);
+        } catch (Exception $e) {
+            Util::tratarException($e);
+        }
+    }
+
+    /**
+     * Visitantes cadastrados com o nome informado (GET nome, pelo menos 3 letras). Devolve até LIMITE_BUSCA_NOME
+     * visitantes e 'mais' = true quando há outros (o recepcionista refina a busca).
+     */
+    public function buscarNome()
+    {
+        try {
+            $this->exigirPermissao(self::ACAO_LER_GRAVAR);
+
+            $termo = is_string($_GET['nome'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $_GET['nome'])) : '';
+            if (mb_strlen(preg_replace('/[^\p{L}]/u', '', $termo)) < 3)
+                throw new InvalidArgumentException('Digite pelo menos 3 letras do nome.', 422);
+            if (mb_strlen($termo) > 100)
+                throw new InvalidArgumentException('O nome informado é longo demais.', 422);
+
+            $linhas = (new VisitanteDAO())->buscarPorNome($termo, self::LIMITE_BUSCA_NOME);
+            $idsNaEntrada = RascunhoEntradaRecepcao::idsVisitantes();
+
+            $visitantes = array_map(function ($linha) use ($idsNaEntrada) {
+                $resumo = $this->resumoVisitante($linha);
+                $resumo['na_entrada'] = in_array($resumo['id_visitante'], $idsNaEntrada, true);
+                return $resumo;
+            }, array_slice($linhas, 0, self::LIMITE_BUSCA_NOME));
+
+            $this->responder([
+                'nome' => $termo,
+                'visitantes' => $visitantes,
+                'mais' => count($linhas) > self::LIMITE_BUSCA_NOME,
+            ]);
         } catch (Exception $e) {
             Util::tratarException($e);
         }

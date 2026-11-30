@@ -190,7 +190,7 @@
 		$("#botaoParaVisitados").prop("disabled", estado.visitantes.length === 0);
 
 		if (!estado.visitantes.length) {
-			$lista.append('<li class="lista-vazia">Nenhum visitante ainda. Busque pelo CPF acima.</li>');
+			$lista.append('<li class="lista-vazia">Nenhum visitante ainda. Busque pelo CPF ou pelo nome acima.</li>');
 			return;
 		}
 
@@ -284,18 +284,108 @@
 
 	/* ---------- etapa 1: visitantes ---------- */
 
+	const AJUDA_BUSCA = $("#ajudaCpf").text();
+	const ROTULO_BUSCA = $("#rotuloBusca").text();
+	const MINIMO_LETRAS_NOME = 3;
+
+	// Nome digitado numa busca sem resultado, à espera do CPF para abrir o cadastro já preenchido.
+	let nomeParaCadastro = null;
+
+	/** Busca por nome quando o texto tem letras; só números e pontuação é CPF. */
+	function ehBuscaPorNome(valor) {
+		return /\p{L}/u.test(valor);
+	}
+
+	function sairDoModoCadastroPorNome() {
+		nomeParaCadastro = null;
+		$("#rotuloBusca").text(ROTULO_BUSCA);
+		$("#ajudaCpf").text(AJUDA_BUSCA);
+	}
+
 	function limparBusca() {
+		sairDoModoCadastroPorNome();
 		$("#resultadoCpf").empty();
 		$("#formCadastroVisitante").prop("hidden", true)[0].reset();
 		$("#previaFoto").attr("src", CONFIG.fotoPadrao);
 		$("#cpfBusca").val("").trigger("focus");
 	}
 
-	async function buscarCpf() {
+	function cartaoVisitante(v, naEntrada) {
+		return `<div class="cartao-visitante">
+			<img src="${escaparHtml(foto(v.foto))}" alt="" class="lista-foto">
+			<span class="lista-nome">${escaparHtml(v.nome)}<small>Visitante cadastrado · ${escaparHtml(v.cpf || "CPF não informado")}</small></span>
+			${naEntrada
+				? '<span class="label label-default">Já está nesta entrada</span>'
+				: `<button type="button" class="btn btn-primary" data-adicionar-visitante="${Number(v.id_visitante)}" aria-label="Adicionar ${escaparHtml(v.nome)}"><i class="fa fa-plus" aria-hidden="true"></i> Adicionar</button>`}
+		</div>`;
+	}
+
+	function buscar() {
 		limparMensagem();
 		// Uma nova busca sempre fecha o resultado e o cadastro da busca anterior.
 		$("#resultadoCpf").empty();
 		$("#formCadastroVisitante").prop("hidden", true);
+
+		const valor = $("#cpfBusca").val().trim();
+		if (!valor) {
+			mensagem("danger", "Digite o CPF ou o nome do visitante.");
+			$("#cpfBusca").trigger("focus");
+			return;
+		}
+		if (ehBuscaPorNome(valor)) {
+			sairDoModoCadastroPorNome();
+			return buscarNome(valor);
+		}
+		return buscarCpf();
+	}
+
+	async function buscarNome(nome) {
+		if (nome.replace(/[^\p{L}]/gu, "").length < MINIMO_LETRAS_NOME) {
+			mensagem("danger", `Digite pelo menos ${MINIMO_LETRAS_NOME} letras do nome.`);
+			$("#cpfBusca").trigger("focus");
+			return;
+		}
+
+		const resultado = await executar($("#botaoBuscarCpf"), () => api("buscarNome", { nome: nome }, { get: true }));
+		if (!resultado) {
+			return;
+		}
+
+		const $resultado = $("#resultadoCpf");
+		const sugestao = (texto) =>
+			`<button type="button" class="btn btn-default" data-cadastrar-por-nome="${escaparHtml(resultado.nome)}"><i class="fa fa-user-plus" aria-hidden="true"></i> ${texto}</button>`;
+
+		if (!resultado.visitantes.length) {
+			$resultado.html(
+				`<div class="alert alert-info busca-sem-resultado" role="status">
+					<p>Nenhum visitante encontrado com o nome <strong>${escaparHtml(resultado.nome)}</strong>.</p>
+					${sugestao("Cadastrar novo visitante")}
+				</div>`
+			);
+			$resultado.find("[data-cadastrar-por-nome]").trigger("focus");
+			return;
+		}
+
+		const quantidade = resultado.visitantes.length === 1 ? "1 visitante encontrado" : `${resultado.visitantes.length} visitantes encontrados`;
+		$resultado.html(
+			`<p class="busca-resumo" role="status">${resultado.mais ? `Mostrando os ${resultado.visitantes.length} primeiros visitantes. Digite mais do nome para refinar.` : quantidade + "."}</p>
+			${resultado.visitantes.map((v) => cartaoVisitante(v, v.na_entrada)).join("")}
+			<p class="busca-outro">Não é nenhum destes? ${sugestao("Cadastrar novo visitante")}</p>`
+		);
+		$resultado.find("[data-adicionar-visitante]").first().trigger("focus");
+	}
+
+	/** Sem visitante com o nome buscado: pede o CPF, que decide se é um cadastro novo ou de pessoa já existente. */
+	function pedirCpfParaCadastro(nome) {
+		limparMensagem();
+		$("#resultadoCpf").empty();
+		nomeParaCadastro = nome;
+		$("#rotuloBusca").text(`CPF de ${nome}`);
+		$("#ajudaCpf").text(`Digite o CPF de ${nome} e tecle Enter para abrir o cadastro de visitante.`);
+		$("#cpfBusca").val("").trigger("focus");
+	}
+
+	async function buscarCpf() {
 		const cpf = $("#cpfBusca").val();
 		if (!cpfValido(cpf)) {
 			mensagem("danger", "O CPF informado não é válido. Confira os números.");
@@ -303,23 +393,13 @@
 			return;
 		}
 
-		$("#formCadastroVisitante").prop("hidden", true);
 		const resultado = await executar($("#botaoBuscarCpf"), () => api("buscarCpf", { cpf: cpf }, { get: true }));
 		if (!resultado) {
 			return;
 		}
 
 		if (resultado.situacao === "visitante") {
-			const v = resultado.visitante;
-			$("#resultadoCpf").html(
-				`<div class="cartao-visitante">
-					<img src="${escaparHtml(foto(v.foto))}" alt="" class="lista-foto">
-					<span class="lista-nome">${escaparHtml(v.nome)}<small>Visitante cadastrado · ${escaparHtml(v.cpf || "")}</small></span>
-					${resultado.na_entrada
-						? '<span class="label label-default">Já está nesta entrada</span>'
-						: `<button type="button" class="btn btn-primary" data-adicionar-visitante="${Number(v.id_visitante)}"><i class="fa fa-plus" aria-hidden="true"></i> Adicionar</button>`}
-				</div>`
-			);
+			$("#resultadoCpf").html(cartaoVisitante(resultado.visitante, resultado.na_entrada));
 			$("#resultadoCpf [data-adicionar-visitante]").trigger("focus");
 			return;
 		}
@@ -363,6 +443,12 @@
 		} else {
 			$("#tituloCadastro").text("Cadastrar novo visitante");
 			$("#explicacaoCadastro").text(`O CPF ${resultado.cpf} ainda não está cadastrado. Preencha os dados para cadastrar e adicionar à entrada.`);
+			if (nomeParaCadastro) {
+				// Nome vindo da busca por nome: a primeira palavra vai para o nome e o resto para o sobrenome.
+				const [primeiro, ...resto] = nomeParaCadastro.split(" ");
+				$("#cadNome").val(primeiro);
+				$("#cadSobrenome").val(resto.join(" "));
+			}
 		}
 
 		$form.prop("hidden", false);
@@ -549,11 +635,17 @@
 		});
 
 		$("#cpfBusca").on("input", function () {
-			this.value = formatarCpf(this.value);
+			// Máscara de CPF só enquanto não houver letras (com letras, a busca é por nome).
+			if (!ehBuscaPorNome(this.value)) {
+				this.value = formatarCpf(this.value);
+			}
 		});
 		$("#formBuscaCpf").on("submit", function (e) {
 			e.preventDefault();
-			buscarCpf();
+			buscar();
+		});
+		$doc.on("click", "[data-cadastrar-por-nome]", function () {
+			pedirCpfParaCadastro(String($(this).data("cadastrar-por-nome")));
 		});
 		$doc.on("click", "[data-adicionar-visitante]", async function () {
 			const $botao = $(this);
@@ -563,7 +655,7 @@
 				marcarSalvo();
 				const nome = novo.visitantes[novo.visitantes.length - 1].nome;
 				limparBusca();
-				mensagem("success", `${nome} foi adicionado(a) à entrada. Busque outro CPF ou siga para os visitados.`);
+				mensagem("success", `${nome} foi adicionado(a) à entrada. Busque outro visitante ou siga para os visitados.`);
 			}
 		});
 		$doc.on("click", "[data-remover-visitante]", async function () {
@@ -637,7 +729,7 @@
 		const cpfInicial = new URLSearchParams(location.search).get("cpf");
 		if (cpfInicial && estado.etapa === 1) {
 			$("#cpfBusca").val(formatarCpf(cpfInicial));
-			buscarCpf();
+			buscar();
 		} else if (estado.etapa === 1) {
 			$("#cpfBusca").trigger("focus");
 		}

@@ -861,3 +861,21 @@
 		margin-bottom: 4px;
 	}
 }
+
+/* Busca de visitante por nome */
+.busca-resumo {
+	color: var(--wegia-texto-suave, #555);
+	margin: 0 0 8px;
+}
+
+.busca-sem-resultado p {
+	margin-bottom: 10px;
+}
+
+.busca-outro {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 12px;
+}

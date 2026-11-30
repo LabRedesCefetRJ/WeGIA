@@ -202,6 +202,42 @@ class VisitanteDAO
     }
 
     /**
+     * Visitantes cujo nome completo contém todas as palavras do termo (sem diferenciar maiúsculas e acentos),
+     * em ordem alfabética. Mesmo formato de buscarResumoPorIds; traz até $limite + 1 linhas para quem chama saber
+     * se há mais resultados.
+     */
+    public function buscarPorNome(string $termo, int $limite): array
+    {
+        $palavras = preg_split('/\s+/u', trim($termo), -1, PREG_SPLIT_NO_EMPTY);
+
+        if (empty($palavras)) {
+            return [];
+        }
+
+        $condicoes = [];
+        foreach ($palavras as $i => $palavra) {
+            $condicoes[] = "CONCAT_WS(' ', p.nome, p.sobrenome) LIKE :palavra$i ESCAPE '!'";
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT v.id_visitante, p.nome, p.sobrenome, p.cpf, p.imagem
+             FROM visitante v
+             INNER JOIN pessoa p ON p.id_pessoa = v.id_pessoa
+             WHERE " . implode(' AND ', $condicoes) . "
+             ORDER BY p.nome, p.sobrenome, v.id_visitante
+             LIMIT :limite"
+        );
+
+        foreach ($palavras as $i => $palavra) {
+            $stmt->bindValue(":palavra$i", '%' . addcslashes($palavra, '!%_') . '%', PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limite', $limite + 1, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
      * Dados de uma pessoa já cadastrada (ainda não visitante) para completar o cadastro de visitante.
      *
      * Devolve só o necessário para identificar a pessoa e os campos obrigatórios; do endereço informa apenas quais
