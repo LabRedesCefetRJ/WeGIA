@@ -87,6 +87,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
   <!--JS Functions-->
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="<?php echo WWW; ?>Functions/cadastro_rapido.js"></script>
   <script src="<?php echo WWW; ?>Functions/tiposRegistrosProfissionais.js?v=2.0"></script>
     <style type="text/css">
       .obrig {
@@ -310,7 +311,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                   </div>
                   <div class="form-group">
                     <label class="col-md-3 control-label" for="situacao">Situação<sup class="obrig">*</sup></label>
-                    <a onclick="adicionar_situacao()" aria-label="Adicionar situação"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                    <a href="#" role="button" onclick="adicionar_situacao(); return false;" title="Cadastrar situação" aria-label="Adicionar situação"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                     <div class="col-md-6">
                       <select class="form-control input-lg mb-md<?= isset($fieldErrors['situacao']) ? ' is-invalid' : '' ?>" name="situacao" id="situacao" required>
                         <option selected disabled>Selecionar</option>
@@ -327,7 +328,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                   </div>
                   <div class="form-group">
                     <label class="col-md-3 control-label" for="cargo">Cargo<sup class="obrig">*</sup></label>
-                    <a onclick="adicionar_cargo()" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                    <a href="#" role="button" onclick="adicionar_cargo(); return false;" title="Cadastrar cargo" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                     <div class="col-md-6">
                       <select class="form-control input-lg mb-md<?= isset($fieldErrors['cargo']) ? ' is-invalid' : '' ?>" name="cargo" id="cargo" required>
                         <option selected disabled>Selecionar</option>
@@ -826,6 +827,11 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
     }
 
     function adicionar_situacao() {
+      // Modal de cadastro rápido (Functions/cadastro_rapido.js)
+      if (window.WegiaCadastroRapido) {
+        WegiaCadastroRapido.situacao();
+        return;
+      }
       url = '../../dao/adicionar_situacao.php';
       var situacao = window.prompt("Cadastre uma Nova Situação:");
       if (!situacao) {

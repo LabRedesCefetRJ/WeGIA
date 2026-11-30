@@ -1,4 +1,9 @@
-function adicionar_status() {
+function adicionar_status(botao) {
+    // Modal de cadastro rápido (Functions/cadastro_rapido.js), quando a página o carrega
+    if (window.WegiaCadastroRapido) {
+        WegiaCadastroRapido.statusProcesso(botao || null);
+        return;
+    }
     const descricao = prompt("Informe a descrição do novo status:");
     const nomeClasse = "PaStatusControle";
     const metodo = "incluir";

@@ -301,16 +301,11 @@ class AtendidoControle
             if (!$id || $id < 1)
                 throw new InvalidArgumentException('O id fornecido é inválido.', 400);
 
-            $cache = new Cache();
-            $infAtendido = $cache->read($id);
-            if (!$infAtendido) {
-                $AtendidoDAO = new AtendidoDAO();
-                $infAtendido = $AtendidoDAO->listar($id);
-
-                $cache->save($id, $infAtendido, '15 seconds');
-            }
-
-            $_SESSION['atendido'] = $infAtendido;
+            // Sem cache: a chave era só o id, compartilhada entre usuários e com
+            // a ficha médica e a ocorrência (issue #1601). A página Profile_Atendido
+            // também busca do banco ao carregar.
+            $AtendidoDAO = new AtendidoDAO();
+            $_SESSION['atendido'] = $AtendidoDAO->listar($id);
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;
         } catch (Exception $e) {

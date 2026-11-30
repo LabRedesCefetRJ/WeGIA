@@ -20,16 +20,10 @@ if (!$idPessoa || $idPessoa < 1) {
   exit();
 }
 
-if (!isset($_SESSION['id_fichamedica'])) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/aplicar_medicamento.php');
-  exit;
-}
-
 //verificar se o usuário possui as permissões necessárias para acessar a página
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
 permissao($_SESSION['id_pessoa'], 5);
 
-include_once '../../classes/Cache.php';
 require_once "../personalizacao_display.php";
 
 require_once ROOT . "/controle/SaudeControle.php";
@@ -57,15 +51,10 @@ if (!$paciente || !isset($paciente['id_pessoa'])) {
 }
 $idPessoaPaciente = $paciente['id_pessoa'];
 
-
-$cache = new Cache();
-$teste = $cache->read($id);
+// Busca sempre do banco pelo id da URL (antes vinha de um cache de arquivo
+// compartilhado entre usuários e entidades - issue #1601)
+$_SESSION['id_fichamedica'] = (new SaudeDAO())->listar($id);
 $_SESSION['id_upload_med'] = $id;
-
-if (!isset($teste)) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/aplicar_medicamento.php?id_fichamedica=' . $id . '&id=' . $id);
-  exit;
-}
 
 $stmtExibirMedicamento = $pdo->prepare("
     SELECT sm.id_medicacao, sm.medicamento, sm.dosagem, sm.duracao,

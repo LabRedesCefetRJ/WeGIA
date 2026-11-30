@@ -17,8 +17,6 @@ if (!isset($_SESSION['usuario'])) {
 require_once '../permissao/permissao.php';
 permissao($_SESSION['id_pessoa'], 12, 7);
 
-include_once '../../classes/Cache.php';
-
 // Adiciona a Função display_campo($nome_campo, $tipo_campo)
 require_once "../personalizacao_display.php";
 require_once "../geral/msg.php";
@@ -44,9 +42,6 @@ if (!$atendidoDAO->existeAtendido($id)) {
     exit();
 }
 
-$cache = new Cache();
-$teste = $cache->read($id);
-
 require_once "../../dao/Conexao.php";
 require_once "../../dao/ProcessoAceitacaoDAO.php";
 $pdo = Conexao::connect();
@@ -60,13 +55,10 @@ foreach ($docfuncional as $key => $value) {
 }
 $docfuncional = json_encode($docfuncional);
 
-if (!isset($teste)) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=AtendidoControle&nextPage=../html/atendido/Profile_Atendido.php?idatendido=' . $id . '&id=' . $id);
-  exit;
-}
-
-$_SESSION['atendido'] = $teste;
-if (empty($_SESSION['atendido'])) {
+// Busca sempre do banco pelo id da URL (antes vinha de um cache de arquivo
+// compartilhado entre usuários e entidades - issue #1601)
+$_SESSION['atendido'] = $atendidoDAO->listar($id);
+if (empty(json_decode($_SESSION['atendido'], true))) {
     $_SESSION['msg'] = "Atendido não encontrado.";
     $_SESSION['tipo'] = "error";
     header('Location: ../../html/home.php');

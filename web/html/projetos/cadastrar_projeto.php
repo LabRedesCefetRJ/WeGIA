@@ -85,6 +85,10 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                 <h4 class="mb-xlg">Informações do Projeto</h4>
                 <h5 class="obrig">Campos Obrigatórios(*)</h5>
 
+                <a href="status_projeto.php" class="btn btn-default btn-sm" style="margin-bottom: 15px;">
+                  <i class="fa fa-list"></i> Gerenciar status
+                </a>
+
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="nome_projeto">Nome do Projeto<sup class="obrig">*</sup></label>
                   <div class="col-md-8">
@@ -99,7 +103,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                     <select class="form-control input-lg mb-md" id="tipo_projeto" required>
                       <option selected disabled>Selecionar</option>
                       <?php foreach ($tipos as $tipo): ?>
-                        <option value="<?= $tipo['id_tipo'] ?>"><?= htmlspecialchars($tipo['descricao']) ?></option>
+                        <option value="<?= $tipo['id_tipo'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($tipo['descricao'])) ?></option>
                       <?php endforeach; ?>
                     </select>
                   </div>
@@ -112,7 +116,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                     <select class="form-control input-lg mb-md" id="local_projeto" required>
                       <option selected disabled>Selecionar</option>
                       <?php foreach ($locais as $local): ?>
-                        <option value="<?= $local['id_local'] ?>"><?= htmlspecialchars($local['nome']) ?></option>
+                        <option value="<?= $local['id_local'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($local['nome'])) ?></option>
                       <?php endforeach; ?>
                     </select>
                   </div>
@@ -120,12 +124,12 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="status_projeto">Status<sup class="obrig">*</sup></label>
-                  <a onclick="adicionar_status()" style="cursor:pointer"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
+                  <a onclick="WegiaCadastroRapido.statusProjeto()" style="cursor:pointer" title="Cadastrar status"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
                   <div class="col-md-8">
                     <select class="form-control input-lg mb-md" id="status_projeto" required>
                       <option selected disabled>Selecionar</option>
                       <?php foreach ($statusProjeto as $status): ?>
-                        <option value="<?= $status['id_status'] ?>"><?= htmlspecialchars($status['descricao']) ?></option>
+                        <option value="<?= $status['id_status'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($status['descricao'])) ?></option>
                       <?php endforeach; ?>
                     </select>
                   </div>
@@ -173,6 +177,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
+  <script src="../../Functions/cadastro_rapido.js"></script>
   <script src="../../Functions/projetos_cadastrar.js"></script>
 
   <script type="text/javascript">

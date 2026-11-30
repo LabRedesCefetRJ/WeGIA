@@ -675,6 +675,11 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 						</a>
 					</li>
 					<li>
+						<a href="<?= WWW ?>html/geral/situacoes.php">
+							Situações
+						</a>
+					</li>
+					<li>
 						<a href="<?= WWW ?>html/geral/tipoRegistroProfissional.php">
 							Tipos de Registros Profissionais
 						</a>

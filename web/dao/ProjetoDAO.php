@@ -227,10 +227,54 @@ class ProjetoDAO
             $stmt = $this->pdo->prepare("INSERT INTO projeto_status (descricao) VALUES (:descricao)");
             $stmt->bindValue(':descricao', $descricao);
             $stmt->execute();
-            return true;
+            return (int) $this->pdo->lastInsertId();
         } catch (Exception $e) {
             throw new Exception("Erro ao adicionar status: " . $e->getMessage());
         }
+    }
+
+    /** Status com a quantidade de projetos em cada um (tela de gerenciamento). */
+    public function listarStatusComUso(): array
+    {
+        $sql = "SELECT s.id_status, s.descricao, COUNT(p.id_projeto) AS qtd_projetos
+                  FROM projeto_status s
+                  LEFT JOIN projeto p ON p.id_status = s.id_status
+                 GROUP BY s.id_status, s.descricao
+                 ORDER BY s.descricao";
+        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function buscarStatusProjeto(int $id_status): ?array
+    {
+        $stmt = $this->pdo->prepare("SELECT id_status, descricao FROM projeto_status WHERE id_status = :id_status");
+        $stmt->bindValue(':id_status', $id_status, PDO::PARAM_INT);
+        $stmt->execute();
+        $status = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $status ?: null;
+    }
+
+    /** Verifica se já existe um status com a descrição (opcionalmente ignorando um id). */
+    public function existeStatusProjeto(string $descricao, ?int $ignorarId = null): bool
+    {
+        $sql = "SELECT COUNT(*) FROM projeto_status WHERE descricao = :descricao";
+        if ($ignorarId !== null) {
+            $sql .= " AND id_status <> :ignorar";
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':descricao', $descricao);
+        if ($ignorarId !== null) {
+            $stmt->bindValue(':ignorar', $ignorarId, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function atualizarStatusProjeto(int $id_status, string $descricao): void
+    {
+        $stmt = $this->pdo->prepare("UPDATE projeto_status SET descricao = :descricao WHERE id_status = :id_status");
+        $stmt->bindValue(':descricao', $descricao);
+        $stmt->bindValue(':id_status', $id_status, PDO::PARAM_INT);
+        $stmt->execute();
     }
 
     public function statusEmUso($id_status)

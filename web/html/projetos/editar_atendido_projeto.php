@@ -135,7 +135,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                         <label class="col-md-3 control-label">Projeto</label>
                         <div class="col-md-8">
                           <input type="text" class="form-control campo-readonly"
-                            value="<?= htmlspecialchars($projeto['nome']) ?>"
+                            value="<?= htmlspecialchars(Util::decodificarEntidades($projeto['nome'])) ?>"
                             readonly>
                         </div>
                       </div>
@@ -149,7 +149,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                               <?php foreach ($statusList as $status): ?>
                                 <option value="<?= $status['id_status'] ?>"
                                   <?= ($status['id_status'] == $atendido['id_status']) ? 'selected' : '' ?>>
-                                  <?= htmlspecialchars($status['descricao']) ?>
+                                  <?= htmlspecialchars(Util::decodificarEntidades($status['descricao'])) ?>
                                 </option>
                               <?php endforeach; ?>
                             </select>
@@ -182,6 +182,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
+  <script src="../../Functions/wegia_ajax.js"></script>
   <script src="../../Functions/projetos_atendido_editar.js"></script>
 
   <script type="text/javascript">

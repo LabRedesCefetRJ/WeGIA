@@ -311,7 +311,7 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
                                 <div class="form-group">
                                     <label>Status <span class="obrig">*</span></label>
 
-                                    <button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+                                    <button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0">
                                         <i class="fa fa-plus"></i>
                                     </button>
 
@@ -369,7 +369,7 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
                                 <div class="form-group">
                                     <label>Status</label>
 
-                                    <button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+                                    <button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0">
                                         <i class="fa fa-plus"></i>
                                     </button>
 
@@ -515,6 +515,7 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
     </script>
 
     <script src="../../Functions/pa_status.js"></script>
+    <script src="../../Functions/cadastro_rapido.js"></script>
 </body>
 
 </html>

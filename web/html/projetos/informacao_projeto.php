@@ -97,7 +97,7 @@ $msg = isset($_GET['msg']) ? htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8')
                   <label for="filtro_status" style="margin-right:10px;">Status:</label>
                   <select class="form-control input-sm" id="filtro_status" style="width:auto;display:inline-block;">
                     <?php foreach ($statusList as $status): ?>
-                      <option value="<?= $status['id_status'] ?>"><?= htmlspecialchars($status['descricao']) ?></option>
+                      <option value="<?= $status['id_status'] ?>"><?= htmlspecialchars(Util::decodificarEntidades($status['descricao'])) ?></option>
                     <?php endforeach; ?>
                     <option value="">Todos</option>
                   </select>
@@ -108,6 +108,9 @@ $msg = isset($_GET['msg']) ? htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8')
                 <button type="button" class="btn btn-danger btn-sm" onclick="excluirStatus()" style="margin-left:5px;">
                   <i class="fa fa-trash"></i> Excluir Status
                 </button>
+                <a href="status_projeto.php" class="btn btn-default btn-sm" style="margin-left:5px;">
+                  <i class="fa fa-list"></i> Gerenciar status
+                </a>
               </div>
 
               <div class="table-responsive">
@@ -130,6 +133,9 @@ $msg = isset($_GET['msg']) ? htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8')
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
   <script>window.projetosData = <?= json_encode($projetos) ?>;</script>
+  <script src="../../Functions/wegia_ajax.js"></script>
+  <script src="../../Functions/wegia_texto.js"></script>
+  <script src="../../Functions/wegia_confirmacao.js"></script>
   <script src="../../Functions/projetos_informacao.js"></script>
   <script>
     $(function() {

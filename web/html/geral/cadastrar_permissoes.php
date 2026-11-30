@@ -110,6 +110,7 @@ extract($_SESSION);
 	<script src="<?php echo WWW; ?>Functions/onlyChars.js"></script>
 	<script src="<?php echo WWW; ?>Functions/mascara.js"></script>
 	<script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+	<script src="<?php echo WWW; ?>Functions/cadastro_rapido.js"></script>
 
 	<!-- Estoque CSS -->
 	<link rel="stylesheet" href="../../css/estoque.css">
