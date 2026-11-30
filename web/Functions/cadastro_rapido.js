@@ -1,12 +1,12 @@
 /**
- * Modal de cadastro rápido (cargo, situação e status do processo).
+ * Modal de cadastro rápido (cargo, situação, status do processo e listas do módulo Projetos).
  *
  * Abre um modal próprio (sem depender do JS do Bootstrap) para cadastrar um
  * item sem sair da página, então o que já foi digitado no formulário não se
  * perde. Quando aberto de dentro de um modal do Bootstrap, é inserido dentro
  * dele, para não brigar com o controle de foco do Bootstrap.
  *
- * Uso: WegiaCadastroRapido.cargo(), .situacao(), .statusProcesso(botao)
+ * Uso: WegiaCadastroRapido.cargo(), .situacao(), .statusProcesso(botao), .itemProjeto(lista, opcoes)
  */
 (function () {
     'use strict';
@@ -249,6 +249,15 @@
         return area.value;
     }
 
+    /** Textos do modal para as listas do módulo Projetos (mesmos tamanhos de CatalogoProjeto.php). */
+    var LISTAS_PROJETO = {
+        status: {titulo: 'Novo status', subtitulo: 'Status de projeto', rotulo: 'Nome do status', placeholder: 'Ex.: Em andamento', maxlength: 100, gerenciar: 'Gerenciar status'},
+        tipo: {titulo: 'Novo tipo', subtitulo: 'Tipo de projeto', rotulo: 'Nome do tipo', placeholder: 'Ex.: Cultural', maxlength: 100, gerenciar: 'Gerenciar tipos'},
+        local: {titulo: 'Novo local', subtitulo: 'Local de projeto', rotulo: 'Nome do local', placeholder: 'Ex.: Quadra', maxlength: 150, gerenciar: 'Gerenciar locais'},
+        status_atendido: {titulo: 'Novo status', subtitulo: 'Status do atendido no projeto', rotulo: 'Nome do status', placeholder: 'Ex.: Em espera', maxlength: 100, gerenciar: 'Gerenciar status'},
+        funcao: {titulo: 'Nova função', subtitulo: 'Função na equipe do projeto', rotulo: 'Nome da função', placeholder: 'Ex.: Coordenador', maxlength: 100, gerenciar: 'Gerenciar funções'}
+    };
+
     window.WegiaCadastroRapido = {
         abrir: abrir,
 
@@ -333,25 +342,37 @@
             });
         },
 
-        statusProjeto: function (opcoes) {
+        /**
+         * Listas do módulo Projetos (issue #2180). lista: 'status', 'tipo', 'local', 'status_atendido' ou 'funcao'.
+         * opcoes.select: campo em que o item novo é selecionado; opcoes.outros: campos que só ganham a opção.
+         */
+        itemProjeto: function (lista, opcoes) {
             opcoes = opcoes || {};
+            var config = LISTAS_PROJETO[lista];
+            var origem = opcoes.origem || document.activeElement;
             abrir({
-                titulo: 'Novo status',
-                subtitulo: 'Status de projeto',
-                rotulo: 'Nome do status',
-                placeholder: 'Ex.: Em andamento',
-                maxlength: 100,
-                linkGerenciar: 'status_projeto.php',
-                textoGerenciar: 'Gerenciar status',
-                origem: document.activeElement,
+                titulo: config.titulo,
+                subtitulo: config.subtitulo,
+                rotulo: config.rotulo,
+                placeholder: config.placeholder,
+                maxlength: config.maxlength,
+                linkGerenciar: 'itens_projeto.php?lista=' + lista,
+                textoGerenciar: config.gerenciar,
+                origem: origem,
                 corpo: function (descricao) {
-                    return {nomeClasse: 'ProjetoControle', metodo: 'adicionarStatus', status: descricao, csrf_token: tokenCsrf()};
+                    return {nomeClasse: 'ProjetoControle', metodo: 'adicionarItem', lista: lista, descricao: descricao, csrf_token: tokenCsrf()};
                 },
                 extrairItem: function (dados) {
-                    return {id: dados.novo.id_status, descricao: decodificarEntidades(dados.novo.descricao)};
+                    return {id: dados.novo.id, descricao: decodificarEntidades(dados.novo.descricao)};
                 },
                 aoSalvar: function (item) {
-                    adicionarOpcao(document.querySelector(opcoes.select || '#status_projeto'), item, true);
+                    adicionarOpcao(document.querySelector(opcoes.select), item, true);
+                    (opcoes.outros || []).forEach(function (seletor) {
+                        adicionarOpcao(document.querySelector(seletor), item, false);
+                    });
+                    if (opcoes.aoSalvar) {
+                        opcoes.aoSalvar(item);
+                    }
                 }
             });
         }

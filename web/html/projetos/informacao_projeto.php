@@ -108,7 +108,7 @@ $msg = isset($_GET['msg']) ? htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8')
                 <button type="button" class="btn btn-danger btn-sm" onclick="excluirStatus()" style="margin-left:5px;">
                   <i class="fa fa-trash"></i> Excluir Status
                 </button>
-                <a href="status_projeto.php" class="btn btn-default btn-sm" style="margin-left:5px;">
+                <a href="itens_projeto.php?lista=status" class="btn btn-default btn-sm" style="margin-left:5px;">
                   <i class="fa fa-list"></i> Gerenciar status
                 </a>
               </div>

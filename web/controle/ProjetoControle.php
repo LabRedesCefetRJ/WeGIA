@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE)
 
 require_once ROOT . "/dao/ProjetoDAO.php";
 require_once ROOT . "/classes/projetos/Projeto.php";
+require_once ROOT . "/classes/projetos/CatalogoProjeto.php";
 require_once ROOT . "/classes/Util.php";
 require_once ROOT . "/classes/Csrf.php";
 require_once ROOT . "/controle/FuncionarioControle.php";
@@ -45,43 +46,11 @@ class ProjetoControle
         return $this->projetoDAO->listarStatusProjeto();
     }
 
-    public function adicionarTipo()
-    {
-        try {
-            $data = $this->lerJSON();
-            Csrf::exigirToken($data['csrf_token'] ?? null);
-            $tipo = Util::exigirTexto(filter_var($data['tipo'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Tipo não informado.');
-            $this->exigirTamanho($tipo, 100, 'O tipo');
+    // ================== LISTAS DE APOIO (tela html/projetos/itens_projeto.php e modal do "+") ==================
+    // Status, tipo e local de projeto, status do atendido no projeto e função da equipe (CatalogoProjeto).
 
-            $this->projetoDAO->adicionarTipoProjeto($tipo);
-            Util::responderJson(['sucesso' => true, 'tipos' => $this->projetoDAO->listarTiposProjeto()]);
-        } catch (Exception $e) {
-            Util::tratarException($e, self::ERRO_INTERNO);
-        }
-    }
-
-    public function adicionarLocal()
-    {
-        try {
-            $data = $this->lerJSON();
-            Csrf::exigirToken($data['csrf_token'] ?? null);
-            $local = Util::exigirTexto(filter_var($data['local'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Local não informado.');
-            $this->exigirTamanho($local, 150, 'O local');
-
-            $this->projetoDAO->adicionarLocalProjeto($local);
-            Util::responderJson(['sucesso' => true, 'locais' => $this->projetoDAO->listarLocaisProjeto()]);
-        } catch (Exception $e) {
-            Util::tratarException($e, self::ERRO_INTERNO);
-        }
-    }
-
-    // ================== STATUS DE PROJETO (tela html/projetos/status_projeto.php) ==================
-
-    /** Tamanho da coluna projeto_status.descricao */
-    private const TAMANHO_STATUS = 100;
-
-    /** Escrita em status de projeto exige gravar no recurso 81 (Projetos), como o cadastro. */
-    private function exigirPermissaoEscritaStatus(): void
+    /** Escrita nas listas exige POST e gravar no recurso 81 (Projetos), como o cadastro de projeto. */
+    private function exigirEscritaLista(): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
             throw new InvalidArgumentException('Método não permitido.', 405);
@@ -90,75 +59,112 @@ class ProjetoControle
     }
 
     /**
-     * Valida a descrição do status. Ela é gravada com FILTER_SANITIZE_SPECIAL_CHARS,
-     * como no cadastro, porque as telas de projetos montam o HTML com esse valor.
+     * Valida o texto do item. Ele é gravado com FILTER_SANITIZE_SPECIAL_CHARS, como sempre foi,
+     * porque as telas de projetos montam o HTML com esse valor.
      */
-    private function exigirDescricaoStatus($valor): string
+    private function exigirDescricaoItem(array $lista, $valor): string
     {
-        $descricao = Util::exigirTexto(filter_var($valor ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Status não informado.');
+        $descricao = Util::exigirTexto(
+            filter_var(is_string($valor) ? $valor : '', FILTER_SANITIZE_SPECIAL_CHARS),
+            'Informe ' . $lista['artigo'] . ' ' . $lista['singular'] . '.'
+        );
 
-        if (mb_strlen($descricao) > self::TAMANHO_STATUS)
-            throw new InvalidArgumentException('O nome do status é muito longo (máximo de ' . self::TAMANHO_STATUS . ' caracteres).', 422);
+        if (mb_strlen($descricao) > $lista['tamanho'])
+            throw new InvalidArgumentException('O texto é muito longo (máximo de ' . $lista['tamanho'] . ' caracteres).', 422);
 
         return $descricao;
     }
 
-    public function adicionarStatus()
+    private function exigirDescricaoNova(array $lista, string $descricao, ?int $ignorarId = null): void
+    {
+        if ($this->projetoDAO->itemComDescricaoExiste($lista, $descricao, $ignorarId))
+            throw new InvalidArgumentException('Já existe ' . ($lista['artigo'] === 'a' ? 'uma' : 'um') . ' ' . $lista['singular'] . ' com esse nome.', 409);
+    }
+
+    private function exigirItemExistente(array $lista, int $id): void
+    {
+        if (!$this->projetoDAO->itemExiste($lista, $id))
+            throw new InvalidArgumentException(ucfirst($lista['singular']) . ' não ' . ($lista['artigo'] === 'a' ? 'encontrada' : 'encontrado') . '.', 404);
+    }
+
+    private function exigirItemAlteravel(array $lista, int $id, string $acao): void
+    {
+        if (in_array($id, $lista['protegidos'], true))
+            throw new InvalidArgumentException('Este item é usado pelo sistema e não pode ser ' . $acao . '.', 409);
+    }
+
+    /** Cadastra um item (JSON ou formulário: lista, descricao). Responde o item novo. */
+    public function adicionarItem()
     {
         try {
-            $data = $this->lerJSON();
-            Csrf::exigirToken($data['csrf_token'] ?? null);
-            $this->exigirPermissaoEscritaStatus();
-            $status = $this->exigirDescricaoStatus($data['status'] ?? '');
+            $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $lista = CatalogoProjeto::obter($dados['lista'] ?? null);
+            $descricao = $this->exigirDescricaoItem($lista, $dados['descricao'] ?? '');
+            $this->exigirDescricaoNova($lista, $descricao);
 
-            if ($this->projetoDAO->existeStatusProjeto($status))
-                throw new InvalidArgumentException('Já existe um status com essa descrição.', 409);
-
-            $id_status = $this->projetoDAO->adicionarStatusProjeto($status);
-            Util::responderJson([
-                'sucesso' => true,
-                'novo'    => ['id_status' => $id_status, 'descricao' => $status],
-                'status'  => $this->projetoDAO->listarStatusProjeto(),
-            ]);
+            $id = $this->projetoDAO->adicionarItem($lista, $descricao);
+            Util::responderJson(['sucesso' => true, 'novo' => ['id' => $id, 'descricao' => $descricao]]);
         } catch (Exception $e) {
             Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
-    public function atualizarStatus()
+    /** Renomeia um item (POST lista, id, descricao). */
+    public function renomearItem()
     {
         try {
-            Csrf::exigirToken($_POST['csrf_token'] ?? null);
-            $this->exigirPermissaoEscritaStatus();
-            $id_status = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
-            $descricao = $this->exigirDescricaoStatus($_POST['descricao'] ?? '');
+            $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $lista = CatalogoProjeto::obter($dados['lista'] ?? null);
+            $id = Util::exigirId($dados['id'] ?? null, 'Item inválido.');
+            $this->exigirItemExistente($lista, $id);
+            $this->exigirItemAlteravel($lista, $id, 'renomeado');
+            $descricao = $this->exigirDescricaoItem($lista, $dados['descricao'] ?? '');
+            $this->exigirDescricaoNova($lista, $descricao, $id);
 
-            if ($this->projetoDAO->buscarStatusProjeto($id_status) === null)
-                throw new InvalidArgumentException('Status não encontrado.', 404);
-
-            if ($this->projetoDAO->existeStatusProjeto($descricao, $id_status))
-                throw new InvalidArgumentException('Já existe um status com essa descrição.', 409);
-
-            $this->projetoDAO->atualizarStatusProjeto($id_status, $descricao);
+            $this->projetoDAO->renomearItem($lista, $id, $descricao);
             Util::responderJson(['success' => true]);
         } catch (Exception $e) {
             Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
+    /** Exclui um item que não está em uso (POST lista, id). */
+    public function removerItem()
+    {
+        try {
+            $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $lista = CatalogoProjeto::obter($dados['lista'] ?? null);
+            $this->excluirItem($lista, Util::exigirId($dados['id'] ?? null, 'Item inválido.'));
+            Util::responderJson(['success' => true]);
+        } catch (Exception $e) {
+            Util::tratarException($e, self::ERRO_INTERNO);
+        }
+    }
+
+    private function excluirItem(array $lista, int $id): void
+    {
+        $this->exigirItemExistente($lista, $id);
+        $this->exigirItemAlteravel($lista, $id, 'excluído');
+
+        if ($this->projetoDAO->itemEmUso($lista, $id))
+            throw new InvalidArgumentException('Não é possível excluir: ' . $lista['artigo'] . ' ' . $lista['singular'] . ' está em uso em ' . $lista['rotuloUso'] . '.', 409);
+
+        $this->projetoDAO->removerItem($lista, $id);
+    }
+
+    /** Exclusão de status pelo filtro de html/projetos/informacao_projeto.php (POST id_status). */
     public function removerStatus()
     {
         try {
             Csrf::exigirToken($_POST['csrf_token'] ?? null);
-            $this->exigirPermissaoEscritaStatus();
-            $id_status = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
-
-            if ($this->projetoDAO->statusEmUso($id_status))
-                throw new InvalidArgumentException('Não é possível excluir: este status está sendo utilizado por um ou mais projetos.', 409);
-
-            if (!$this->projetoDAO->removerStatusProjeto($id_status))
-                throw new InvalidArgumentException('Status não encontrado.', 404);
-
+            $this->exigirEscritaLista();
+            $this->excluirItem(CatalogoProjeto::obter('status'), Util::exigirId($_POST['id_status'] ?? null, 'Status inválido'));
             Util::responderJson(['success' => true, 'status' => $this->projetoDAO->listarStatusProjeto()]);
         } catch (Exception $e) {
             Util::tratarException($e, self::ERRO_INTERNO);
@@ -442,19 +448,6 @@ class ProjetoControle
         }
     }
 
-    public function adicionarFuncaoProjeto()
-    {
-        try {
-            Csrf::exigirToken($_POST['csrf_token'] ?? null);
-            $descricao = Util::exigirTexto(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição da função não informada');
-            $this->exigirTamanho($descricao, 100, 'A função');
-
-            Util::responderJson(['success' => $this->projetoDAO->adicionarFuncaoProjeto($descricao)]);
-        } catch (Exception $e) {
-            Util::tratarException($e, self::ERRO_INTERNO);
-        }
-    }
-
     public function listarFuncoesAjax()
     {
         try {
@@ -553,19 +546,6 @@ class ProjetoControle
             $id_status  = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
 
             Util::responderJson(['success' => $this->projetoDAO->atualizarStatusAtendidoProjeto($id, $projeto_id, $id_status)]);
-        } catch (Exception $e) {
-            Util::tratarException($e, self::ERRO_INTERNO);
-        }
-    }
-
-    public function adicionarStatusAtendidoProjeto()
-    {
-        try {
-            Csrf::exigirToken($_POST['csrf_token'] ?? null);
-            $descricao = Util::exigirTexto(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição do status não informada');
-            $this->exigirTamanho($descricao, 100, 'O status');
-
-            Util::responderJson(['success' => $this->projetoDAO->adicionarStatusAtendidoProjeto($descricao)]);
         } catch (Exception $e) {
             Util::tratarException($e, self::ERRO_INTERNO);
         }

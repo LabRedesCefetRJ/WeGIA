@@ -20,35 +20,48 @@ if ($id_pessoa < 1) {
 	exit();
 }
 
-// Gerenciar status exige ler e gravar em Projetos, como a edição de projeto
+// Gerenciar as listas exige ler e gravar em Projetos, como a edição de projeto
 permissao($id_pessoa, 81, 7);
 
 require_once ROOT . '/dao/ProjetoDAO.php';
+require_once ROOT . '/classes/projetos/CatalogoProjeto.php';
 require_once ROOT . '/classes/Csrf.php';
 require_once ROOT . '/html/personalizacao_display.php';
 
+// Tela de gerenciamento das listas de apoio do módulo (issue #2180): ?lista=status|tipo|local|status_atendido|funcao
 try {
-	$listaStatus = (new ProjetoDAO())->listarStatusComUso();
+	$lista = CatalogoProjeto::obter($_GET['lista'] ?? 'status');
+} catch (InvalidArgumentException $e) {
+	header("Location: itens_projeto.php?lista=status");
+	exit();
+}
+
+try {
+	$itens = (new ProjetoDAO())->listarItensComUso($lista);
 } catch (Exception $e) {
-	error_log('[status_projeto.php] ' . $e->getMessage());
+	error_log('[itens_projeto.php] ' . $e->getMessage());
 	header("Location: ../home.php");
 	exit();
 }
 
-/** A descrição é gravada com entidades HTML (FILTER_SANITIZE_SPECIAL_CHARS); decodifica e escapa uma vez só. */
-function textoStatus(string $descricao): string
+/** O texto é gravado com entidades HTML (FILTER_SANITIZE_SPECIAL_CHARS); decodifica e escapa uma vez só. */
+function textoItem(string $descricao): string
 {
 	return htmlspecialchars(Util::decodificarEntidades($descricao), ENT_QUOTES, 'UTF-8');
 }
 
-$csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
+$e = fn(string $texto): string => htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');
+$titulo = $lista['titulo'];
+$singular = $lista['singular'];
+$novo = $lista['artigo'] === 'a' ? 'Nova' : 'Novo';
+$csrfToken = $e(Csrf::generateToken());
 ?>
 <!doctype html>
 <html class="fixed">
 
 <head>
 	<meta charset="UTF-8">
-	<title>Status de Projetos</title>
+	<title><?= $e($titulo) ?></title>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 
 	<link rel="stylesheet" href="../../assets/vendor/bootstrap/css/bootstrap.css" />
@@ -74,10 +87,12 @@ $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 		});
 	</script>
 	<style>
-		.tabela-status td { vertical-align: middle !important; }
-		.tabela-status .acoes { white-space: nowrap; width: 1%; }
-		.tabela-status .form-renomear { display: flex; gap: 6px; }
-		.tabela-status .form-renomear input { min-width: 180px; }
+		.tabela-itens td { vertical-align: middle !important; }
+		.tabela-itens .acoes { white-space: nowrap; width: 1%; }
+		.tabela-itens .form-renomear { display: flex; gap: 6px; }
+		.tabela-itens .form-renomear input { min-width: 180px; }
+		.outras-listas { margin-bottom: 15px; }
+		.outras-listas .btn { margin: 0 4px 6px 0; }
 	</style>
 </head>
 
@@ -89,31 +104,40 @@ $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 
 			<section role="main" class="content-body">
 				<header class="page-header">
-					<h2>Status de Projetos</h2>
+					<h2><?= $e($titulo) ?></h2>
 					<div class="right-wrapper pull-right">
 						<ol class="breadcrumbs">
 							<li><a href="../home.php"><i class="fa fa-home"></i></a></li>
 							<li><span>Projetos</span></li>
 							<li><a href="informacao_projeto.php">Informações Projetos</a></li>
-							<li><span>Status de Projetos</span></li>
+							<li><span><?= $e($titulo) ?></span></li>
 						</ol>
 						<a class="sidebar-right-toggle"><i class="fa fa-chevron-left"></i></a>
 					</div>
 				</header>
 
-				<div id="mensagem-status" class="alert" role="alert" style="display: none;"></div>
+				<nav class="outras-listas" aria-label="Listas do módulo Projetos">
+					<?php foreach (CatalogoProjeto::nomes() as $nome):
+						$outra = CatalogoProjeto::obter($nome); ?>
+						<a href="itens_projeto.php?lista=<?= $e($nome) ?>" class="btn btn-sm <?= $nome === $lista['nome'] ? 'btn-primary' : 'btn-default' ?>"
+							<?= $nome === $lista['nome'] ? 'aria-current="page"' : '' ?>><?= $e($outra['titulo']) ?></a>
+					<?php endforeach; ?>
+				</nav>
+
+				<div id="mensagem-itens" class="alert" role="alert" style="display: none;"></div>
 
 				<input type="hidden" id="csrf_token" value="<?= $csrfToken ?>">
+				<input type="hidden" id="lista" value="<?= $e($lista['nome']) ?>">
 
 				<section class="panel panel-primary">
 					<header class="panel-heading">
-						<h2 class="panel-title">Novo status</h2>
+						<h2 class="panel-title"><?= $e($novo . ' ' . $singular) ?></h2>
 					</header>
 					<div class="panel-body">
-						<form id="formNovoStatus" class="form-inline">
+						<form id="formNovoItem" class="form-inline">
 							<div class="form-group">
-								<label for="novo_status" class="sr-only">Descrição</label>
-								<input type="text" id="novo_status" class="form-control" maxlength="100" placeholder="Descrição do status" required style="min-width: 260px;">
+								<label for="novo_item" class="sr-only">Nome</label>
+								<input type="text" id="novo_item" class="form-control" maxlength="<?= (int)$lista['tamanho'] ?>" placeholder="<?= $e($lista['exemplo']) ?>" required style="min-width: 260px;">
 							</div>
 							<button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Adicionar</button>
 						</form>
@@ -122,50 +146,59 @@ $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 
 				<section class="panel panel-primary">
 					<header class="panel-heading">
-						<h2 class="panel-title">Status cadastrados</h2>
+						<h2 class="panel-title">Cadastrados</h2>
 					</header>
 					<div class="panel-body">
 						<p class="text-muted">
-							Status usados no cadastro de projetos. Um status só pode ser excluído quando nenhum projeto
-							estiver nele.
+							Só é possível excluir quando nenhum registro estiver usando o item. Itens usados pelo sistema não podem ser
+							renomeados nem excluídos.
 						</p>
 						<div class="table-responsive">
-							<table class="table table-bordered table-striped tabela-status">
+							<table class="table table-bordered table-striped tabela-itens">
 								<thead>
 									<tr>
-										<th>Descrição</th>
+										<th>Nome</th>
 										<th>Em uso</th>
 										<th class="acoes">Ações</th>
 									</tr>
 								</thead>
 								<tbody>
-									<?php if (empty($listaStatus)): ?>
-										<tr><td colspan="3" class="text-center text-muted">Nenhum status cadastrado.</td></tr>
+									<?php if (empty($itens)): ?>
+										<tr><td colspan="3" class="text-center text-muted">Nada cadastrado ainda.</td></tr>
 									<?php endif; ?>
-									<?php foreach ($listaStatus as $status):
-										$id = (int)$status['id_status'];
-										$descricao = textoStatus($status['descricao'] ?? '');
-										$qtdProjetos = (int)$status['qtd_projetos'];
+									<?php foreach ($itens as $item):
+										$id = (int)$item['id'];
+										$descricao = textoItem($item['descricao'] ?? '');
+										$qtdUso = (int)$item['qtd_uso'];
+										$protegido = in_array($id, $lista['protegidos'], true);
 									?>
 										<tr>
 											<td>
-												<form class="form-renomear" data-id="<?= $id ?>">
-													<input type="text" name="descricao" class="form-control input-sm" value="<?= $descricao ?>" maxlength="100" required aria-label="Descrição do status">
-													<button type="submit" class="btn btn-sm btn-primary" title="Salvar a nova descrição"><i class="fa fa-save"></i> Salvar</button>
-												</form>
+												<?php if ($protegido): ?>
+													<?= $descricao ?> <span class="label label-default" title="Usado pelo sistema: não pode ser renomeado nem excluído"><i class="fa fa-lock"></i> Sistema</span>
+												<?php else: ?>
+													<form class="form-renomear" data-id="<?= $id ?>">
+														<input type="text" name="descricao" class="form-control input-sm" value="<?= $descricao ?>" maxlength="<?= (int)$lista['tamanho'] ?>" required aria-label="Nome">
+														<button type="submit" class="btn btn-sm btn-primary" title="Salvar o novo nome"><i class="fa fa-save"></i> Salvar</button>
+													</form>
+												<?php endif; ?>
 											</td>
 											<td>
-												<?php if ($qtdProjetos === 0): ?>
+												<?php if ($qtdUso === 0): ?>
 													<span class="text-muted">Não</span>
 												<?php else: ?>
-													<?= $qtdProjetos ?> projeto(s)
+													<?= $qtdUso ?> <?= $e($lista['rotuloUso']) ?>
 												<?php endif; ?>
 											</td>
 											<td class="acoes">
-												<button type="button" class="btn btn-sm btn-danger btn-excluir" data-id="<?= $id ?>" data-descricao="<?= $descricao ?>"
-													<?= $qtdProjetos ? 'disabled title="Em uso: altere o status dos projetos antes de excluir"' : 'title="Excluir status"' ?>>
-													<i class="fa fa-trash"></i> Excluir
-												</button>
+												<?php if ($protegido): ?>
+													<button type="button" class="btn btn-sm btn-danger" disabled title="Usado pelo sistema"><i class="fa fa-trash"></i> Excluir</button>
+												<?php else: ?>
+													<button type="button" class="btn btn-sm btn-danger btn-excluir" data-id="<?= $id ?>" data-descricao="<?= $descricao ?>"
+														<?= $qtdUso ? 'disabled title="Em uso: não pode ser excluído"' : 'title="Excluir"' ?>>
+														<i class="fa fa-trash"></i> Excluir
+													</button>
+												<?php endif; ?>
 											</td>
 										</tr>
 									<?php endforeach; ?>
@@ -180,7 +213,7 @@ $csrfToken = htmlspecialchars(Csrf::generateToken(), ENT_QUOTES, 'UTF-8');
 
 	<script src="../../Functions/wegia_ajax.js"></script>
 	<script src="../../Functions/wegia_confirmacao.js"></script>
-	<script src="../../Functions/projetos_status.js"></script>
+	<script src="../../Functions/projetos_itens.js"></script>
 </body>
 
 </html>

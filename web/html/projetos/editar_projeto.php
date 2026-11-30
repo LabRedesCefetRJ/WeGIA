@@ -342,7 +342,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                                     </option>
                                   <?php endforeach; ?>
                                 </select>
-                                <a onclick="adicionarNovaFuncao()" style="cursor:pointer; margin-left: 8px; display: flex; align-items: center;">
+                                <a onclick="WegiaCadastroRapido.itemProjeto('funcao', {select: '#nova_funcao', outros: ['#filtro_funcao_equipe']})" title="Cadastrar função" style="cursor:pointer; margin-left: 8px; display: flex; align-items: center;">
                                   <i class="fas fa-plus" style="font-size: 20px; color: #007bff;"></i>
                                 </a>
                               </div>
@@ -519,6 +519,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
   <script src="../../assets/vendor/jquery-datatables-bs3/assets/js/datatables.js"></script>
   <script src="../../assets/vendor/select2/select2.min.js"></script>
   <script src="../../Functions/wegia_ajax.js"></script>
+  <script src="../../Functions/cadastro_rapido.js"></script>
   <script src="../../Functions/wegia_texto.js"></script>
   <script src="../../Functions/projetos_editar.js"></script>
   <script src="../../Functions/projetos_equipe.js"></script>

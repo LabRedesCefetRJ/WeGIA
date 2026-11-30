@@ -85,8 +85,8 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                 <h4 class="mb-xlg">Informações do Projeto</h4>
                 <h5 class="obrig">Campos Obrigatórios(*)</h5>
 
-                <a href="status_projeto.php" class="btn btn-default btn-sm" style="margin-bottom: 15px;">
-                  <i class="fa fa-list"></i> Gerenciar status
+                <a href="itens_projeto.php?lista=tipo" class="btn btn-default btn-sm" style="margin-bottom: 15px;">
+                  <i class="fa fa-list"></i> Gerenciar listas
                 </a>
 
                 <div class="form-group">
@@ -98,7 +98,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="tipo_projeto">Tipo de Projeto<sup class="obrig">*</sup></label>
-                  <a onclick="adicionar_tipo()" style="cursor:pointer"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
+                  <a onclick="WegiaCadastroRapido.itemProjeto('tipo', {select: '#tipo_projeto'})" style="cursor:pointer" title="Cadastrar tipo"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
                   <div class="col-md-8">
                     <select class="form-control input-lg mb-md" id="tipo_projeto" required>
                       <option selected disabled>Selecionar</option>
@@ -111,7 +111,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="local_projeto">Local<sup class="obrig">*</sup></label>
-                  <a onclick="adicionar_local()" style="cursor:pointer"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
+                  <a onclick="WegiaCadastroRapido.itemProjeto('local', {select: '#local_projeto'})" style="cursor:pointer" title="Cadastrar local"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
                   <div class="col-md-8">
                     <select class="form-control input-lg mb-md" id="local_projeto" required>
                       <option selected disabled>Selecionar</option>
@@ -124,7 +124,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="status_projeto">Status<sup class="obrig">*</sup></label>
-                  <a onclick="WegiaCadastroRapido.statusProjeto()" style="cursor:pointer" title="Cadastrar status"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
+                  <a onclick="WegiaCadastroRapido.itemProjeto('status', {select: '#status_projeto'})" style="cursor:pointer" title="Cadastrar status"><i class="fas fa-plus w3-xlarge" style="margin-top:0.75vw"></i></a>
                   <div class="col-md-8">
                     <select class="form-control input-lg mb-md" id="status_projeto" required>
                       <option selected disabled>Selecionar</option>

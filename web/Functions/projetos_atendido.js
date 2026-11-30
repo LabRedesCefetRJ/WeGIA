@@ -16,7 +16,7 @@ function carregarStatusAtendidos() {
                 var select = $('#filtro_status_atendido');
                 select.empty();
                 $.each(response.data, function(i, status) {
-                    select.append('<option value="' + status.id_status + '">' + escapeHtml(status.descricao) + '</option>');
+                    select.append('<option value="' + status.id_status + '">' + escapeHtml(WegiaTexto.decodificar(status.descricao)) + '</option>');
                 });
                 select.append('<option value="">Todos</option>');
                 select.val('1');
@@ -152,7 +152,7 @@ function aplicarFiltroAtendidos() {
         tabelaAtendidos.row.add([
             escapeHtml(nomeCompleto),
             escapeHtml(cpf),
-            escapeHtml(status),
+            escapeHtml(WegiaTexto.decodificar(status)),
             acoes
         ]).nodes().to$().attr('id', 'atendido-' + atendidoId);
     });
