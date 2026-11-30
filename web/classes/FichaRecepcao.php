@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'Visitado.php';
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'Util.php';
 
 /**
  * Monta as fichas exibidas nos modais do histórico de visitas do módulo Recepção.
@@ -35,8 +36,8 @@ class FichaRecepcao
                 [
                     'titulo' => 'Documentos',
                     'campos' => [
-                        self::campo('CPF', Visitado::mascararCpf($pessoa['cpf'] ?? null)),
-                        self::campo('RG', Visitado::mascararRg($pessoa['registro_geral'] ?? null)),
+                        self::campo('CPF', Util::mascararCpf($pessoa['cpf'] ?? null)),
+                        self::campo('RG', Util::mascararRg($pessoa['registro_geral'] ?? null)),
                     ],
                 ],
                 [
@@ -77,7 +78,7 @@ class FichaRecepcao
                 'campos' => [
                     self::campo('Nome completo', self::nomeCompleto($pessoa)),
                     self::campo('Idade', $idade === null ? null : $idade . ($idade === 1 ? ' ano' : ' anos')),
-                    self::campo('CPF', Visitado::mascararCpf($pessoa['cpf'] ?? null)),
+                    self::campo('CPF', Util::mascararCpf($pessoa['cpf'] ?? null)),
                     self::campo('Tipo', self::texto($pessoa['atendido_tipo'] ?? null)),
                     self::campo('Situação', self::texto($pessoa['atendido_status'] ?? null)),
                 ],
@@ -98,7 +99,7 @@ class FichaRecepcao
                 'titulo' => 'Dados do ' . mb_strtolower($titulo, 'UTF-8'),
                 'campos' => [
                     self::campo('Nome completo', self::nomeCompleto($pessoa)),
-                    self::campo('CPF', Visitado::mascararCpf($pessoa['cpf'] ?? null)),
+                    self::campo('CPF', Util::mascararCpf($pessoa['cpf'] ?? null)),
                     self::campo('Cargo', self::texto($pessoa['cargo'] ?? null)),
                     self::campo('Situação', self::texto($pessoa['situacao'] ?? null)),
                 ],
@@ -119,7 +120,7 @@ class FichaRecepcao
                 'titulo' => 'Dados da pessoa',
                 'campos' => [
                     self::campo('Nome completo', self::nomeCompleto($pessoa)),
-                    self::campo('CPF', Visitado::mascararCpf($pessoa['cpf'] ?? null)),
+                    self::campo('CPF', Util::mascararCpf($pessoa['cpf'] ?? null)),
                 ],
             ]],
         ];

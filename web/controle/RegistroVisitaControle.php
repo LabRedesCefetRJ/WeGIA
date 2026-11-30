@@ -303,7 +303,7 @@ class RegistroVisitaControle
         return [
             'id_visitante' => (int) $visitante['id_visitante'],
             'nome' => trim($visitante['nome'] . ' ' . $visitante['sobrenome']),
-            'cpf' => Visitado::mascararCpf($visitante['cpf'] ?? null),
+            'cpf' => Util::mascararCpf($visitante['cpf'] ?? null),
             'foto' => !empty($visitante['imagem']) ? $visitante['imagem'] : null,
         ];
     }
