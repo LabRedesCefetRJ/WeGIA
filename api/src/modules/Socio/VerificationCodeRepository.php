@@ -89,13 +89,13 @@ class VerificationCodeRepository
         }
 
         $query = "UPDATE socio_verification_code
-                  SET tentativas = tentativas + 1
+                  SET attempts = attempts + 1
                   WHERE id = :id AND code_used = 0 AND expires_at > NOW()
-                  AND tentativas < :max_tentativas";
+                  AND attempts < :max_attempts";
 
         $stmt = $this->db->prepare($query);
         $stmt->bindValue(':id', (int) $codeRecord['id'], PDO::PARAM_INT);
-        $stmt->bindValue(':max_tentativas', $maxTentativas, PDO::PARAM_INT);
+        $stmt->bindValue(':max_attempts', $maxTentativas, PDO::PARAM_INT);
         $stmt->execute();
 
         if ($stmt->rowCount() !== 1) {
