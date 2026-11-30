@@ -419,6 +419,9 @@ $endereco->listarInstituicao();
 												$txt_tab[$key]["paragrafo"]
 											);
 											$txt_item->display();
+							if ($txt_tab[$key]["nome_campo"] === 'MensagemRenovacaoCarne') {
+								echo '<tr><td colspan="3"><small>Marcadores dinâmicos disponíveis: {nome}, {parcelas} e {link}.</small></td></tr>';
+							}
 										}
 										?>
 									</tbody>

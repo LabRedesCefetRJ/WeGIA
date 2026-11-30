@@ -97,7 +97,7 @@ foreach ($members as $member) {
             $date = $firstDue->modify('+' . $i . ' months');
             $date = $date->setDate((int)$date->format('Y'), (int)$date->format('m'), min($day, (int)$date->format('t')));
             $contribution = (new ContribuicaoLog())
-                ->setValor((float)$member['amount'])
+                ->setValor((float)$member['amount']) //futuramente considerar pegar o valor atribuído a tabela socio
                 ->setCodigo(bin2hex(random_bytes(8)))
                 ->setDataGeracao($generationDate)
                 ->setDataVencimento($date->format('Y-m-d'))
@@ -130,7 +130,19 @@ foreach ($members as $member) {
         $name = htmlspecialchars($socio->getNome(), ENT_QUOTES, 'UTF-8');
         $safeLink = htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
         $installments = (int) ceil(12 / $intervalMonths);
-        $body = "<p>Olá, {$name}.</p><p>Agradecemos por sua contribuição e por apoiar nossa instituição. Seu novo carnê de {$installments} parcelas está disponível no link abaixo.</p><p><a href=\"{$safeLink}\">Acessar meu carnê</a></p><p>Esperamos contar com você nesta nova etapa. Muito obrigado!</p>";
+        $messageQuery = $pdo->prepare("SELECT paragrafo FROM selecao_paragrafo WHERE nome_campo = 'MensagemRenovacaoCarne' LIMIT 1");
+        $messageQuery->execute();
+        $message = $messageQuery->fetchColumn();
+        if ($message === false) {
+            $message = "Olá, {nome}.\n\nAgradecemos por sua contribuição e por apoiar nossa instituição. Seu novo carnê de {parcelas} parcelas está disponível no link abaixo.\n\n{link}\n\nEsperamos contar com você nesta nova etapa. Muito obrigado!";
+        }
+        $message = html_entity_decode((string) $message, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $safeMessage = nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8'));
+        $body = strtr($safeMessage, [
+            '{nome}' => $name,
+            '{parcelas}' => (string) $installments,
+            '{link}' => '<a href="' . $safeLink . '">Acessar meu carnê</a>',
+        ]);
         $sent = $email->enviarEmail($member['email'], 'Seu novo carnê de contribuições', $body, $socio->getNome());
         $status = !empty($sent['success']) ? 'sent' : 'generated';
         $pdo->prepare('UPDATE socio_carnet_renewal SET status=? WHERE id_socio=? AND carnet_final_due_date=?')->execute([$status, $socioId, $endedDate]);
