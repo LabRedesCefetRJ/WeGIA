@@ -1398,28 +1398,50 @@ require_once "../../controle/AtendidoControle.php";
                       <div class="panel-body">
                         <?php
                         // Visitas registradas pela Recepção em que este atendido foi visitado (issue #2153).
-                        require_once "../../dao/VisitaDAO.php";
-                        $visitasAtendido = (new VisitaDAO($pdo))->listarVisitasDoAtendido((int) $id);
-
+                        // Uma falha aqui (consulta ou data inválida) não pode derrubar o resto do perfil:
+                        // os dados e as datas são preparados antes de montar o HTML e, se algo falhar,
+                        // a aba mostra um aviso e o erro vai para o log.
                         $escaparVisita = fn($texto) => htmlspecialchars((string) $texto, ENT_QUOTES, 'UTF-8');
                         $dataHoraVisita = fn($valor) => (new DateTimeImmutable($valor))->format('d/m/Y H:i');
 
+                        $visitasAtendido = [];
                         $idsVisitantesAtendido = [];
-                        foreach ($visitasAtendido as $visitaAtendido) {
-                          foreach ($visitaAtendido['visitantes'] as $visitanteAtendido) {
-                            $idsVisitantesAtendido[(int) $visitanteAtendido['id_visitante']] = true;
+                        $erroVisitasAtendido = false;
+
+                        try {
+                          require_once "../../dao/VisitaDAO.php";
+                          $visitasAtendido = (new VisitaDAO($pdo))->listarVisitasDoAtendido((int) $id);
+
+                          foreach ($visitasAtendido as &$visitaAtendido) {
+                            $visitaAtendido['entrada_formatada'] = $dataHoraVisita($visitaAtendido['horario_entrada']);
+                            $visitaAtendido['saida_formatada'] = $visitaAtendido['em_andamento'] ? null : $dataHoraVisita($visitaAtendido['horario_saida']);
+
+                            foreach ($visitaAtendido['visitantes'] as $visitanteAtendido) {
+                              $idsVisitantesAtendido[(int) $visitanteAtendido['id_visitante']] = true;
+                            }
                           }
+                          unset($visitaAtendido);
+                        } catch (Throwable $e) {
+                          error_log('[Profile_Atendido] Falha ao carregar as visitas do atendido ' . (int) $id . ': ' . $e);
+                          $visitasAtendido = [];
+                          $idsVisitantesAtendido = [];
+                          $erroVisitasAtendido = true;
                         }
                         ?>
 
-                        <?php if (empty($visitasAtendido)) : ?>
+                        <?php if ($erroVisitasAtendido) : ?>
+                          <div class="alert alert-warning text-center mb-none">
+                            <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                            Não foi possível carregar as visitas deste atendido. Tente recarregar a página.
+                          </div>
+                        <?php elseif (empty($visitasAtendido)) : ?>
                           <p class="text-center text-muted">Nenhuma visita registrada para este atendido.</p>
                         <?php else : ?>
                           <p class="text-muted">
                             <i class="fa fa-info-circle" aria-hidden="true"></i>
                             <?= count($visitasAtendido) ?> <?= count($visitasAtendido) === 1 ? 'visita' : 'visitas' ?>
                             de <?= count($idsVisitantesAtendido) ?> <?= count($idsVisitantesAtendido) === 1 ? 'visitante' : 'visitantes' ?>.
-                            A última entrada foi em <?= $escaparVisita($dataHoraVisita($visitasAtendido[0]['horario_entrada'])) ?>.
+                            A última entrada foi em <?= $escaparVisita($visitasAtendido[0]['entrada_formatada']) ?>.
                             Clique no nome de um visitante para ver a ficha dele.
                           </p>
                           <div class="table-responsive">
@@ -1435,7 +1457,7 @@ require_once "../../controle/AtendidoControle.php";
                               <tbody>
                                 <?php foreach ($visitasAtendido as $visitaAtendido) : ?>
                                   <tr>
-                                    <td class="text-nowrap"><?= $escaparVisita($dataHoraVisita($visitaAtendido['horario_entrada'])) ?></td>
+                                    <td class="text-nowrap"><?= $escaparVisita($visitaAtendido['entrada_formatada']) ?></td>
                                     <td class="text-nowrap">
                                       <?php if ($visitaAtendido['em_andamento']) : ?>
                                         <?php $diasVisita = (int) ($visitaAtendido['dias_em_andamento'] ?? 0); ?>
@@ -1443,7 +1465,7 @@ require_once "../../controle/AtendidoControle.php";
                                           Em andamento<?= $diasVisita > 0 ? ' há ' . $diasVisita . ($diasVisita === 1 ? ' dia' : ' dias') : '' ?>
                                         </span>
                                       <?php else : ?>
-                                        <?= $escaparVisita($dataHoraVisita($visitaAtendido['horario_saida'])) ?>
+                                        <?= $escaparVisita($visitaAtendido['saida_formatada']) ?>
                                       <?php endif; ?>
                                     </td>
                                     <td>
