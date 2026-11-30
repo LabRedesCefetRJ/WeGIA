@@ -17,7 +17,7 @@ permissao($_SESSION['id_pessoa'], 20, 7);
 
 require_once ROOT . '/classes/Csrf.php';
 require_once ROOT . '/classes/Visitante.php';
-require_once ROOT . '/classes/RascunhoEntrada.php';
+require_once ROOT . '/classes/RascunhoEntradaRecepcao.php';
 require_once "../personalizacao_display.php";
 
 /*
@@ -268,8 +268,8 @@ require_once "../personalizacao_display.php";
 
 							<div class="form-group">
 								<label for="descricaoVisita">Descrição da visita <small class="text-muted">(opcional)</small></label>
-								<textarea id="descricaoVisita" class="form-control" rows="2" maxlength="<?= RascunhoEntrada::TAMANHO_MAXIMO_DESCRICAO ?>" placeholder="Ex.: visita da família, entrega de doações"></textarea>
-								<small class="text-muted"><span id="contadorDescricao">0</span>/<?= RascunhoEntrada::TAMANHO_MAXIMO_DESCRICAO ?></small>
+								<textarea id="descricaoVisita" class="form-control" rows="2" maxlength="<?= RascunhoEntradaRecepcao::TAMANHO_MAXIMO_DESCRICAO ?>" placeholder="Ex.: visita da família, entrega de doações"></textarea>
+								<small class="text-muted"><span id="contadorDescricao">0</span>/<?= RascunhoEntradaRecepcao::TAMANHO_MAXIMO_DESCRICAO ?></small>
 							</div>
 						</div>
 						<footer class="panel-footer etapa-rodape">

@@ -7,7 +7,7 @@ require_once ROOT . '/classes/Csrf.php';
 require_once ROOT . '/classes/Util.php';
 require_once ROOT . '/classes/Visitante.php';
 require_once ROOT . '/classes/Visitado.php';
-require_once ROOT . '/classes/RascunhoEntrada.php';
+require_once ROOT . '/classes/RascunhoEntradaRecepcao.php';
 include_once ROOT . '/dao/Conexao.php';
 include_once ROOT . '/dao/VisitanteDAO.php';
 include_once ROOT . '/dao/VisitadoDAO.php';
@@ -18,7 +18,7 @@ require_once ROOT . '/html/permissao/permissao.php';
  * Registro de entrada em etapas (registro_entrada.php) e registro de saída (registro_saida.php), por requisições
  * fetch que respondem em JSON, sem recarregar a página.
  *
- * A entrada em andamento fica na sessão (RascunhoEntrada); cada ação devolve o estado atualizado dela.
+ * A entrada em andamento fica na sessão (RascunhoEntradaRecepcao); cada ação devolve o estado atualizado dela.
  */
 class RegistroVisitaControle
 {
@@ -50,22 +50,22 @@ class RegistroVisitaControle
             if (isset($_POST['visitados'])) {
                 $idsVisitado = $this->lerListaDeIds('visitados', 'Visitado inválido.');
                 (new VisitadoDAO())->validarElegiveis($idsVisitado);
-                RascunhoEntrada::definirVisitados($idsVisitado);
+                RascunhoEntradaRecepcao::definirVisitados($idsVisitado);
             }
 
             if (isset($_POST['descricao'])) {
-                RascunhoEntrada::definirDescricao($this->lerDescricao());
+                RascunhoEntradaRecepcao::definirDescricao($this->lerDescricao());
             }
 
             if (isset($_POST['etapa'])) {
-                $etapa = filter_var($_POST['etapa'], FILTER_VALIDATE_INT, ['options' => ['min_range' => RascunhoEntrada::ETAPA_VISITANTES, 'max_range' => RascunhoEntrada::ETAPA_REVISAO]]);
+                $etapa = filter_var($_POST['etapa'], FILTER_VALIDATE_INT, ['options' => ['min_range' => RascunhoEntradaRecepcao::ETAPA_VISITANTES, 'max_range' => RascunhoEntradaRecepcao::ETAPA_REVISAO]]);
                 if ($etapa === false)
                     throw new InvalidArgumentException('Etapa inválida.', 412);
 
-                if ($etapa > RascunhoEntrada::ETAPA_VISITANTES && empty(RascunhoEntrada::idsVisitantes()))
+                if ($etapa > RascunhoEntradaRecepcao::ETAPA_VISITANTES && empty(RascunhoEntradaRecepcao::idsVisitantes()))
                     throw new InvalidArgumentException('Adicione ao menos um visitante para continuar.', 412);
 
-                RascunhoEntrada::definirEtapa($etapa);
+                RascunhoEntradaRecepcao::definirEtapa($etapa);
             }
 
             $this->responder($this->montarEstado());
@@ -82,7 +82,7 @@ class RegistroVisitaControle
             $idVisitado = $this->lerId('id_visitado', 'Visitado inválido.');
 
             (new VisitadoDAO())->validarElegiveis([$idVisitado]);
-            RascunhoEntrada::adicionarVisitado($idVisitado);
+            RascunhoEntradaRecepcao::adicionarVisitado($idVisitado);
 
             $this->responder($this->montarEstado());
         } catch (Exception $e) {
@@ -95,7 +95,7 @@ class RegistroVisitaControle
     {
         try {
             $this->exigirPost(self::ACAO_LER_GRAVAR);
-            RascunhoEntrada::descartar();
+            RascunhoEntradaRecepcao::descartar();
             $this->responder($this->montarEstado());
         } catch (Exception $e) {
             Util::tratarException($e);
@@ -108,22 +108,22 @@ class RegistroVisitaControle
         try {
             $this->exigirPost(self::ACAO_LER_GRAVAR);
 
-            $idsVisitante = RascunhoEntrada::idsVisitantes();
+            $idsVisitante = RascunhoEntradaRecepcao::idsVisitantes();
             if (empty($idsVisitante))
                 throw new InvalidArgumentException('Adicione ao menos um visitante para registrar a entrada.', 412);
 
             if (count((new VisitanteDAO())->buscarResumoPorIds($idsVisitante)) !== count($idsVisitante))
                 throw new InvalidArgumentException('Um ou mais visitantes não estão mais cadastrados. Revise os visitantes.', 412);
 
-            $idsVisitado = RascunhoEntrada::idsVisitados();
+            $idsVisitado = RascunhoEntradaRecepcao::idsVisitados();
             if (empty($idsVisitado))
                 $idsVisitado = [(new VisitadoDAO())->obterIdInstituicao()];
 
-            $idsVisita = (new VisitaDAO())->incluirMultiplos($idsVisitante, $idsVisitado, RascunhoEntrada::descricao());
+            $idsVisita = (new VisitaDAO())->incluirMultiplos($idsVisitante, $idsVisitado, RascunhoEntradaRecepcao::descricao());
             if (empty($idsVisita))
                 throw new PDOException('Erro ao registrar a entrada.', 500);
 
-            RascunhoEntrada::descartar();
+            RascunhoEntradaRecepcao::descartar();
 
             $this->responder([
                 'mensagem' => 'Entrada registrada com sucesso.',
@@ -156,7 +156,7 @@ class RegistroVisitaControle
                     'situacao' => 'visitante',
                     'cpf' => $cpf,
                     'visitante' => $this->resumoVisitante($resumo[0]),
-                    'na_entrada' => in_array($idVisitante, RascunhoEntrada::idsVisitantes(), true),
+                    'na_entrada' => in_array($idVisitante, RascunhoEntradaRecepcao::idsVisitantes(), true),
                 ]);
                 return;
             }
@@ -180,7 +180,7 @@ class RegistroVisitaControle
             if (empty((new VisitanteDAO())->buscarResumoPorIds([$idVisitante])))
                 throw new InvalidArgumentException('Visitante não encontrado.', 404);
 
-            RascunhoEntrada::adicionarVisitante($idVisitante);
+            RascunhoEntradaRecepcao::adicionarVisitante($idVisitante);
             $this->responder($this->montarEstado());
         } catch (Exception $e) {
             Util::tratarException($e);
@@ -192,10 +192,10 @@ class RegistroVisitaControle
     {
         try {
             $this->exigirPost(self::ACAO_LER_GRAVAR);
-            RascunhoEntrada::removerVisitante($this->lerId('id_visitante', 'O visitante informado é inválido.'));
+            RascunhoEntradaRecepcao::removerVisitante($this->lerId('id_visitante', 'O visitante informado é inválido.'));
 
-            if (empty(RascunhoEntrada::idsVisitantes()))
-                RascunhoEntrada::definirEtapa(RascunhoEntrada::ETAPA_VISITANTES);
+            if (empty(RascunhoEntradaRecepcao::idsVisitantes()))
+                RascunhoEntradaRecepcao::definirEtapa(RascunhoEntradaRecepcao::ETAPA_VISITANTES);
 
             $this->responder($this->montarEstado());
         } catch (Exception $e) {
@@ -226,7 +226,7 @@ class RegistroVisitaControle
             if (!$idVisitante)
                 throw new PDOException('Erro ao cadastrar o visitante.', 500);
 
-            RascunhoEntrada::adicionarVisitante((int) $idVisitante);
+            RascunhoEntradaRecepcao::adicionarVisitante((int) $idVisitante);
             $this->responder($this->montarEstado());
         } catch (Exception $e) {
             Util::tratarException($e);
@@ -260,17 +260,17 @@ class RegistroVisitaControle
     {
         // Visitantes na ordem em que foram adicionados; quem deixou de existir sai da entrada.
         $porId = [];
-        foreach ((new VisitanteDAO())->buscarResumoPorIds(RascunhoEntrada::idsVisitantes()) as $visitante)
+        foreach ((new VisitanteDAO())->buscarResumoPorIds(RascunhoEntradaRecepcao::idsVisitantes()) as $visitante)
             $porId[(int) $visitante['id_visitante']] = $visitante;
 
-        $idsVisitante = array_values(array_filter(RascunhoEntrada::idsVisitantes(), fn($id) => isset($porId[$id])));
-        if (count($idsVisitante) !== count(RascunhoEntrada::idsVisitantes()))
-            RascunhoEntrada::definirVisitantes($idsVisitante);
+        $idsVisitante = array_values(array_filter(RascunhoEntradaRecepcao::idsVisitantes(), fn($id) => isset($porId[$id])));
+        if (count($idsVisitante) !== count(RascunhoEntradaRecepcao::idsVisitantes()))
+            RascunhoEntradaRecepcao::definirVisitantes($idsVisitante);
 
         $visitantes = array_map(fn($id) => $porId[$id], $idsVisitante);
 
         // Os visitados vêm da mesma lista da etapa 2, que só tem quem ainda pode receber visitas.
-        $idsVisitado = RascunhoEntrada::idsVisitados();
+        $idsVisitado = RascunhoEntradaRecepcao::idsVisitados();
         $visitados = [];
         if (!empty($idsVisitado)) {
             foreach ((new VisitadoDAO())->listarTodos('', $idsVisitante) as $visitado) {
@@ -283,18 +283,18 @@ class RegistroVisitaControle
                 }
             }
             if (count($visitados) !== count($idsVisitado))
-                RascunhoEntrada::definirVisitados(array_column($visitados, 'id_visitado'));
+                RascunhoEntradaRecepcao::definirVisitados(array_column($visitados, 'id_visitado'));
         }
 
-        $etapa = empty($visitantes) ? RascunhoEntrada::ETAPA_VISITANTES : RascunhoEntrada::etapa();
+        $etapa = empty($visitantes) ? RascunhoEntradaRecepcao::ETAPA_VISITANTES : RascunhoEntradaRecepcao::etapa();
 
         return [
             'etapa' => $etapa,
-            'em_andamento' => !RascunhoEntrada::vazio(),
-            'iniciado_em' => RascunhoEntrada::vazio() ? null : RascunhoEntrada::iniciadoEm(),
+            'em_andamento' => !RascunhoEntradaRecepcao::vazio(),
+            'iniciado_em' => RascunhoEntradaRecepcao::vazio() ? null : RascunhoEntradaRecepcao::iniciadoEm(),
             'visitantes' => array_map([$this, 'resumoVisitante'], $visitantes),
             'visitados' => $visitados,
-            'descricao' => RascunhoEntrada::descricao(),
+            'descricao' => RascunhoEntradaRecepcao::descricao(),
         ];
     }
 
@@ -366,8 +366,8 @@ class RegistroVisitaControle
     {
         $descricao = is_string($_POST['descricao'] ?? null) ? trim($_POST['descricao']) : '';
 
-        if (mb_strlen($descricao) > RascunhoEntrada::TAMANHO_MAXIMO_DESCRICAO)
-            throw new InvalidArgumentException('A descrição deve ter no máximo ' . RascunhoEntrada::TAMANHO_MAXIMO_DESCRICAO . ' caracteres.', 412);
+        if (mb_strlen($descricao) > RascunhoEntradaRecepcao::TAMANHO_MAXIMO_DESCRICAO)
+            throw new InvalidArgumentException('A descrição deve ter no máximo ' . RascunhoEntradaRecepcao::TAMANHO_MAXIMO_DESCRICAO . ' caracteres.', 412);
 
         return $descricao;
     }
