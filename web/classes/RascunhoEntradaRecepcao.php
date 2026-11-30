@@ -9,7 +9,7 @@
  *
  * Os visitantes continuam na chave 'visitantes_entrada', a mesma usada por VisitanteControle::obterIdsSelecionados.
  */
-class RascunhoEntrada
+class RascunhoEntradaRecepcao
 {
     public const ETAPA_VISITANTES = 1;
     public const ETAPA_VISITADOS = 2;
