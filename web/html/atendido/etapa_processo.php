@@ -39,6 +39,7 @@ $idProcesso = (int)$_GET['id'];
 require_once '../../dao/Conexao.php';
 require_once '../../dao/PaEtapaDAO.php';
 require_once '../../dao/PaStatusDAO.php';
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Csrf.php';
 require_once '../../dao/ProcessoAceitacaoDAO.php';
 require_once '../../dao/EtapaArquivoDAO.php';
 require_once "../personalizacao_display.php";
@@ -148,6 +149,8 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
 </head>
 
 <body>
+    <?php // Token usado pelo "+" de status (cadastro_rapido.js) ?>
+    <?= Csrf::inputField() ?>
     <section class="body">
         <!-- start: header -->
         <div id="header"></div>

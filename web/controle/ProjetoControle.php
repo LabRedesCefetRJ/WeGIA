@@ -51,6 +51,7 @@ class ProjetoControle
             $data = $this->lerJSON();
             Csrf::validarOuLancar($data['csrf_token'] ?? null);
             $tipo = Util::textoObrigatorioOuLancar(filter_var($data['tipo'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Tipo não informado.');
+            $this->tamanhoOuLancar($tipo, 100, 'O tipo');
 
             $this->projetoDAO->adicionarTipoProjeto($tipo);
             Util::responderJson(['sucesso' => true, 'tipos' => $this->projetoDAO->listarTiposProjeto()]);
@@ -65,6 +66,7 @@ class ProjetoControle
             $data = $this->lerJSON();
             Csrf::validarOuLancar($data['csrf_token'] ?? null);
             $local = Util::textoObrigatorioOuLancar(filter_var($data['local'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Local não informado.');
+            $this->tamanhoOuLancar($local, 150, 'O local');
 
             $this->projetoDAO->adicionarLocalProjeto($local);
             Util::responderJson(['sucesso' => true, 'locais' => $this->projetoDAO->listarLocaisProjeto()]);
@@ -195,6 +197,8 @@ class ProjetoControle
         if (empty($nome) || strlen($nome) < 3)
             throw new InvalidArgumentException('Nome não informado ou inválido.', 422);
 
+        $this->tamanhoOuLancar($nome, 150, 'O nome do projeto');
+
         if (!$id_tipo || $id_tipo < 1)
             throw new InvalidArgumentException('Tipo de projeto não informado ou inválido.', 422);
 
@@ -321,6 +325,19 @@ class ProjetoControle
         }
     }
 
+    /**
+     * Os textos são gravados com FILTER_SANITIZE_SPECIAL_CHARS, que troca quebras de linha,
+     * aspas, & e < > por entidades (ex.: "&#10;"). O limite da coluna vale para o texto já
+     * codificado, então a checagem é feita nele: sem ela o banco recusa e a resposta é um 500.
+     */
+    private function tamanhoOuLancar(string $valorCodificado, int $maximo, string $campo): string
+    {
+        if (mb_strlen($valorCodificado) > $maximo)
+            throw new InvalidArgumentException("$campo passou do limite de $maximo caracteres (quebras de linha, aspas, & e < > ocupam mais de um).", 422);
+
+        return $valorCodificado;
+    }
+
     private function lerJSON(): array
     {
         $data = json_decode(file_get_contents('php://input'), true);
@@ -430,6 +447,7 @@ class ProjetoControle
         try {
             Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
             $descricao = Util::textoObrigatorioOuLancar(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição da função não informada');
+            $this->tamanhoOuLancar($descricao, 100, 'A função');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarFuncaoProjeto($descricao)]);
         } catch (Exception $e) {
@@ -545,6 +563,7 @@ class ProjetoControle
         try {
             Csrf::validarOuLancar($_POST['csrf_token'] ?? null);
             $descricao = Util::textoObrigatorioOuLancar(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Descrição do status não informada');
+            $this->tamanhoOuLancar($descricao, 100, 'O status');
 
             Util::responderJson(['success' => $this->projetoDAO->adicionarStatusAtendidoProjeto($descricao)]);
         } catch (Exception $e) {
@@ -634,6 +653,8 @@ class ProjetoControle
             $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
             $nome       = Util::textoObrigatorioOuLancar(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
             $descricao  = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
+            $this->tamanhoOuLancar($nome, 150, 'O nome da turma');
+            $this->tamanhoOuLancar($descricao, 255, 'A descrição da turma');
 
             Util::responderJson(['success' => $this->projetoDAO->editarTurma($id_turma, $projeto_id, $nome, $descricao !== '' ? $descricao : null)]);
         } catch (Exception $e) {
@@ -648,6 +669,8 @@ class ProjetoControle
             $projeto_id = Util::idOuLancar($_POST['projeto_id'] ?? null, 'Projeto inválido');
             $nome       = Util::textoObrigatorioOuLancar(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
             $descricao  = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
+            $this->tamanhoOuLancar($nome, 150, 'O nome da turma');
+            $this->tamanhoOuLancar($descricao, 255, 'A descrição da turma');
 
             $id_turma = $this->projetoDAO->adicionarTurma($projeto_id, $nome, $descricao !== '' ? $descricao : null);
 
