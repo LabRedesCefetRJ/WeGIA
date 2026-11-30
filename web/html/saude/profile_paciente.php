@@ -33,7 +33,6 @@ if (!$id_pessoa || $id_pessoa < 1) {
 //Verifica permissão do usuário
 permissao($id_pessoa, 52, 7);
 
-include_once '../../classes/Cache.php';
 require_once "../personalizacao_display.php";
 
 require_once ROOT . "/controle/SaudeControle.php";
@@ -46,14 +45,14 @@ if (!$id_fichamedica || $id_fichamedica < 1) {
   exit(400);
 }
 
-$cache = new Cache();
-$teste = $cache->read($id_fichamedica);
-require_once "../../dao/Conexao.php";
-$pdo = Conexao::connect();
-
-if (!isset($teste)) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/profile_paciente.php?id_fichamedica=' . $id_fichamedica . '&id=' . $id_fichamedica);
-  exit;
+// Busca sempre do banco pelo id da URL (antes vinha de um cache de arquivo
+// compartilhado entre usuários e entidades - issue #1601)
+$_SESSION['id_fichamedica'] = (new SaudeDAO())->listar($id_fichamedica);
+if (empty(json_decode($_SESSION['id_fichamedica'], true))) {
+  $_SESSION['msg'] = "Ficha médica não encontrada.";
+  $_SESSION['tipo'] = "error";
+  header('Location: ../home.php');
+  exit();
 }
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);

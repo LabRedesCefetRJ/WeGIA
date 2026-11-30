@@ -17,6 +17,7 @@ permissao($_SESSION['id_pessoa'], 14);
 require_once '../../dao/Conexao.php';
 require_once '../../dao/ProcessoAceitacaoDAO.php';
 require_once '../../dao/PaStatusDAO.php';
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Csrf.php';
 require_once "../personalizacao_display.php";
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
@@ -156,6 +157,8 @@ try {
 </head>
 
 <body>
+    <?php // Token usado pelo "+" de status (cadastro_rapido.js) ?>
+    <?= Csrf::inputField() ?>
 	<section class="body">
 		<!-- start: header -->
 		<div id="header"></div>
@@ -195,6 +198,9 @@ try {
 					<button type="button" class="btn btn-primary" style="margin-bottom: 15px;" data-toggle="modal" data-target="#modalNovoProcesso">
 						<i class="fa fa-plus"></i> Cadastrar Novo Processo
 					</button>
+					<a href="lista_pa_status.php" class="btn btn-default" style="margin-bottom: 15px;">
+						<i class="fa fa-list"></i> Gerenciar status
+					</a>
 				</div>
 
 				<section class="panel panel-primary">
@@ -343,7 +349,7 @@ try {
 
 								<div class="form-group">
 									<label>Status do Processo:</label>
-									<button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+									<button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0" title="Cadastrar status">
 										<i class="fa fa-plus"></i>
 									</button>
 
@@ -612,7 +618,7 @@ try {
 
 								<div>
 									<label>Status do Processo:</label>
-									<button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+									<button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0">
 										<i class="fa fa-plus"></i>
 									</button>
 
@@ -1451,6 +1457,7 @@ function formatCpfField(field) {
 	</script>
 
 	<script src="../../Functions/pa_status.js"></script>
+	<script src="../../Functions/cadastro_rapido.js"></script>
 
 	<script>
 		$(document).on('click', '.btn-editar-perfil', function() {

@@ -39,6 +39,7 @@ $idProcesso = (int)$_GET['id'];
 require_once '../../dao/Conexao.php';
 require_once '../../dao/PaEtapaDAO.php';
 require_once '../../dao/PaStatusDAO.php';
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Csrf.php';
 require_once '../../dao/ProcessoAceitacaoDAO.php';
 require_once '../../dao/EtapaArquivoDAO.php';
 require_once "../personalizacao_display.php";
@@ -148,6 +149,8 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
 </head>
 
 <body>
+    <?php // Token usado pelo "+" de status (cadastro_rapido.js) ?>
+    <?= Csrf::inputField() ?>
     <section class="body">
         <!-- start: header -->
         <div id="header"></div>
@@ -311,7 +314,7 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
                                 <div class="form-group">
                                     <label>Status <span class="obrig">*</span></label>
 
-                                    <button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+                                    <button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0">
                                         <i class="fa fa-plus"></i>
                                     </button>
 
@@ -369,7 +372,7 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
                                 <div class="form-group">
                                     <label>Status</label>
 
-                                    <button type="button" onclick="adicionar_status()" class="btn btn-link p-0">
+                                    <button type="button" onclick="adicionar_status(this)" class="btn btn-link p-0">
                                         <i class="fa fa-plus"></i>
                                     </button>
 
@@ -515,6 +518,7 @@ unset($_SESSION['msg'], $_SESSION['mensagem_erro']);
     </script>
 
     <script src="../../Functions/pa_status.js"></script>
+    <script src="../../Functions/cadastro_rapido.js"></script>
 </body>
 
 </html>

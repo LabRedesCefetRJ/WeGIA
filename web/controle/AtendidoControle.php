@@ -301,16 +301,11 @@ class AtendidoControle
             if (!$id || $id < 1)
                 throw new InvalidArgumentException('O id fornecido é inválido.', 400);
 
-            $cache = new Cache();
-            $infAtendido = $cache->read($id);
-            if (!$infAtendido) {
-                $AtendidoDAO = new AtendidoDAO();
-                $infAtendido = $AtendidoDAO->listar($id);
-
-                $cache->save($id, $infAtendido, '15 seconds');
-            }
-
-            $_SESSION['atendido'] = $infAtendido;
+            // Sem cache: a chave era só o id, compartilhada entre usuários e com
+            // a ficha médica e a ocorrência (issue #1601). A página Profile_Atendido
+            // também busca do banco ao carregar.
+            $AtendidoDAO = new AtendidoDAO();
+            $_SESSION['atendido'] = $AtendidoDAO->listar($id);
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;
         } catch (Exception $e) {
@@ -859,22 +854,25 @@ class AtendidoControle
 
     public function alterarImagem()
     {
-        extract($_REQUEST);
+        // Chamado por AJAX no perfil do atendido: responde JSON com a mensagem de sucesso ou {"erro"} (issue #1525)
         try {
-            if (!Csrf::validateToken($_POST['csrf_token'])) {
-                throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+                throw new InvalidArgumentException('Método não permitido.', 405);
             }
-            if (!$idatendido || $idatendido < 1)
-                throw new InvalidArgumentException('O id do atendido informado não é válido.', 412);
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $idatendido = Util::exigirId($_POST['idatendido'] ?? null, 'O id do atendido informado não é válido.');
 
-            $img = file_get_contents($_FILES['imgperfil']['tmp_name']);
             $atendidoDAO = new AtendidoDAO();
+            if (!$atendidoDAO->existeAtendido($idatendido)) {
+                throw new InvalidArgumentException('Atendido não encontrado.', 404);
+            }
 
+            $img = Util::exigirImagem($_FILES['imgperfil'] ?? null);
             $atendidoDAO->alterarImagem($idatendido, $img);
-            header("Location: ../html/atendido/Profile_Atendido.php?idatendido=" . htmlspecialchars($idatendido));
-            exit;
+
+            Util::responderJson(['mensagem' => 'Foto atualizada com sucesso.']);
         } catch (Exception $e) {
-            Util::tratarException($e);
+            Util::tratarException($e, 'Não foi possível salvar a foto. Tente novamente.');
         }
     }
 

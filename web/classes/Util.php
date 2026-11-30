@@ -97,6 +97,174 @@ class Util
         self::validarNomePessoaOuLancar($nome, $campo, $codigo);
     }
 
+    /**
+     * Retorna o valor como id inteiro positivo ou lança InvalidArgumentException com a mensagem informada.
+     * Ex.: $id = Util::exigirId($_POST['id'] ?? null, 'Turma inválida');
+     */
+    public static function exigirId($valor, string $mensagem, int $codigo = 422): int
+    {
+        $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($id === false) {
+            throw new InvalidArgumentException($mensagem, $codigo);
+        }
+
+        return $id;
+    }
+
+    /**
+     * Retorna o texto sem espaços nas pontas ou lança InvalidArgumentException se ele estiver vazio.
+     */
+    public static function exigirTexto($valor, string $mensagem, int $codigo = 422): string
+    {
+        $texto = is_string($valor) ? trim($valor) : '';
+
+        if ($texto === '') {
+            throw new InvalidArgumentException($mensagem, $codigo);
+        }
+
+        return $texto;
+    }
+
+    /** Tipos aceitos por exigirImagem (MIME detectado pelo conteúdo, não pela extensão). */
+    public const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+    /** Tamanho máximo padrão de exigirImagem, em bytes. */
+    public const TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024;
+
+    /**
+     * Valida um arquivo de $_FILES como imagem e retorna o conteúdo binário.
+     * Confere o erro do upload, o tamanho e o tipo real (finfo + getimagesize).
+     * Lança InvalidArgumentException (422, ou 413 para tamanho) com uma mensagem para o usuário.
+     * Ex.: $img = Util::exigirImagem($_FILES['imgperfil'] ?? null);
+     */
+    public static function exigirImagem($arquivo, ?int $tamanhoMaximo = null): string
+    {
+        $tamanhoMaximo = min($tamanhoMaximo ?? self::TAMANHO_MAXIMO_IMAGEM, self::tamanhoMaximoUpload());
+        $limiteTexto = self::formatarBytes($tamanhoMaximo);
+
+        if (!is_array($arquivo) || !isset($arquivo['error']) || is_array($arquivo['error'])) {
+            throw new InvalidArgumentException('Selecione uma imagem para enviar.', 422);
+        }
+
+        switch ($arquivo['error']) {
+            case UPLOAD_ERR_OK:
+                break;
+            case UPLOAD_ERR_NO_FILE:
+                throw new InvalidArgumentException('Selecione uma imagem para enviar.', 422);
+            case UPLOAD_ERR_INI_SIZE:
+            case UPLOAD_ERR_FORM_SIZE:
+                throw new InvalidArgumentException("A imagem passa do tamanho máximo permitido ($limiteTexto).", 413);
+            case UPLOAD_ERR_PARTIAL:
+                throw new InvalidArgumentException('O envio da imagem não foi concluído. Tente novamente.', 422);
+            default:
+                throw new RuntimeException('Falha no upload da imagem (código ' . (int) $arquivo['error'] . ').', 500);
+        }
+
+        if (!is_uploaded_file($arquivo['tmp_name'])) {
+            throw new InvalidArgumentException('Selecione uma imagem para enviar.', 422);
+        }
+
+        $tamanho = (int) filesize($arquivo['tmp_name']);
+        if ($tamanho === 0) {
+            throw new InvalidArgumentException('O arquivo enviado está vazio.', 422);
+        }
+        if ($tamanho > $tamanhoMaximo) {
+            throw new InvalidArgumentException("A imagem passa do tamanho máximo permitido ($limiteTexto).", 413);
+        }
+
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($arquivo['tmp_name']);
+        if (!in_array($mime, self::TIPOS_IMAGEM, true) || @getimagesize($arquivo['tmp_name']) === false) {
+            throw new InvalidArgumentException('O arquivo enviado não é uma imagem válida. Formatos aceitos: JPG, PNG, GIF e WEBP.', 422);
+        }
+
+        $conteudo = file_get_contents($arquivo['tmp_name']);
+        if ($conteudo === false) {
+            throw new RuntimeException('Não foi possível ler a imagem enviada.', 500);
+        }
+
+        return $conteudo;
+    }
+
+    /** Menor limite de upload do PHP (upload_max_filesize e post_max_size), em bytes. */
+    public static function tamanhoMaximoUpload(): int
+    {
+        $limites = array_filter([
+            self::bytesDoIni((string) ini_get('upload_max_filesize')),
+            self::bytesDoIni((string) ini_get('post_max_size')),
+        ]);
+
+        return $limites ? min($limites) : PHP_INT_MAX;
+    }
+
+    /** Converte valores do php.ini como "2M" ou "512K" em bytes (0 = sem limite). */
+    private static function bytesDoIni(string $valor): int
+    {
+        $valor = trim($valor);
+        if ($valor === '') {
+            return 0;
+        }
+
+        $numero = (int) $valor;
+        switch (strtoupper(substr($valor, -1))) {
+            case 'G':
+                $numero *= 1024;
+                // no break
+            case 'M':
+                $numero *= 1024;
+                // no break
+            case 'K':
+                $numero *= 1024;
+        }
+
+        return max(0, $numero);
+    }
+
+    /** Ex.: 2097152 → "2 MB". */
+    public static function formatarBytes(int $bytes): string
+    {
+        if ($bytes >= 1024 * 1024) {
+            return rtrim(rtrim(number_format($bytes / (1024 * 1024), 1, ',', ''), '0'), ',') . ' MB';
+        }
+
+        return max(1, (int) round($bytes / 1024)) . ' KB';
+    }
+
+    /**
+     * Converte entidades HTML de volta em texto (ex.: "&#10;" vira quebra de linha, "&#34;" vira aspas).
+     *
+     * Para valores gravados com FILTER_SANITIZE_SPECIAL_CHARS. Decodifica até o texto parar
+     * de mudar, o que também corrige valores que acumularam várias camadas a cada edição.
+     * O resultado é texto puro: escape com htmlspecialchars() ao imprimir em HTML.
+     */
+    public static function decodificarEntidades(?string $texto): string
+    {
+        $texto = (string) $texto;
+
+        for ($i = 0; $i < 10; $i++) {
+            $decodificado = html_entity_decode($texto, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decodificado === $texto) {
+                break;
+            }
+            $texto = $decodificado;
+        }
+
+        return $texto;
+    }
+
+    /**
+     * Envia uma resposta JSON com o código HTTP informado.
+     */
+    public static function responderJson(array $corpo, int $codigoHttp = 200): void
+    {
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
+
+        http_response_code($codigoHttp);
+        echo json_encode($corpo);
+    }
+
     public static function primeiroSobrenome(?string $sobrenome): string
     {
         if ($sobrenome === null || trim($sobrenome) === '') {
@@ -191,9 +359,12 @@ class Util
     }
 
     /**
-     * Registra o log de erro e emite um JSON para o cliente
+     * Registra o log de erro e emite um JSON para o cliente.
+     *
+     * Com $mensagemErroInterno, erros 5xx respondem essa mensagem genérica em vez
+     * da mensagem da exceção, que pode trazer detalhes internos (o log fica completo).
      */
-    public static function tratarException(Throwable $e): void
+    public static function tratarException(Throwable $e, ?string $mensagemErroInterno = null): void
     {
         // Log interno com o rastreio completo da exceção
         error_log($e->__toString());
@@ -217,6 +388,10 @@ class Util
         if ($e instanceof PaymentServiceException) {
             echo json_encode([
                 'erro' => $e->getMensagemCliente()
+            ]);
+        } elseif ($httpCode >= 500 && $mensagemErroInterno !== null) {
+            echo json_encode([
+                'erro' => $mensagemErroInterno
             ]);
         } elseif ($e instanceof PDOException) {
             echo json_encode([
