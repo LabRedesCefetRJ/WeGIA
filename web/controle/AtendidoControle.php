@@ -129,7 +129,7 @@ class AtendidoControle
             $email = "";
         }
         if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = 'null';
+            $telefone = null;
         }
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
