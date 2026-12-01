@@ -75,7 +75,7 @@ foreach ($enfermidades as $index => $enfermidade) {
   $enfermidades[$index]['descricao'] = htmlspecialchars($enfermidade['descricao']);
 }
 
-$enfermidades = json_encode($enfermidades);
+$enfermidades = json_encode($enfermidades, JSON_UNESCAPED_UNICODE);
 
 $stmtAlergias = $pdo->prepare("SELECT sf.id_enfermidade, sf.id_CID, sf.data_diagnostico, sf.status, stc.descricao FROM saude_enfermidades sf JOIN saude_tabelacid stc ON sf.id_CID = stc.id_CID WHERE stc.CID LIKE 'T78.4%' AND sf.status = 1 AND id_fichamedica=:idFichaMedica ORDER BY sf.data_diagnostico DESC, sf.id_enfermidade DESC");
 $stmtAlergias->bindValue(':idFichaMedica', $id_fichamedica, PDO::PARAM_INT);
@@ -87,7 +87,7 @@ foreach ($alergias as $index => $alergia) {
   $alergias[$index]['descricao'] = htmlspecialchars($alergia['descricao']);
 }
 
-$alergias = json_encode($alergias);
+$alergias = json_encode($alergias, JSON_UNESCAPED_UNICODE);
 
 $stmtSinaisVitais = $pdo->prepare("SELECT data, saturacao, pressao_arterial, frequencia_cardiaca, frequencia_respiratoria, temperatura, hgt, observacao, p.nome, p.sobrenome FROM saude_sinais_vitais sv JOIN funcionario f ON(sv.id_funcionario = f.id_funcionario) JOIN pessoa p ON (f.id_pessoa = p.id_pessoa) WHERE sv.id_fichamedica =:idFichaMedica ORDER BY sv.data DESC, sv.id_sinais_vitais DESC");
 
@@ -104,7 +104,7 @@ foreach ($sinaisvitais as $key => $value) {
   $sinaisvitais[$key]['observacao'] = htmlspecialchars($value['observacao'] ?? '');
 }
 
-$sinaisvitais = json_encode($sinaisvitais);
+$sinaisvitais = json_encode($sinaisvitais, JSON_UNESCAPED_UNICODE);
 
 $sqlDescricaoMedica = "SELECT
     a.id_atendimento AS id_atendimento,
@@ -157,7 +157,7 @@ foreach ($descricao_medica as $key => $value) {
   $descricao_medica[$key]['anulado_por'] = isset($value['anulado_por']) ? trim((string)$value['anulado_por']) : '';
 }
 
-$descricao_medica = json_encode($descricao_medica);
+$descricao_medica = json_encode($descricao_medica, JSON_UNESCAPED_UNICODE);
 
 $stmtMedicacoes = $pdo->prepare("
     SELECT sm.id_medicacao, sa.data_atendimento, sm.medicamento, sm.dosagem,
@@ -185,7 +185,7 @@ foreach ($exibimed as $key => $value) {
   $exibimed[$key]['data_atendimento'] = $data->format('d/m/Y');
 }
 
-$exibimed = json_encode($exibimed);
+$exibimed = json_encode($exibimed, JSON_UNESCAPED_UNICODE);
 
 $stmtProntuarioPublico = $pdo->prepare("SELECT descricao FROM saude_fichamedica_descricoes WHERE id_fichamedica=:idFichaMedica");
 
@@ -194,7 +194,7 @@ $stmtProntuarioPublico->execute();
 
 $prontuariopublico = $stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC);
 $prontuarioPHP = $prontuariopublico;
-$prontuariopublico = json_encode($prontuariopublico);
+$prontuariopublico = json_encode($prontuariopublico, JSON_UNESCAPED_UNICODE);
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
 $tabelacid_enfermidades = $mysqli->query("SELECT * FROM saude_tabelacid WHERE CID NOT LIKE 'T78.4%'");
@@ -266,7 +266,7 @@ try {
 
 <script>
   function ajustarLarguraEditores() {
-    ['despacho', 'prontuario'].forEach(function(id) {
+    ['despacho', 'despacho_evolucao', 'prontuario'].forEach(function(id) {
       const instancia = CKEDITOR.instances[id];
       if (instancia && instancia.container) {
         instancia.container.setStyle('width', '100%');
@@ -389,6 +389,19 @@ try {
       e.cancel();
     });
 
+    var editorEvolucao = CKEDITOR.replace('despacho_evolucao', {
+      width: '100%'
+    });
+    editorEvolucao.on('required', function(e) {
+      mostrarMensagemAtendimento("Por favor, informe a descrição!", "danger");
+      e.cancel();
+    });
+
+    editorEvolucao.on('instanceReady', function() {
+      ajustarLarguraEditores();
+      ajustarEspacamentoConteudoEditor(editorEvolucao);
+    });
+
     editor.on('instanceReady', function() {
       ajustarLarguraEditores();
       ajustarEspacamentoConteudoEditor(editor);
@@ -444,6 +457,14 @@ try {
 
   #div_texto .cke_contents,
   #cke_prontuario .cke_contents {
+    min-height: 320px;
+  }
+
+  #cke_despacho_evolucao {
+    margin-bottom: 15px;
+  }
+
+  #cke_despacho_evolucao .cke_contents {
     min-height: 320px;
   }
 
@@ -690,6 +711,46 @@ try {
       gerar_alergia();
     }
 
+    const LIMITE_CARACTERES = 30;
+
+    function truncarTexto(texto, limite = LIMITE_CARACTERES) {
+      texto = String(texto || "");
+      if (texto.length <= limite) {
+        return { texto: texto, truncado: false };
+      }
+      return { texto: texto.slice(0, limite).trimEnd() + "...", truncado: true };
+    }
+
+    function criarCelulaTruncada(conteudoCompleto, isHtml = false) {
+      const td = $("<td style='vertical-align: middle;'>");
+      const div = $("<div>");
+      const { texto, truncado } = truncarTexto(conteudoCompleto);
+
+      if (isHtml) {
+        div.html(texto);
+      } else {
+        div.text(texto);
+      }
+
+      if (truncado) {
+        div.addClass("texto-truncado")
+          .attr("title", "Clique para ver o texto completo")
+          .on("click", function(e) {
+            e.stopPropagation();
+            $(this).toggleClass("expandido");
+            const expandido = $(this).hasClass("expandido");
+            const conteudo = expandido ? conteudoCompleto : texto;
+            if (isHtml) {
+              $(this).html(conteudo);
+            } else {
+              $(this).text(conteudo);
+            }
+          });
+      }
+
+      return td.append(div);
+    }
+
     //descricao medica 
     $(function() {
       var descricao_medica = <?= $descricao_medica ?>;
@@ -706,7 +767,7 @@ try {
 
         tr.append($("<td>").text(item.medicoNome));
         tr.append($("<td>").text(item.enfermeiraNome + (item.enfermeiraSobrenome ? ' ' + item.enfermeiraSobrenome : '')));
-        tr.append($("<td>").html(item.descricao));
+        tr.append(criarCelulaTruncada(item.descricao, true));
         tr.append($("<td>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento));
         tr.append(
           $("<td class='coluna-status'>")
@@ -734,6 +795,10 @@ try {
 
       aplicarFiltroHistoricoAtendimento();
     });
+
+    // registros de evolucao (aba evolucao)
+    // A listagem será implementada futuramente com DAO e controller próprios,
+    // buscando dados de tabelas específicas de evolução.
 
     function aplicarFiltroHistoricoAtendimento() {
       const filtro = document.getElementById("filtro-historico-atendimento");
@@ -860,8 +925,8 @@ try {
         $("#exibimed")
           .append($("<tr>")
             .append($("<td style='text-align: center; vertical-align: middle;'>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento))
-            .append($("<td style='text-align: center; vertical-align: middle;'>").text(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + ", " + item.duracao + "."))
-            .append($("<td style='text-align: center; vertical-align: middle;'>").text(item.descricao))
+            .append(criarCelulaTruncada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
+            .append(criarCelulaTruncada(item.descricao))
             .append($("<td style='text-align: center; vertical-align: middle;'>")
               .append($("<a onclick='editarStatusMedico(" + item.id_medicacao + ")' href='#'title='Editar'><button class='btn btn-primary' id='teste'><i class='glyphicon glyphicon-pencil'></i></button></a>"))
             )
@@ -1134,6 +1199,153 @@ try {
       font-size: 16px;
     }
 
+    #historico_medico .table-responsive {
+      overflow-x: hidden !important;
+      table-layout: fixed;
+    }
+
+    #historico_medico table {
+      table-layout: fixed;
+      width: 100% !important;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    #historico_medico table th,
+    #historico_medico table td {
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: break-word;
+      vertical-align: middle;
+    }
+
+    /* Cabeçalhos: centralizados, com quebra por palavra (sem divisão silábica) */
+    #historico_medico table th {
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    /* Atendimento: larguras por coluna */
+    #de-tab th:nth-child(1),
+    #de-tab td:nth-child(1) /* Médico */ {
+      width: 12%;
+    }
+
+    #de-tab th:nth-child(2),
+    #de-tab td:nth-child(2) /* Registro */ {
+      width: 8%;
+    }
+
+    #de-tab th:nth-child(4),
+    #de-tab td:nth-child(4) /* Data */ {
+      width: 15%;
+    }
+
+    #de-tab th:nth-child(5),
+    #de-tab td:nth-child(5) /* Status */ {
+      width: 7%;
+    }
+
+    #de-tab th:nth-child(6),
+    #de-tab td:nth-child(6), /* Motivo */
+    #de-tab th:nth-child(7),
+    #de-tab td:nth-child(7)  /* Anulador */ {
+      width: 12%;
+    }
+
+    #de-tab th:nth-child(3),
+    #de-tab td:nth-child(3) /* Descrições */ {
+      width: 34%;
+    }
+
+    /* Medicações: dá mais espaço para Medicações */
+    #exibimed th:nth-child(1),
+    #exibimed td:nth-child(1) /* Data */ {
+      width: 15%;
+    }
+
+    #exibimed th:nth-child(3),
+    #exibimed td:nth-child(3) /* Status */ {
+      width: 9%;
+    }
+
+    #exibimed th:nth-child(2),
+    #exibimed td:nth-child(2) /* Medicações */ {
+      width: 62%;
+    }
+
+    /* Coluna de ações estreita e sem quebra (botões) */
+    #historico_medico table th.coluna-acao,
+    #historico_medico table td.coluna-acao,
+    #historico_medico table td:nth-last-child(1),
+    #historico_medico table th:nth-last-child(1) {
+      width: 70px;
+      white-space: nowrap;
+    }
+
+    /* Texto truncado com reticências */
+    .texto-truncado {
+      display: -webkit-box;
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .texto-truncado.expandido {
+      display: block;
+      -webkit-line-clamp: unset;
+      line-clamp: unset;
+      overflow: visible;
+    }
+
+    /* Evolução: larguras por coluna */
+    #tabela-evolucao {
+      table-layout: fixed;
+      width: 100% !important;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    #tabela-evolucao th,
+    #tabela-evolucao td {
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: break-word;
+      vertical-align: middle;
+    }
+
+    #tabela-evolucao th {
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    #tabela-evolucao th:nth-child(1),
+    #tabela-evolucao td:nth-child(1) /* Data do registro */ {
+      width: 15%;
+    }
+
+    #tabela-evolucao th:nth-child(2),
+    #tabela-evolucao td:nth-child(2) /* Descrição */ {
+      width: 45%;
+    }
+
+    #tabela-evolucao th:nth-child(3),
+    #tabela-evolucao td:nth-child(3) /* Especialista responsável */ {
+      width: 22%;
+    }
+
+    #tabela-evolucao th:nth-child(4),
+    #tabela-evolucao td:nth-child(4) /* Especialidade */ {
+      width: 18%;
+    }
+
   </style>
 
 </head>
@@ -1237,6 +1449,9 @@ try {
                 <li>
                 <li>
                   <a href="#atendimento_medico" data-toggle="tab">Atendimento do Paciente</a>
+                </li>
+                <li>
+                  <a href="#evolucao" data-toggle="tab">Evolução do Paciente</a>
                 </li>
                 <li>
                   <a href="#medicacoes_aplicadas" data-toggle="tab">Medicações Aplicadas</a>
@@ -2343,6 +2558,79 @@ try {
                       </div>
                     </div>
                   </div>
+                </div>
+
+                <!-- aba de evolução -->
+                <div id="evolucao" class="tab-pane">
+                  <section class="panel">
+                    <header class="panel-heading">
+                      <div class="panel-actions">
+                        <a href="#" class="fa fa-caret-down"></a>
+                      </div>
+
+                      <h2 class="panel-title">Evolução do paciente</h2>
+                    </header>
+                    <div class="panel-body">
+                      <div class="form-group">
+
+                        <form action='../../controle/control.php' method='post' enctype='multipart/form-data' id='form-evolucao-paciente'>
+                          <input type="hidden" name="nomeClasse" value="AtendimentoPacienteControle">
+                          <input type="hidden" name="metodo" value="cadastrarEvolucaoPaciente">
+                          <hr class="dotted short">
+                          <div class="form-group">
+                            <div class="col-md-6">
+                              <h5 class="obrig">Campos Obrigatórios(*)</h5>
+                            </div>
+                          </div>
+
+                          <div style="display: flex" class="form-group">
+                            <div class="col-md-6">
+                              <label class="col-md-" for="texto">Descrição:<sup class="obrig">*</sup></label>
+                            </div>
+                            <div class="col-md-6" style="display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
+                              <label for="data_registro" style="margin-bottom: 0; white-space: nowrap;">Data Registro:<sup class="obrig">*</sup></label>
+                              <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_registro" id="data_registro" max=<?php echo date('Y-m-d');?> min=<?= htmlspecialchars($data_nasc_atendido) ?> required style="width: fit-content; min-width: 150px; max-width: 160px; flex: none;">
+                            </div>
+                          </div>
+
+                          <div class="form-group">
+                            <div class="col-md-6" id="div_texto">
+                              <textarea cols='30' rows='3' id='despacho_evolucao' name='texto' class='form-control' placeholder="teste" required></textarea>
+                            </div>
+                          </div>                       
+                      <br>
+                      <br>
+                      <input type="number" name="id_fichamedica" value="<?= $_GET['id_fichamedica']; ?>" style='display: none;'>
+                      <input type="hidden" name="acervo">
+                      <div id="mensagem-atendimento" class="alert alert-danger alert-dismissible" role="alert" style="display: none;">
+                        <button type="button" class="close" aria-label="Fechar" onclick="ocultarMensagemAtendimento(); return false;">
+                          <span aria-hidden="true">&times;</span>
+                        </button>
+                        <span id="mensagem-atendimento-texto"></span>
+                      </div>
+                      <input type="submit" class="btn btn-primary" value="Cadastrar Evolução" id="salvar_bd">
+                    </div>
+                    </form>
+
+                    <hr class="dotted short">
+
+                    <div class="table-responsive" style="overflow-x: hidden;">
+                      <table class="table table-bordered table-striped mb-none" id="tabela-evolucao">
+                        <thead>
+                          <tr style="font-size:15px;">
+                            <th>Data do registro</th>
+                            <th>Descrição</th>
+                            <th>Especialista responsável</th>
+                            <th>Especialidade</th>
+                          </tr>
+                        </thead>
+                        <tbody id="evolucao-tab" style="font-size:15px">
+
+                        </tbody>
+                      </table>
+                      <p id="evolucao-sem-resultados" class="text-muted hidden" style="margin-top: 10px;">Nenhum registro de evolução encontrado.</p>
+                    </div>
+                  </section>                
                 </div>
 
                 <!-- Aba de medicações aplicadas -->
