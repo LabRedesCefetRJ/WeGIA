@@ -111,11 +111,7 @@ class AtendimentoPacienteDAO
             $idAtendimento = (int)$this->pdo->lastInsertId();
 
             if ($idAtendimento < 1) {
-                if ($this->pdo->inTransaction()) {
-                    $this->pdo->rollBack();
-                }
-                $this->registrarErro('Falha ao obter id_atendimento após inserção.', null);
-                return 0;
+                throw new RuntimeException('Falha ao obter id_atendimento após inserção.', 500);
             }
 
             if (!empty($medicacoes)) {
@@ -138,7 +134,7 @@ class AtendimentoPacienteDAO
 
                 foreach ($medicacoes as $medicacao) {
                     if (!is_array($medicacao)) {
-                        throw new InvalidArgumentException('Formato de medicação inválido.');
+                        throw new InvalidArgumentException('Formato de medicação inválido.',422);
                     }
 
                     $idTipoMedicacao = (int)($medicacao['id_tipo_medicacao'] ?? $medicacao['tipo_medicacao'] ?? 0);
@@ -158,12 +154,12 @@ class AtendimentoPacienteDAO
                     }
 
                     if (!is_array($horarios)) {
-                        throw new InvalidArgumentException('Formato de horários inválido.');
+                        throw new InvalidArgumentException('Formato de horários inválido.',422);
                     }
 
                     // Toda medicação precisa ter tipo, nome e dosagem.
                     if (!in_array($idTipoMedicacao, [1, 2], true) || $medicamento === '' || $dosagem === '') {
-                            throw new InvalidArgumentException('Dados básicos da medicação incompletos.');
+                            throw new InvalidArgumentException('Dados básicos da medicação incompletos.',422);
                     }
 
                     // Tipo SOS = 1, não utiliza os campos comuns.
@@ -176,11 +172,11 @@ class AtendimentoPacienteDAO
                         $idTipoUso = filter_var($idTipoUso, FILTER_VALIDATE_INT);
 
                         if ($idTipoUso === false || !in_array($idTipoUso, [1, 2], true) || empty($horarios)) {
-                            throw new InvalidArgumentException('Campos da medicação prescrita incompletos.');
+                            throw new InvalidArgumentException('Campos da medicação prescrita incompletos.',422);
                         }
 
                         if ($idTipoUso === 2 && $dataTermino === '') {
-                            throw new InvalidArgumentException('Informe a data de término da medicação temporária.');
+                            throw new InvalidArgumentException('Informe a data de término da medicação temporária.', 422);
                         }
 
                         if ($idTipoUso === 1) {
@@ -193,7 +189,7 @@ class AtendimentoPacienteDAO
                         $data = DateTime::createFromFormat('!Y-m-d', $dataTermino);
 
                         if (!$data || $data->format('Y-m-d') !== $dataTermino) {
-                            throw new InvalidArgumentException('Data de término inválida.');
+                            throw new InvalidArgumentException('Data de término inválida.',422);
                         }
                         $dataTermino .= ' 00:00:00';
                     }
@@ -218,7 +214,7 @@ class AtendimentoPacienteDAO
                     $idMedicacao = (int)$this->pdo->lastInsertId();
 
                     if ($idMedicacao < 1) {
-                        throw new RuntimeException('Não foi possível obter o ID da medicação cadastrada.');
+                        throw new RuntimeException('Não foi possível obter o ID da medicação cadastrada.', 500);
                     }
 
                     foreach ($horarios as $horario) {
