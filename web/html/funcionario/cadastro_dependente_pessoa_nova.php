@@ -8,7 +8,8 @@ if (session_status() === PHP_SESSION_NONE)
 
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../index.php");
-} else { 
+  exit;
+} else {
   session_regenerate_id();
 }
 

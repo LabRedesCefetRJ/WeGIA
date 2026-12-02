@@ -87,11 +87,14 @@ class AtendidoDAO
             }
             if ($valor == 0) {
                 header("Location: ../html/atendido/Cadastro_Atendido.php?cpf=$cpf");
+                exit;
             } else {
                 header("Location: ../html/atendido/cadastro_atendido_pessoa_existente.php?cpf=$cpf");
+                exit;
             }
         } else {
             header("Location: ../html/atendido/pre_cadastro_atendido.php?msg_e=Erro, Atendido já cadastrado no sistema.");
+            exit;
         }
     }
 
@@ -466,9 +469,9 @@ class AtendidoDAO
         $pessoa = array();
         while ($linha = $stmt->fetch(PDO::FETCH_ASSOC)) {
             if ($linha['cpf'] === "Não informado") {
-                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'], 'senha' => $linha['senha'], 'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'nome_pai' => $linha['nome_pai'], 'nome_mae' => $linha['nome_mae'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
+                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'], 'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'nome_pai' => $linha['nome_pai'], 'nome_mae' => $linha['nome_mae'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
             } else {
-                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'], 'senha' => $linha['senha'], 'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'nome_pai' => $linha['nome_pai'], 'nome_mae' => $linha['nome_mae'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
+                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'],'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'nome_pai' => $linha['nome_pai'], 'nome_mae' => $linha['nome_mae'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
             }
         }
 

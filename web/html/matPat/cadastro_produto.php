@@ -179,8 +179,8 @@ $dadosForm = $_SESSION['form_produto'] ?? [];
 				alert("Selecione um grupo ou a opção Sem grupo");
 				document.getElementById("id_grupo_produto").focus();
 				return false;
-			} else if (valor <= 0) {
-				alert("O valor deve ser maior que zero");
+			} else if (valor < 0) {
+				alert("O valor deve ser maior ou igual a zero");
 				document.getElementById("valor-form").focus();
 				return false;
 			}
@@ -286,7 +286,8 @@ $dadosForm = $_SESSION['form_produto'] ?? [];
 											<div class="form-group">
 												<label class="col-md-3 control-label" for="codigo">Código</label>
 												<div class="col-md-8">
-													<input type="number" name="codigo" class="form-control" id="codigo" onchange="addSessionStorage(this)">
+													<input type="text" name="codigo" class="form-control" id="codigo" oninput="mascaraCodigoProduto(this)" placeholder="Ex.: 7891234567890 ou CON0003" aria-describedby="codigo-ajuda" pattern="([0-9]+|[A-Z]{3}[0-9]{4})" title="Informe um código de barras numérico ou um código como CON0003" onchange="addSessionStorage(this)">
+												<span id="codigo-ajuda" class="help-block">Digite apenas números ou 3 letras e 4 números (ex.: CON0003).</span>
 
 													<input type="hidden" name="nomeClasse" value="ProdutoControle">
 
@@ -295,9 +296,9 @@ $dadosForm = $_SESSION['form_produto'] ?? [];
 											</div>
 
 											<div class="form-group">
-												<label class="col-md-3 control-label" for="profileCompany">Valor</label>
+												<label class="col-md-3 control-label" for="valor-form">Valor</label>
 												<div class="col-md-8">
-													<input type="number" name="preco" class="form-control" id="valor-form" step="any" placeholder="Ex: 22.00" onchange="addSessionStorage(this)" required>
+													<input type="number" name="preco" class="form-control" id="valor-form" step="any" placeholder="Ex: 22.00" onchange="addSessionStorage(this)">
 
 													<input type="hidden" name="nomeClasse" value="ProdutoControle">
 

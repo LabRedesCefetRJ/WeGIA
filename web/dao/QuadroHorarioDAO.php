@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'Conexao.php';
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Documento.php';
 
@@ -40,6 +41,17 @@ class QuadroHorarioDAO
         $stmt->bindParam(':folga', $folga);
 
         $stmt->execute();
+    }
+
+    public function incluirFuncionarioExistente($quadro_horario, $id_funcionario){
+        $sql = 'INSERT INTO quadro_horario_funcionario(id_funcionario, escala, tipo) VALUES(:id_funcionario, :escala, :tipo)';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindParam(':id_funcionario', $id_funcionario, PDO::PARAM_INT);
+        $stmt->bindValue(':escala', $quadro_horario->getEscala());
+        $stmt->bindValue(':tipo', $quadro_horario->getTipo());
+
+        return $stmt->execute();
     }
 
     public function alterar($quadro_horario, $id_funcionario)

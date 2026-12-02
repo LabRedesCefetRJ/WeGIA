@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -121,3 +122,4 @@ try {
 }
 
 header("Location: Profile_Atendido.php?idatendido=$idatendido");
+exit;

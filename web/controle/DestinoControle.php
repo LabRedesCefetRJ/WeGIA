@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
     session_start();
 
@@ -17,7 +18,7 @@ class DestinoControle
         $cnpj     = isset($_REQUEST['cnpj']) ? trim($_REQUEST['cnpj']) : '';
 
         if (empty($nome)) {
-            $_SESSION['msg'] = "Nome do destino não informado. Por favor, informe um nome!";
+            $_SESSION['erro_destino'] = "Nome do destino não informado. Por favor, informe um nome!";
             header('Location: ' . WWW . 'html/matPat/cadastro_destino.php');
             exit;
         }
@@ -44,6 +45,7 @@ class DestinoControle
             $_SESSION['destino'] = $destinos;
 
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . WWW . 'html/home.php');
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -56,11 +58,10 @@ class DestinoControle
             $destinoDAO = new DestinoDAO();
             $destinoDAO->incluir($destino);
 
-            $_SESSION['msg'] = "Destino cadastrado com sucesso";
-            $_SESSION['proxima'] = "Cadastrar outro Destino";
-            $_SESSION['link'] = WWW . "html/matPat/cadastro_destino.php";
+            $_SESSION['sucesso_destino'] = "Destino cadastrado com sucesso";
 
             header("Location: " . WWW . "html/matPat/cadastro_destino.php");
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -77,6 +78,7 @@ class DestinoControle
             $destinoDAO->excluir($id_destino);
 
             header('Location: ' . WWW . 'html/matPat/listar_destino.php');
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }

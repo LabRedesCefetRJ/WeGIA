@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
     session_start();
 
@@ -17,6 +18,7 @@ class AlmoxarifadoControle
         require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
         $nextPage = trim(filter_input(INPUT_GET, 'nextPage', FILTER_SANITIZE_URL));
         $regex = '#^((\.\./|' . WWW . ')html/(matPat|geral)/(cadastrar_permissoes|cadastro_entrada|cadastro_saida|listar_almox|remover_produto|cadastro_doador|listar_origem)\.php(\?id_produto=\d+)?)$#';
+        $regexCadastroOrigem = '#^(\.\./|' . preg_quote(WWW, '#') . ')html/matPat/cadastro_doador\.php\?origem=(entrada|cotacao|lista_origem)$#';
 
         try {
             if (!filter_var($nextPage, FILTER_VALIDATE_URL))
@@ -27,7 +29,10 @@ class AlmoxarifadoControle
 
             $_SESSION['almoxarifado'] = $almoxarifados;
 
-            preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . WWW . 'html/home.php');
+            (preg_match($regex, $nextPage) || preg_match($regexCadastroOrigem, $nextPage))
+                ? header('Location:' . $nextPage)
+                : header('Location:' . WWW . 'html/home.php');
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -48,6 +53,7 @@ class AlmoxarifadoControle
 
             $nextPage = $_GET['nextPage'];
             header("Location: $nextPage");
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -65,11 +71,10 @@ class AlmoxarifadoControle
             $almoxarifadoDAO = new AlmoxarifadoDAO();
             $almoxarifadoDAO->incluir($almoxarifado);
 
-            $_SESSION['msg'] = "Almoxarifado cadastrado com sucesso";
-            $_SESSION['proxima'] = "Cadastrar outro almoxarifado";
-            $_SESSION['link'] = WWW . "html/matPat/adicionar_almoxarifado.php";
+            $_SESSION['sucesso_cadastro_almoxarifado'] = "Almoxarifado cadastrado com sucesso";
 
             header("Location: " . WWW . "html/matPat/adicionar_almoxarifado.php");
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -97,6 +102,7 @@ class AlmoxarifadoControle
             $almoxarifadoDAO->excluir($idAlmoxarifado);
 
             header('Location: ' . WWW . 'html/matPat/listar_almox.php');
+            exit;
         } catch (PDOException $e) {
             if ($e->getCode() === '23000') {
                 $_SESSION['erro'] = "Não é possível excluir este almoxarifado pois existem registros vinculados (almoxarife, entrada ou saída).";
@@ -130,9 +136,10 @@ class AlmoxarifadoControle
             $dao = new AlmoxarifadoDAO();
             $dao->alterarAlmoxarifado($almoxarifado);
 
-            $_SESSION['msg'] = "Almoxarifado alterado com sucesso";
+            $_SESSION['sucesso_almoxarifado'] = "Almoxarifado alterado com sucesso";
 
             header('Location: ' . WWW . 'html/matPat/listar_almox.php');
+            exit;
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -144,6 +151,7 @@ class AlmoxarifadoControle
         $_SESSION['almoxarifado'] = $dao->listarArquivados();
 
         header('Location: ' . WWW . 'html/matPat/listar_almox.php?tipo=arquivado');
+        exit;
     }
 
     public function arquivar()
@@ -160,9 +168,10 @@ class AlmoxarifadoControle
         $dao = new AlmoxarifadoDAO();
         $dao->arquivar($id);
 
-        $_SESSION['msg'] = "Almoxarifado arquivado com sucesso.";
+        $_SESSION['sucesso_almoxarifado'] = "Almoxarifado arquivado com sucesso.";
 
         header('Location: ' . WWW . 'html/matPat/listar_almox.php');
+        exit;
     }
 
     public function desarquivar()
@@ -179,8 +188,9 @@ class AlmoxarifadoControle
         $dao = new AlmoxarifadoDAO();
         $dao->desarquivar($id);
 
-        $_SESSION['msg'] = "Almoxarifado restaurado com sucesso.";
+        $_SESSION['sucesso_almoxarifado'] = "Almoxarifado restaurado com sucesso.";
 
         header('Location: ' . WWW . 'html/matPat/listar_almox.php?tipo=arquivado');
+        exit;
     }
 }

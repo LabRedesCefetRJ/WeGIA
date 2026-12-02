@@ -82,11 +82,13 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 
 	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href="<?= WWW ?>assets/stylesheets/theme-custom.css">
+	<link rel="stylesheet" href="<?= WWW ?>assets/stylesheets/matpat-movimentacao.css">
 
 	<!-- Head Libs -->
 	<script src="<?= WWW ?>assets/vendor/modernizr/modernizr.js"></script>
 
 	<!-- Javascript functions -->
+	<script src="<?= WWW ?>Functions/mascara.js"></script>
 	<script src="<?= WWW ?>assets/vendor/jquery/jquery.min.js"></script>
 	<link rel="stylesheet" href="//code.jquery.com/ui/1.11.4/themes/smoothness/jquery-ui.css">
 	<script src="https://code.jquery.com/jquery-1.12.4.js"></script>
@@ -138,14 +140,14 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 
 		function itemProduto(produto) {
 			const codigo = produto.codigo || 'Sem código';
-			const preco = Number(produto.preco).toFixed(2).replace('.', ',');
+			const preco = formatarMoeda(produto.preco);
 
 			return {
 				label:
 					produto.descricao +
 					' | Cód: ' + codigo +
 					' | Estoque: ' + produto.qtd +
-					' | R$ ' + preco,
+					' | ' + preco,
 
 				value: valorProduto(produto),
 				tipo: 'produto',
@@ -243,7 +245,8 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 
 				const quantidade = Number($("#quantidade").val());
 
-				const preco = Number($("#valor_unitario").val());
+				const campoValor = document.getElementById("valor_unitario");
+				const preco = Number(campoValor.value);
 
 				if (!Number.isFinite(quantidade) || quantidade <= 0) {
 					alert("A quantidade deve ser maior que zero.");
@@ -263,9 +266,9 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 					return;
 				}
 
-				if (!Number.isFinite(preco) || preco <= 0) {
-					alert("Informe um valor unitário maior que zero.");
-					$("#valor_unitario").focus();
+				if (campoValor.validity.badInput || !Number.isFinite(preco) || preco < 0) {
+					alert("Informe um valor unitário maior ou igual a zero.");
+					campoValor.focus();
 					return;
 				}
 
@@ -281,21 +284,12 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 					codigo
 				].join('|');
 
-				const valorExibido = [
-					idProduto,
-					descricao,
-					estoque,
-					codigo
-				].join('|');
 
 				const markup =
 					"<tr class='produtoRow'>" +
-					"<td class='prod' style='width: 160px;'>" +
+					"<td class='prod'>" +
 
-						// O usuário vê id | descrição | estoque | código
-						"<input type='text' " +
-						"value='" + valorExibido + "' " +
-						"readonly='readonly'>" +
+						$('<span>').text(descricao).prop('outerHTML') +
 
 						// O backend continua recebendo id | descrição | código
 						"<input type='hidden' " +
@@ -313,19 +307,21 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 						"readonly='readonly'>" +
 					"</td>" +
 					"<td>" +
-						"<input type='text' " +
-						"class='preco' " +
-						"value='" + preco + "' " +
-						"name='valor_unitario" + conta + "' " +
-						"size='2' " +
-						"readonly='readonly'>" +
+    					"<input type='hidden' " +
+    					"class='preco' " +
+    					"value='" + preco + "' " +
+    					"name='valor_unitario" + conta + "'>" +
+    					"<span class='preco-formatado'>" +
+        					formatarMoeda(preco) +
+    					"</span>" +
 					"</td>" +
 					"<th>" +
-						"<input type='text' " +
-						"size='3' " +
-						"class='total' " +
-						"value='" + (quantidade * preco) + "' " +
-						"readonly='readonly'>" +
+    					"<input type='hidden' " +
+    					"class='total' " +
+    					"value='" + (quantidade * preco) + "'>" +
+    					"<span class='total-formatado'>" +
+        					formatarMoeda(quantidade * preco) +
+    					"</span>" +
 					"</th>" +
 					"<td>" +
 						"<button type='button' class='delete-row'>" +
@@ -346,9 +342,9 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 			});
 
 			//remover tabela
-			$("table tbody").on('click', '.delete-row', function() {
-				$(this).closest('tr').remove();
-				window.reindexarProdutosSaida();
+			$("#lista-produtos").on('click', '.delete-row', function() {
+    			$(this).closest('tr').remove();
+    			window.reindexarProdutosSaida();
 			});
 
 			// validar origem
@@ -527,6 +523,13 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 					contador++;
 
 					const inputProduto = $(this).find("td.prod input[type='hidden']");
+					const celulaProduto = $(this).find('td.prod');
+					const descricaoProduto = String(inputProduto.val() || '').split('|')[1] || '';
+					inputProduto.attr('type', 'hidden');
+					celulaProduto.find('input').not(inputProduto).remove();
+					celulaProduto.children('span').remove();
+					$('<span>').text(descricaoProduto).prependTo(celulaProduto);
+
 					const inputQtd = $(this).find("td.quant input");
 					const inputPreco = $(this).find("input.preco");
 					const inputTotal = $(this).find("input.total");
@@ -540,12 +543,17 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 					const subtotal = qtd * preco;
 
 					inputTotal.val(subtotal);
+
+					$(this).find('.preco-formatado').text(formatarMoeda(preco));
+					$(this).find('.total-formatado').text(formatarMoeda(subtotal));
+
 					totalGeral += subtotal;
 				});
 
 				$('#conta').val(contador);
 				$('#verifica').val(contador);
 				$('#total_total').val(totalGeral);
+				$('#total_total_formatado').val(formatarMoeda(totalGeral));
 
 				return contador;
 			}
@@ -670,10 +678,10 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 											</div>
 
 											<div class="panel-body">
-												<div class="table-responsive">
-													<table class="table table-bordered mb-none">
+												<div class="table-responsive movimentacao-tabela-container">
+													<table class="table table-bordered movimentacao-tabela movimentacao-inclusao">
 														<thead>
-															<tr style="width: 768px;">
+															<tr>
 																<th>Produto
 																	<a href="<?= WWW ?>html/matPat/cadastro_produto.php" class="fas fa-plus w3-xlarge produto" style="float:right;" id="btn-novo-produto">
 																	</a>
@@ -688,24 +696,24 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 																	<!-- <datalist id="produtos_autocomplete">
 															</datalist> -->
 																</td>
-																<td><input type="number" name="quantidade" style="width: 74px;" value="1" min="1" id="quantidade" class="form-control"></td>
-																<td><input id="valor_unitario" type="number" name="valor_unitario" style="width: 74px;" step="any" value="0" min="0" class="form-control"></td>
+																<td><input type="number" name="quantidade" value="1" min="1" id="quantidade" class="form-control"></td>
+																<td><input id="valor_unitario" type="number" name="valor_unitario" step="any" value="0" min="0" class="form-control"></td>
 																<td>
 																	<button id="incluir" type="button" class="add-row">Incluir</button>
 																</td>
 															</tr>
 														</thead>
-													</table><br>
+													</table>
 												</div>
 
-												<div class="table-responsive">
-													<table class="table table-bordered mb-none table">
+												<div class="table-responsive movimentacao-tabela-container">
+													<table class="table table-bordered mb-none movimentacao-tabela movimentacao-produtos">
 														<thead>
 															<tr>
 
-																<th style="width: 160px;">Produto
-																<th style="width: 85px;">Quantidade</th>
-																<th>Preço</th>
+																<th>Produto</th>
+																<th>Quantidade</th>
+																<th>Valor unitário</th>
 																<th>Total</th>
 																<th>Ação</th>
 															</tr>
@@ -714,9 +722,10 @@ if (isset($_SESSION['almoxarifado']) && isset($_SESSION['tipo_saida']) &&  isset
 														</tbody>
 														<tfoot>
 															<tr>
-																<td>Valor total:</td>
-																<td id="valor-total">
-																	<input type="number" id="total_total" name="total_total" class="form-control" readonly="readonly">
+																<td colspan="3" class="movimentacao-total-label">Valor total:</td>
+																<td id="valor-total" colspan="2">
+																	<input type="hidden" id="total_total" name="total_total">
+																	<input type="text" id="total_total_formatado" class="form-control" value="R$ 0,00" readonly>
 																	<input type="hidden" id="conta" name="conta" readonly="readonly">
 																	<input type="hidden" id="verifica" disabled>
 																</td>

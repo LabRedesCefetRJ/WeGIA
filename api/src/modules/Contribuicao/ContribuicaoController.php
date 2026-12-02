@@ -17,6 +17,7 @@ require_once dirname(__DIR__, 4) . '/web/classes/Util.php';
 use Slim\Psr7\Request;
 use Slim\Psr7\Response;
 use DateTime;
+use api\Infrastructure\ApiErrorResponder;
 use api\modules\Contribuicao\ContribuicaoImportRegistry;
 
 class ContribuicaoController
@@ -26,19 +27,22 @@ class ContribuicaoController
     private \api\modules\Pessoa\PessoaRepository $pessoaRepository;
     private \PDO $pdo;
     private ContribuicaoImportRegistry $contribuicaoImportRegistry;
+    private ApiErrorResponder $errorResponder;
 
     public function __construct(
         ContribuicaoService $contribuicaoService,
         \api\modules\Socio\SocioRepository $socioRepository,
         \api\modules\Pessoa\PessoaRepository $pessoaRepository,
         \PDO $pdo,
-        ContribuicaoImportRegistry $contribuicaoImportRegistry
+        ContribuicaoImportRegistry $contribuicaoImportRegistry,
+        ApiErrorResponder $errorResponder
     ) {
         $this->contribuicaoService = $contribuicaoService;
         $this->socioRepository = $socioRepository;
         $this->pessoaRepository = $pessoaRepository;
         $this->pdo = $pdo;
         $this->contribuicaoImportRegistry = $contribuicaoImportRegistry;
+        $this->errorResponder = $errorResponder;
     }
 
     /**
@@ -77,14 +81,19 @@ class ContribuicaoController
         return true;
     }
 
-    private function jsonError(Response $response, string $message, int $statusCode): Response
+    private function jsonError(
+        Response $response,
+        string $message,
+        int $statusCode,
+        ?\Throwable $exception = null
+    ): Response
     {
-        $response->getBody()->write(json_encode([
-            'error' => $message
-        ]));
-
-        return $response->withStatus($statusCode)
-            ->withHeader('Content-Type', 'application/json');
+        return $this->errorResponder->respond(
+            $response,
+            $exception ?? $message,
+            $statusCode,
+            ['error' => $message]
+        );
     }
 
     private function normalizarCpf(string $cpf): string
@@ -233,7 +242,7 @@ class ContribuicaoController
         } catch (\InvalidArgumentException $e) {
             return $this->jsonError($response, $e->getMessage(), $e->getCode() >= 400 && $e->getCode() < 500 ? $e->getCode() : 400);
         } catch (\Throwable $e) {
-            return $this->jsonError($response, 'Erro ao importar contribuições: ' . $e->getMessage(), 500);
+            return $this->jsonError($response, 'Erro ao importar contribuições: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -402,12 +411,7 @@ class ContribuicaoController
             return $response->withStatus(200)
                 ->withHeader('Content-Type', 'application/json');
         } catch (\Exception $e) {
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao recuperar contribuições: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao recuperar contribuições: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -468,12 +472,7 @@ class ContribuicaoController
             return $response->withStatus(200)
                 ->withHeader('Content-Type', 'application/json');
         } catch (\Exception $e) {
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao recuperar contribuições: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao recuperar contribuições: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -514,15 +513,11 @@ class ContribuicaoController
             return $response->withStatus(200)
                 ->withHeader('Content-Type', 'application/json');
         } catch (\Exception $e) {
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao recuperar resumo de contribuições: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao recuperar resumo de contribuições: ' . $e->getMessage(), 500, $e);
         }
     }
 
+    //precisa de retrocompatibilidade
     public function downloadContribuicaoPdf(Request $request, Response $response, array $args): Response
     {
         try {
@@ -532,26 +527,41 @@ class ContribuicaoController
                 return $this->jsonError($response, 'Identificador da contribuição inválido.', 400);
             }
 
-            $nomeArquivo = basename($contribuicaoId);
-            if (!preg_match('/\.pdf$/i', $nomeArquivo)) {
-                $nomeArquivo .= '.pdf';
+            $conteudoPdf = null;
+            $uuidContribuicao = \api\utils\UuidGenerator::parseV7($contribuicaoId);
+            if ($uuidContribuicao !== null) {
+                $daoContribuicao = new \ContribuicaoLogDAO($this->pdo);
+                $documento = $daoContribuicao->buscarDocumentoPorUuid($uuidContribuicao->toString());
+                if (is_array($documento) && !empty($documento['documento'])) {
+                    $conteudoPdf = $documento['documento'];
+                    $nomeArquivo = 'contribuicao_' . $uuidContribuicao->toString() . '.pdf';
+                } else {
+                    return $this->jsonError($response, 'Arquivo PDF não encontrado.', 404);
+                }
             }
 
-            $validation = $this->validarAcessoContribuicaoPorArquivo($request, $nomeArquivo);
-            if ($validation instanceof Response) {
-                return $validation;
-            }
+            if ($conteudoPdf === null) {
+                $nomeArquivo = basename($contribuicaoId);
+                if (!preg_match('/\.pdf$/i', $nomeArquivo)) {
+                    $nomeArquivo .= '.pdf';
+                }
 
-            $diretorioPdf = dirname(__DIR__, 4) . '/web/html/contribuicao/pdfs';
-            $caminhoArquivo = $diretorioPdf . '/' . $nomeArquivo;
+                $validation = $this->validarAcessoContribuicaoPorArquivo($request, $nomeArquivo);
+                if ($validation instanceof Response) {
+                    return $validation;
+                }
 
-            if (!is_file($caminhoArquivo) || !is_readable($caminhoArquivo)) {
-                return $this->jsonError($response, 'Arquivo PDF não encontrado.', 404);
-            }
+                $diretorioPdf = dirname(__DIR__, 4) . '/web/html/contribuicao/pdfs';
+                $caminhoArquivo = $diretorioPdf . '/' . $nomeArquivo;
 
-            $conteudoPdf = file_get_contents($caminhoArquivo);
-            if ($conteudoPdf === false) {
-                return $this->jsonError($response, 'Erro ao ler o arquivo PDF.', 500);
+                if (!is_file($caminhoArquivo) || !is_readable($caminhoArquivo)) {
+                    return $this->jsonError($response, 'Arquivo PDF não encontrado.', 404);
+                }
+
+                $conteudoPdf = file_get_contents($caminhoArquivo);
+                if ($conteudoPdf === false) {
+                    return $this->jsonError($response, 'Erro ao ler o arquivo PDF.', 500);
+                }
             }
 
             $response->getBody()->write($conteudoPdf);
@@ -561,7 +571,7 @@ class ContribuicaoController
                 ->withHeader('Content-Disposition', 'attachment; filename="' . $nomeArquivo . '"')
                 ->withHeader('Content-Length', (string)strlen($conteudoPdf));
         } catch (\Exception $e) {
-            return $this->jsonError($response, 'Erro ao recuperar o PDF da contribuição: ' . $e->getMessage(), 500);
+            return $this->jsonError($response, 'Erro ao recuperar o PDF da contribuição: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -622,12 +632,7 @@ class ContribuicaoController
                 ->withHeader('Content-Disposition', 'attachment; filename="' . $nomeArquivo . '"')
                 ->withHeader('Content-Length', (string)strlen($pdf));
         } catch (\Exception $e) {
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao gerar PDF do extrato: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao gerar PDF do extrato: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -693,12 +698,7 @@ class ContribuicaoController
                 ->withHeader('Content-Disposition', 'attachment; filename="' . $nomeArquivo . '"')
                 ->withHeader('Content-Length', (string)strlen($pdf));
         } catch (\Exception $e) {
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao gerar PDF do comprovante: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao gerar PDF do comprovante: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -772,7 +772,7 @@ class ContribuicaoController
                 return $this->jsonError($response, 'Classe de serviço de pagamento não encontrada.', 500);
             }
 
-            $servicoPagamento = new $classeService();
+            $servicoPagamento = new $classeService($this->pdo);
             $dataGeracao = (new \DateTimeImmutable('now'))->format('Y-m-d');
             try {
                 $dataVencimento = $this->resolverDataVencimento($data['dia'] ?? null);
@@ -800,7 +800,7 @@ class ContribuicaoController
             $socioDao->registrarLog($contribuicaoLog->getSocio(), 'Boleto gerado recentemente', \Util::getUserIp(), \Util::getUserAgent());
 
             ob_start();
-            $codigoApi = $servicoPagamento->gerarBoleto($contribuicaoLog);
+            $codigoApi = $servicoPagamento->gerarBoleto($contribuicaoLog, false); //solicitar link ao invés de e-mail
             $saidaServico = (string)ob_get_clean();
 
             $linkBoleto = $this->capturarLinkDaRespostaServico($saidaServico);
@@ -816,8 +816,7 @@ class ContribuicaoController
             $response->getBody()->write(json_encode([
                 'link' => $linkBoleto,
                 'codigo' => $codigoApi,
-                //'contribuicao_id' => (int)$contribuicaoLog->getId() voltar para o id do banco de dados quando for implementado o registro de contribuições no banco, por enquanto vamos usar o nome do arquivo como id
-                'contribuicao_id' => $this->extrairNomeArquivo($linkBoleto) //extrair do link de pagamento
+                'contribuicao_id' => $contribuicaoLog->getUuid()
             ]));
 
             return $response->withStatus(201)
@@ -827,12 +826,7 @@ class ContribuicaoController
                 $this->pdo->rollBack();
             }
 
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao gerar boleto: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao gerar boleto: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -923,7 +917,7 @@ class ContribuicaoController
                 return $this->jsonError($response, $e->getMessage(), 400);
             }
 
-            $servicoPagamento = new $classeService();
+            $servicoPagamento = new $classeService($this->pdo);
             $contribuicaoLogDao = new \ContribuicaoLogDAO($this->pdo);
             $agradecimento = $contribuicaoLogDao->getAgradecimento();
             $contribuicaoLogCollection = new \ContribuicaoLogCollection();
@@ -967,13 +961,14 @@ class ContribuicaoController
                 }
             }
 
+            $primeiraContribuicao = $resultado['contribuicoes']->getIterator()->current();
+
             $this->pdo->commit();
 
             $response->getBody()->write(json_encode([
-                'link' => WWW . 'html/contribuicao/' . $resultado['link'],
+                'link' => WWW . 'html/contribuicao/controller/control.php?nomeClasse=ContribuicaoLogController&metodo=downloadPdfPorId&id=' . rawurlencode($primeiraContribuicao->getUuid()),
                 'parcelas' => (int)$parcelas,
-                //'contribuicao_id' => (int)$contribuicaoLog->getId() voltar para o id do banco de dados quando for implementado o registro de contribuições no banco, por enquanto vamos usar o nome do arquivo como id
-                'contribuicao_id' => $this->extrairNomeArquivo($resultado['link']) //extrair do link de pagamento
+                'contribuicao_id' => $primeiraContribuicao->getUuid()
             ]));
 
             return $response->withStatus(201)
@@ -983,12 +978,7 @@ class ContribuicaoController
                 $this->pdo->rollBack();
             }
 
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao gerar carnê: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao gerar carnê: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -1062,7 +1052,7 @@ class ContribuicaoController
                 return $this->jsonError($response, 'Classe de serviço de pagamento não encontrada.', 500);
             }
 
-            $servicoPagamento = new $classeService();
+            $servicoPagamento = new $classeService($this->pdo);
             $dataGeracao = (new \DateTimeImmutable('now'))->format('Y-m-d');
             $dataVencimento = (new \DateTimeImmutable('now'))->modify('+1 day')->format('Y-m-d');
 
@@ -1103,7 +1093,7 @@ class ContribuicaoController
                 'qrcode' => $respostaPix['qrcode'],
                 'copiaCola' => $respostaPix['copiaCola'],
                 'codigo' => $codigoApi,
-                'contribuicao_id' => (int)$contribuicaoLog->getId()
+                'contribuicao_id' => $contribuicaoLog->getUuid()
             ]));
 
             return $response->withStatus(201)
@@ -1113,12 +1103,7 @@ class ContribuicaoController
                 $this->pdo->rollBack();
             }
 
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao gerar Pix: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao gerar Pix: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -1198,7 +1183,7 @@ class ContribuicaoController
                 return $this->jsonError($response, 'Classe de serviço de pagamento não encontrada.', 500);
             }
 
-            $servicoPagamento = new $classeService();
+            $servicoPagamento = new $classeService($this->pdo);
             $dataGeracao = (new \DateTimeImmutable('now'))->format('Y-m-d');
 
             $contribuicaoLogDao = new \ContribuicaoLogDAO($this->pdo);
@@ -1235,7 +1220,7 @@ class ContribuicaoController
                 'sucesso' => true,
                 'mensagem' => 'Pagamento processado com sucesso!',
                 'transacao_id' => $transacaoId,
-                'contribuicao_id' => (int)$contribuicaoLog->getId()
+                'contribuicao_id' => $contribuicaoLog->getUuid()
             ]));
 
             return $response->withStatus(201)
@@ -1245,12 +1230,7 @@ class ContribuicaoController
                 $this->pdo->rollBack();
             }
 
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao processar cartão de crédito: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao processar cartão de crédito: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -1353,7 +1333,7 @@ class ContribuicaoController
                 return $this->jsonError($response, 'Não foi possível criar a recorrência.', 500);
             }
 
-            $servicoPagamento = new $classeService();
+            $servicoPagamento = new $classeService($this->pdo);
             $processamentoAssinatura = $servicoPagamento->criarAssinatura($recorrencia, $dadosCartao);
 
             $assinaturaId = $processamentoAssinatura['transacao_id'] ?? null;
@@ -1385,12 +1365,7 @@ class ContribuicaoController
                 $this->pdo->rollBack();
             }
 
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao criar assinatura: ' . $e->getMessage()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao criar assinatura: ' . $e->getMessage(), 500, $e);
         }
     }
 
@@ -1398,14 +1373,7 @@ class ContribuicaoController
     {
         try {
             $data = $request->getParsedBody() ?? [];
-            /*$idPessoa = (int)$request->getAttribute('user_id');
-
-            if ($idPessoa <= 0) {
-                return $this->jsonError($response, 'Usuário não identificado.', 401);
-            }*/
-
-            // Aqui você pode adicionar a lógica para criar um pagamento manual
-            // Por exemplo, registrar o pagamento no banco de dados e retornar uma resposta
+        
             $idMeioPagamento = isset($data['id_meio_pagamento']) && $data['id_meio_pagamento'] !== ''
                 ? (int)$data['id_meio_pagamento']
                 : null;
@@ -1421,12 +1389,7 @@ class ContribuicaoController
             return $response->withStatus(201)
                 ->withHeader('Content-Type', 'application/json');
         } catch (\Throwable $e) {
-            $response->getBody()->write(json_encode([
-                'error' => 'Erro ao registrar pagamento manual: ' . $e->getMessage() . ' em ' . $e->getFile() . ' na linha ' . $e->getLine()
-            ]));
-
-            return $response->withStatus(500)
-                ->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'Erro ao registrar pagamento manual: ' . $e->getMessage(), 500, $e);
         }
 
     }

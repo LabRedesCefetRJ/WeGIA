@@ -26,6 +26,11 @@ async function decidirAcao(dadosCartao) {
                 await processarCartaoCredito(dadosCartao);
                 break;
 
+            case 'atualizar_parcial':
+                await completarCadastroSocio();
+                await processarCartaoCredito();
+                break;
+
             case 'cadastrar_existente':
                 await cadastrarSocioPessoaExistente();
                 await processarCartaoCredito(dadosCartao);
@@ -36,7 +41,7 @@ async function decidirAcao(dadosCartao) {
         }
     } catch (error) {
         console.error(error.message);
-        alert(error.message);
+        atualizarBotaoEnvioContribuicao('fracasso', 'btn-finalizar', error.message);
     }
 }
 
@@ -54,28 +59,28 @@ function obterDadosCartao() {
 
 function validarDadosCartao(dadosCartao) {
     if (dadosCartao.number.length < 13 || dadosCartao.number.length > 19) {
-        alert('Número de cartão inválido. Deve ter entre 13 e 19 dígitos.');
+        mostrarFeedbackContribuicao('Número de cartão inválido. Deve ter entre 13 e 19 dígitos.', 'warning');
         return false;
     }
 
     if (dadosCartao.holder_name.length < 3) {
-        alert('Por favor, informe o nome como está no cartão.');
+        mostrarFeedbackContribuicao('Por favor, informe o nome como está no cartão.', 'warning');
         return false;
     }
 
     const mesExpiracao = Number(dadosCartao.exp_month);
     if (mesExpiracao < 1 || mesExpiracao > 12) {
-        alert('Por favor, informe um mês válido (1-12).');
+        mostrarFeedbackContribuicao('Por favor, informe um mês válido (1-12).', 'warning');
         return false;
     }
 
     if (dadosCartao.exp_year.length !== 2 && dadosCartao.exp_year.length !== 4) {
-        alert('Por favor, informe um ano válido (2 ou 4 dígitos).');
+        mostrarFeedbackContribuicao('Por favor, informe um ano válido (2 ou 4 dígitos).', 'warning');
         return false;
     }
 
     if (dadosCartao.cvv.length < 3) {
-        alert('Por favor, informe o código de segurança do cartão.');
+        mostrarFeedbackContribuicao('Por favor, informe o código de segurança do cartão.', 'warning');
         return false;
     }
 
@@ -133,11 +138,12 @@ async function processarCartaoCredito(dadosCartao) {
         })
         .catch((error) => {
             console.error("Erro:", error);
+            atualizarBotaoEnvioContribuicao('fracasso', 'btn-finalizar');
             document.getElementById("loading").classList.add("hidden");
             document.getElementById("payment-result").classList.remove("hidden");
             document.getElementById("success-message").classList.add("hidden");
             document.getElementById("error-message").classList.remove("hidden");
-            document.getElementById("error-text").textContent = error.erro || "Erro no processamento do cartão";
+            document.getElementById("error-text").textContent = error.message || "Erro no processamento do cartão";
         });
 }
 
@@ -178,8 +184,17 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnVoltarEndereco) {
         btnVoltarEndereco.addEventListener('click', function (e) {
             e.preventDefault();
-            document.getElementById('pag5').classList.add('hidden');
-            document.getElementById('pag4').classList.remove('hidden');
+            voltarPagina(paginaAnteriorAoPagamento(), 'pag5');
+        });
+    }
+
+    const btnVoltaEndereco = document.getElementById('volta-endereco');
+    if (btnVoltaEndereco) {
+        btnVoltaEndereco.addEventListener('click', function (e) {
+            e.preventDefault();
+            // A tentativa de pagamento consome a confirmação do CPF (captcha):
+            // outra tentativa precisa confirmar de novo, senão dá 412.
+            voltarParaConfirmarCpf('pag6');
         });
     }
 
@@ -194,15 +209,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            //Verificação do reCAPTCHA
-            const captchaResponse = grecaptcha.getResponse();
-
-            if (!captchaResponse) {
-                alert('Por favor, confirme que você não é um robô.');
-                return;
-            }
+            // O captcha é confirmado na etapa do CPF (verificarCadastroSocio) e
+            // validado no servidor pela sessão amarrada ao documento. Não dá pra
+            // checar o widget aqui: ele fica escondido na pag2 e o token expira em
+            // ~2 minutos, o que travava quem demorava pra digitar o cartão.
 
             // Se todas as validações passarem, processa o pagamento
+            if (!iniciarEnvioContribuicao('btn-finalizar')) {
+                return;
+            }
             decidirAcao(dadosCartao);
         });
     }
@@ -212,8 +227,8 @@ configurarAvancaValor(verificarValor);
 configurarVoltaValor();
 configurarVoltaCpf();
 configurarVoltaContato();
-configurarAvancaEndereco(verificarEndereco);
-configurarAvancaContato(verificarContato);
+configurarAvancaEndereco(verificarEnderecoDinamico);
+configurarAvancaContatoDinamico(verificarContato);
 configurarMudancaOpcao(alternarPfPj);
-configurarConsulta(buscarSocio);
+configurarConsulta(buscarCadastroSocio);
 configurarRegrasDePagamento();
