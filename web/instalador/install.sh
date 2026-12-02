@@ -50,7 +50,12 @@ download_wegia(){
     mv /tmp/WeGIA /var/www/
     cd /var/www/WeGIA/api
     sudo -u www-data composer install
-    sudo -u www-data npm ci --prefix /var/www/WeGIA/web
+
+    #preparando NPM
+    mkdir -p /var/www/.npm
+    chown www-data:www-data /var/www/.npm -R
+    cd /var/www/WeGIA/web/
+    sudo -u www-data npm ci
 
     mkdir -p /var/www/bkpWeGIA
     chown www-data:www-data /var/www/bkpWeGIA -R
