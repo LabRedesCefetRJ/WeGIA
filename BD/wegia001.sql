@@ -2103,8 +2103,8 @@ CREATE TABLE `saude_medicacao` (
     FOREIGN KEY (`id_tipo_uso`) 
     REFERENCES `wegia`.`saude_medicacao_tipo_uso` (`id_tipo_uso`) 
     ON DELETE NO ACTION 
-    ON UPDATE CASCADE,
-) ENGINE=InnoDB
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
 
 
 -- -----------------------------------------------------
