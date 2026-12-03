@@ -8,6 +8,7 @@ use api\modules\Saude\SaudeController;
 use api\modules\Saude\SaudeMiddleware;
 use api\modules\Saude\SaudeRepository;
 use api\modules\Saude\SaudeService;
+use api\modules\Saude\SaudeParecerPdfConverter;
 use Slim\App;
 
 return [
@@ -16,7 +17,10 @@ return [
             return new SaudeRepository($container->get(PDO::class));
         },
         SaudeService::class => function ($container) {
-            return new SaudeService($container->get(SaudeRepository::class));
+            return new SaudeService($container->get(SaudeRepository::class), $container->get(SaudeParecerPdfConverter::class));
+        },
+        SaudeParecerPdfConverter::class => function () {
+            return new SaudeParecerPdfConverter();
         },
         SaudeServiceInterface::class => function ($container) {
             return $container->get(SaudeService::class);
@@ -36,6 +40,18 @@ return [
             ->add($saudeMiddleware)
             ->add($authMiddleware);
         $app->get('/saude/parecer/modelo', [SaudeController::class, 'getModelosParecer'])
+            ->add($authMiddleware);
+        $app->get('/saude/parecer/especialidades', [SaudeController::class, 'getEspecialidadesDoUsuario'])
+            ->add($saudeMiddleware)
+            ->add($authMiddleware);
+        $app->get('/saude/parecer/atendido/{idAtendido}', [SaudeController::class, 'getPareceresAtendido'])
+            ->add($saudeMiddleware)
+            ->add($authMiddleware);
+        $app->get('/saude/parecer/{id}/file', [SaudeController::class, 'getArquivoParecer'])
+            ->add($saudeMiddleware)
+            ->add($authMiddleware);
+        $app->post('/saude/parecer', [SaudeController::class, 'salvarParecer'])
+            ->add($saudeMiddleware)
             ->add($authMiddleware);
         $app->get('/saude/parecer/modelo/{id}/file', [SaudeController::class, 'getArquivoModeloParecer'])
             ->add($saudeMiddleware)

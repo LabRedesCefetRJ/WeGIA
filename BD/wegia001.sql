@@ -2238,7 +2238,7 @@ CREATE TABLE `wegia`.`saude_parecer` (
   `id_atendido` INT NOT NULL,
   `id_especialista` INT NOT NULL,
   `id_saude_especialidade` INT NOT NULL,
-  `id_modelo_documento` INT NOT NULL,
+  `id_modelo_documento` INT NULL,
   `data` DATETIME NULL,
   `documento` LONGBLOB NULL,
   `extensao` VARCHAR(32) NULL,

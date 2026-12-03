@@ -146,4 +146,79 @@ class SaudeController
                 ->withHeader('Content-Type', 'application/json');
         }
     }
+
+    public function getEspecialidadesDoUsuario(Request $request, Response $response): Response
+    {
+        return $this->jsonResult($response, fn () => $this->saudeService->listarEspecialidadesDoUsuario((int) $request->getAttribute('user_id')));
+    }
+
+    public function getPareceresAtendido(Request $request, Response $response, array $args = []): Response
+    {
+        return $this->jsonResult($response, fn () => $this->saudeService->listarPareceresAtendido((int) ($args['idAtendido'] ?? 0)));
+    }
+
+    public function getArquivoParecer(Request $request, Response $response, array $args = []): Response
+    {
+        try {
+            $id = filter_var($args['id'] ?? null, FILTER_VALIDATE_INT);
+            if ($id === false || $id === null || $id < 1) {
+                throw new \InvalidArgumentException('ID do parecer inválido.', 400);
+            }
+            $arquivo = $this->saudeService->obterArquivoParecer($id);
+            $response->getBody()->write($arquivo['documento']);
+            return $response->withStatus(200)
+                ->withHeader('Content-Type', 'application/pdf')
+                ->withHeader('Content-Length', (string) strlen($arquivo['documento']))
+                ->withHeader('Content-Disposition', 'attachment; filename="parecer-' . $id . '.pdf"');
+        } catch (\Throwable $e) {
+            return $this->erro($response, $e);
+        }
+    }
+
+    public function salvarParecer(Request $request, Response $response): Response
+    {
+        try {
+            $body = $request->getParsedBody() ?? [];
+            if (is_string($body)) {
+                $body = json_decode($body, true) ?? [];
+            }
+            $idModelo = isset($body['id_modelo_documento']) && $body['id_modelo_documento'] !== ''
+                ? filter_var($body['id_modelo_documento'], FILTER_VALIDATE_INT)
+                : null;
+            if ($idModelo === false) {
+                throw new \InvalidArgumentException('ID do modelo inválido.', 400);
+            }
+            $id = $this->saudeService->salvarParecer(
+                (int) $request->getAttribute('user_id'),
+                (int) ($body['id_atendido'] ?? 0),
+                (int) ($body['id_saude_especialidade'] ?? 0),
+                $idModelo,
+                (string) ($body['documento_html'] ?? '')
+            );
+            $response->getBody()->write(json_encode(['success' => true, 'id' => $id, 'message' => 'Parecer salvo com sucesso.'], JSON_UNESCAPED_UNICODE));
+            return $response->withStatus(201)->withHeader('Content-Type', 'application/json');
+        } catch (\Throwable $e) {
+            return $this->erro($response, $e);
+        }
+    }
+
+    private function jsonResult(Response $response, callable $operation): Response
+    {
+        try {
+            $response->getBody()->write(json_encode($operation(), JSON_UNESCAPED_UNICODE));
+            return $response->withStatus(200)->withHeader('Content-Type', 'application/json');
+        } catch (\Throwable $e) {
+            return $this->erro($response, $e);
+        }
+    }
+
+    private function erro(Response $response, \Throwable $e): Response
+    {
+        $status = (int) $e->getCode();
+        if ($status < 400 || $status > 599) {
+            $status = 500;
+        }
+        $response->getBody()->write(json_encode(['success' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE));
+        return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
+    }
 }

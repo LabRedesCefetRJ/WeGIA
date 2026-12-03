@@ -8,10 +8,12 @@ use Psr\Http\Message\UploadedFileInterface;
 class SaudeService implements SaudeServiceInterface
 {
     private SaudeRepository $saudeRepository;
+    private SaudeParecerPdfConverter $pdfConverter;
 
-    public function __construct(SaudeRepository $saudeRepository)
+    public function __construct(SaudeRepository $saudeRepository, ?SaudeParecerPdfConverter $pdfConverter = null)
     {
         $this->saudeRepository = $saudeRepository;
+        $this->pdfConverter = $pdfConverter ?? new SaudeParecerPdfConverter();
     }
 
     /**
@@ -98,6 +100,53 @@ class SaudeService implements SaudeServiceInterface
             throw new \RuntimeException('Não foi possível salvar o modelo de parecer.', 500);
         }
 
+        return $id;
+    }
+
+    public function listarEspecialidadesDoUsuario(int $idPessoa): array
+    {
+        return $this->saudeRepository->listarEspecialidadesDoUsuario($idPessoa);
+    }
+
+    public function listarPareceresAtendido(int $idAtendido): array
+    {
+        if ($idAtendido < 1) {
+            throw new \InvalidArgumentException('ID do paciente inválido.', 400);
+        }
+        return $this->saudeRepository->listarPareceresAtendido($idAtendido);
+    }
+
+    public function obterArquivoParecer(int $id): array
+    {
+        if ($id < 1) {
+            throw new \InvalidArgumentException('ID do parecer inválido.', 400);
+        }
+        $parecer = $this->saudeRepository->buscarArquivoParecer($id);
+        if ($parecer === null || $parecer['documento'] === null) {
+            throw new \RuntimeException('Arquivo do parecer não encontrado.', 404);
+        }
+        return $parecer;
+    }
+
+    public function salvarParecer(int $idPessoa, int $idAtendido, int $idEspecialidade, ?int $idModelo, string $html): int
+    {
+        if ($idPessoa < 1 || $idAtendido < 1 || $idEspecialidade < 1) {
+            throw new \InvalidArgumentException('Paciente e especialidade são obrigatórios.', 400);
+        }
+        if (!$this->saudeRepository->usuarioPossuiEspecialidade($idPessoa, $idEspecialidade)) {
+            throw new \InvalidArgumentException('O usuário não possui a especialidade selecionada.', 403);
+        }
+        if ($idModelo !== null && $idModelo < 1) {
+            throw new \InvalidArgumentException('ID do modelo inválido.', 400);
+        }
+        if ($idModelo !== null && !$this->saudeRepository->usuarioPodeUsarModelo($idPessoa, $idModelo)) {
+            throw new \InvalidArgumentException('O modelo selecionado não está disponível para este usuário.', 403);
+        }
+        $pdf = $this->pdfConverter->converter($html);
+        $id = $this->saudeRepository->salvarParecer($idAtendido, $idPessoa, $idEspecialidade, $idModelo, $pdf);
+        if ($id === false || $id < 1) {
+            throw new \RuntimeException('Não foi possível salvar o parecer.', 500);
+        }
         return $id;
     }
 }

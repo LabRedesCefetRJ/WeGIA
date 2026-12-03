@@ -38,6 +38,8 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 try {
   require_once "../../dao/Conexao.php";
   $pdo = Conexao::connect();
+  require_once "../../dao/SaudeEspecialidadeDAO.php";
+  $opcoesEspecialidadesSaude = (new SaudeEspecialidadeDAO($pdo))->listarOpcoesDoFuncionario((int) $idFuncionario);
 
   if (!isset($_SESSION['funcionario'])) {
     header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=FuncionarioControle&id_funcionario=' . urlencode($idFuncionario));
@@ -193,6 +195,7 @@ try {
   <script src="../../Functions/funcionario_parentesco.js"></script>
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="../../Functions/especialidades_saude.js"></script>
   <script src="<?php echo WWW; ?>Functions/modalControl.js" defer></script>
 
   <link rel="stylesheet" href="../../assets/vendor/bootstrap/css/bootstrap.css" />
@@ -382,6 +385,9 @@ try {
       if (pode_editar_cargo) {
         $("#cargo").prop('disabled', false);
       }
+      $("#especialidades_saude").prop('disabled', false);
+      $("#botaoAdicionarEspecialidadeSaude").show();
+      window.especialidadesSaudeAoEditar = Array.from(document.getElementById('especialidades_saude').selectedOptions).map(option => option.value);
       $("#tipo_registro").prop('disabled', false);   
       $("#numero_registro").prop('disabled', false);
       $("#uf_registro").prop('disabled', false);
@@ -412,6 +418,16 @@ try {
       $("#certificado_reservista_serie").prop('disabled', true);
       $("#situacao").prop('disabled', true);
       $("#cargo").prop('disabled', true);
+      const especialidades = document.getElementById('especialidades_saude');
+      if (especialidades) {
+        Array.from(especialidades.options).forEach(option => {
+          option.selected = window.especialidadesSaudeAoEditar
+            ? window.especialidadesSaudeAoEditar.includes(option.value)
+            : option.dataset.selecionada === '1';
+        });
+        especialidades.disabled = true;
+      }
+      $("#botaoAdicionarEspecialidadeSaude").hide();
       $("#data_admissao").prop('disabled', true);
       $("#botaoEditarOutros").html('Editar');
       $("#botaoSalvarOutros").prop('disabled', true);
@@ -1681,6 +1697,20 @@ try {
                             <?php endif; ?>
                           </div>
                           <a onclick="adicionar_cargo()" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                        </div>
+
+                        <div class="form-group">
+                          <label class="col-md-3 control-label" for="especialidades_saude">Especialidades de Saúde</label>
+                          <div class="col-md-6">
+                            <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4" disabled>
+                              <?php foreach ($opcoesEspecialidadesSaude as $especialidade): ?>
+                                <option value="<?= (int) $especialidade['id'] ?>" data-selecionada="<?= (int) $especialidade['selecionada'] ?>" <?= !empty($especialidade['selecionada']) ? 'selected' : '' ?> <?= !empty($especialidade['protegida']) ? 'disabled' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?><?= !empty($especialidade['protegida']) ? ' (vínculo usado em parecer)' : '' ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                            <input type="hidden" name="especialidades_enviadas" value="1">
+                            <small>Opcional. Selecione uma ou mais especialidades.</small>
+                          </div>
+                          <button type="button" class="btn btn-default" id="botaoAdicionarEspecialidadeSaude" style="display:none" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></button>
                         </div>
 
                         <h4>Registro Profissional</h4>

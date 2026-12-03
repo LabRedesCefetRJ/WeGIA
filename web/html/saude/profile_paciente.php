@@ -239,6 +239,10 @@ try {
 
   $dataAtual = new DateTime('now', new DateTimeZone(date_default_timezone_get()));
 ?>
+<!DOCTYPE html>
+<html class="fixed">
+<head>
+  <meta charset="UTF-8">
 <!-- Vendor -->
 <script src="<?php echo WWW; ?>assets/vendor/jquery/jquery.min.js"></script>
 <script src="<?php echo WWW; ?>assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
@@ -500,12 +504,7 @@ try {
 </style>
 
 
-<!DOCTYPE html>
-<html class="fixed">
-
-<head>
   <!-- Basic -->
-  <meta charset="UTF-8">
   <title>Informações paciente</title>
   <!-- Mobile Metas -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -1392,6 +1391,9 @@ try {
                 <li>
                   <a href="#intercorrencias" data-toggle="tab">Intercorrências</a>
                 </li>
+                <?php if (!empty($idAtendidoPerfil)): ?>
+                <li><a id="pareceres-tab-link" href="#pareceres" data-toggle="tab">Pareceres</a></li>
+                <?php endif; ?>
               </ul>
 
               <div class="tab-content">
@@ -2534,6 +2536,42 @@ try {
                   </div>
                 </div>
 
+                <?php if (!empty($idAtendidoPerfil)): ?>
+                <div id="pareceres" class="tab-pane">
+                  <section class="panel">
+                    <header class="panel-heading"><h2 class="panel-title">Novo parecer médico</h2></header>
+                    <div class="panel-body">
+                      <div id="parecer-feedback" role="alert"></div>
+                      <form id="form-parecer">
+                        <div class="form-group">
+                          <label for="parecer-especialidade">Especialidade</label>
+                          <select id="parecer-especialidade" class="form-control" required>
+                            <option value="">Carregando especialidades...</option>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>Conteúdo do parecer</label>
+                          <div id="parecer-editor"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="salvar-parecer"><i class="fa fa-save"></i> Salvar parecer</button>
+                      </form>
+                    </div>
+                  </section>
+                  <section class="panel">
+                    <header class="panel-heading"><h2 class="panel-title">Pareceres anteriores</h2></header>
+                    <div class="panel-body">
+                      <div id="parecer-lista-feedback" class="text-muted"></div>
+                      <div class="table-responsive">
+                        <table class="table table-bordered table-striped mb-none">
+                          <thead><tr><th>Data</th><th>Responsável</th><th>Especialidade</th><th>Documentação</th></tr></thead>
+                          <tbody id="pareceres-lista"></tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+                <?php endif; ?>
+
                 <!-- Aba de medicações aplicadas -->
                 <div id="medicacoes_aplicadas" class="tab-pane">
                   <section class="panel">
@@ -2706,6 +2744,169 @@ try {
       <script src="../../assets/javascripts/tables/examples.datatables.default.js"></script>
       <script src="../../assets/javascripts/tables/examples.datatables.row.with.details.js"></script>
       <script src="../../assets/javascripts/tables/examples.datatables.tabletools.js"></script>
+      <?php if (!empty($idAtendidoPerfil)): ?>
+  <?php require_once "../../Functions/authenticatedRequest.php"; ?>
+  <script src="../../node_modules/tinymce/tinymce.min.js"></script>
+  <script src="../../Functions/wegiaTinyMceEditor.js"></script>
+  <script>
+    (function() {
+      const base = apiServer + 'saude/parecer';
+      const idAtendido = <?= (int) $idAtendidoPerfil ?>;
+      const seletorEspecialidade = document.getElementById('parecer-especialidade');
+      const lista = document.getElementById('pareceres-lista');
+      const formulario = document.getElementById('form-parecer');
+      const feedback = document.getElementById('parecer-feedback');
+      const feedbackLista = document.getElementById('parecer-lista-feedback');
+      let editorPromise = null;
+      let idModelo = null;
+
+      function mensagemErro(body, fallback) {
+        return body && body.error ? body.error : fallback;
+      }
+
+      function mostrarFeedback(texto, tipo) {
+        feedback.className = 'alert alert-' + tipo;
+        feedback.textContent = texto;
+      }
+
+      async function carregarEspecialidades() {
+        try {
+          const resposta = await authenticatedRequest(() => fetch(base + '/especialidades', { credentials: 'include', headers: { 'X-Client-Type': 'web' } }));
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(mensagemErro(dados, 'Não foi possível carregar as especialidades.'));
+          seletorEspecialidade.replaceChildren();
+          const inicial = document.createElement('option');
+          inicial.value = '';
+          inicial.textContent = dados.length ? 'Selecione uma especialidade...' : 'Nenhuma especialidade vinculada ao seu usuário';
+          seletorEspecialidade.appendChild(inicial);
+          dados.forEach((item) => {
+            const opcao = document.createElement('option');
+            opcao.value = String(item.id);
+            opcao.textContent = item.descricao;
+            seletorEspecialidade.appendChild(opcao);
+          });
+          seletorEspecialidade.disabled = dados.length === 0;
+          document.getElementById('salvar-parecer').disabled = dados.length === 0;
+        } catch (erro) {
+          seletorEspecialidade.replaceChildren();
+          const opcao = document.createElement('option');
+          opcao.textContent = erro.message;
+          seletorEspecialidade.appendChild(opcao);
+          seletorEspecialidade.disabled = true;
+          document.getElementById('salvar-parecer').disabled = true;
+        }
+      }
+
+      async function carregarPareceres() {
+        feedbackLista.textContent = 'Carregando pareceres...';
+        try {
+          const resposta = await authenticatedRequest(() => fetch(base + '/atendido/' + idAtendido, { credentials: 'include', headers: { 'X-Client-Type': 'web' } }));
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(mensagemErro(dados, 'Não foi possível carregar os pareceres.'));
+          lista.replaceChildren();
+          feedbackLista.textContent = dados.length ? '' : 'Nenhum parecer cadastrado para este paciente.';
+          dados.forEach((parecer) => {
+            const linha = document.createElement('tr');
+            const data = new Date(String(parecer.data).replace(' ', 'T'));
+            const nomeResponsavel = [parecer.nome, parecer.sobrenome].filter(Boolean).join(' ');
+            [Number.isNaN(data.getTime()) ? parecer.data : data.toLocaleString('pt-BR'), nomeResponsavel || 'Não informado', parecer.especialidade || 'Não informada'].forEach((valor) => {
+              const celula = document.createElement('td');
+              celula.textContent = valor;
+              linha.appendChild(celula);
+            });
+            const celulaDownload = document.createElement('td');
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'btn btn-primary btn-sm';
+            botao.title = 'Baixar parecer em PDF';
+            botao.innerHTML = '<i class="fa fa-download"></i> Baixar';
+            botao.addEventListener('click', async function() {
+              botao.disabled = true;
+              try {
+                const arquivo = await authenticatedRequest(() => fetch(base + '/' + encodeURIComponent(parecer.id) + '/file', { credentials: 'include', headers: { 'X-Client-Type': 'web' } }));
+                if (!arquivo.ok) {
+                  const erro = await arquivo.json();
+                  throw new Error(mensagemErro(erro, 'Não foi possível baixar o parecer.'));
+                }
+                const url = URL.createObjectURL(await arquivo.blob());
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'parecer-' + parecer.id + '.pdf';
+                link.click();
+                URL.revokeObjectURL(url);
+              } catch (erro) {
+                window.alert(erro.message);
+              } finally {
+                botao.disabled = false;
+              }
+            });
+            celulaDownload.appendChild(botao);
+            linha.appendChild(celulaDownload);
+            lista.appendChild(linha);
+          });
+        } catch (erro) {
+          feedbackLista.textContent = erro.message;
+        }
+      }
+
+      function montarEditor() {
+        if (editorPromise) return editorPromise;
+        editorPromise = WegiaTinyMceEditor.mount(document.getElementById('parecer-editor'), {
+          id: 'editor-parecer-medico',
+          name: 'documento_html',
+          label: 'Conteúdo do parecer médico',
+          placeholder: 'Escreva o parecer ou importe um modelo de documento...',
+          modelsUrl: apiServer + 'configuracao/documentos/modelo/importaveis',
+          bodyUrl: apiServer + 'configuracao/documentos/modelo',
+          request: authenticatedRequest
+        });
+        editorPromise.then((campo) => {
+          document.getElementById('parecer-editor').addEventListener('wegia-tinymce-import', (evento) => {
+            idModelo = Number(evento.detail.modelo.id);
+          });
+        });
+        return editorPromise;
+      }
+
+      $('#pareceres-tab-link').on('shown.bs.tab', montarEditor);
+      formulario.addEventListener('submit', async function(evento) {
+        evento.preventDefault();
+        if (!seletorEspecialidade.value) {
+          mostrarFeedback('Selecione uma especialidade.', 'warning');
+          return;
+        }
+        const botao = document.getElementById('salvar-parecer');
+        botao.disabled = true;
+        try {
+          const editor = await montarEditor();
+          const resposta = await authenticatedRequest(() => fetch(base, {
+            method: 'POST', credentials: 'include',
+            headers: { 'X-Client-Type': 'web', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id_atendido: idAtendido,
+              id_saude_especialidade: Number(seletorEspecialidade.value),
+              id_modelo_documento: idModelo,
+              documento_html: editor.getDocumentHtml()
+            })
+          }));
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(mensagemErro(dados, 'Não foi possível salvar o parecer.'));
+          mostrarFeedback(dados.message || 'Parecer salvo com sucesso.', 'success');
+          editor.editor.setContent('');
+          idModelo = null;
+          await carregarPareceres();
+        } catch (erro) {
+          mostrarFeedback(erro.message, 'danger');
+        } finally {
+          botao.disabled = false;
+        }
+      });
+
+      carregarEspecialidades();
+      carregarPareceres();
+    })();
+  </script>
+      <?php endif; ?>
       <div class="modal fade" id="excluirimg" role="dialog">
         <div class="modal-dialog">
           <!-- Modal content-->
