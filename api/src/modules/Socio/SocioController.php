@@ -412,7 +412,7 @@ class SocioController
                 $resultado['pessoa']->getEmail()
             );
 
-            $statusCode = $verificationResult['success'] ? 200 : 500;
+            $statusCode = $verificationResult['success'] ? 200 : (!empty($verificationResult['rate_limited']) ? 429 : 500);
 
             if ($statusCode >= 500) {
                 return $this->errorResponder->respond(
