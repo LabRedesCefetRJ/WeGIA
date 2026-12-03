@@ -5,7 +5,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 Util::definirFusoHorario();
 
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {

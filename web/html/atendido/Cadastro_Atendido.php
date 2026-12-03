@@ -5,7 +5,7 @@ require_once "../../classes/Atendido.php";
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
 
 if(session_status() === PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 $semCpf = isset($_GET['semCpf']) && $_GET['semCpf'] == '1';
 $cpf = isset($_GET['cpf']) ? $_GET['cpf'] : '';

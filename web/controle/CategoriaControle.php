@@ -29,7 +29,7 @@ class CategoriaControle
         $categoriaDAO = new CategoriaDAO();
         $categorias = $categoriaDAO->listarTodos();
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
         $_SESSION['categoria'] = $categorias;
         echo $_SESSION['categoria'];

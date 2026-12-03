@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE)
-  session_start();
+  iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../erros/login_erro/");

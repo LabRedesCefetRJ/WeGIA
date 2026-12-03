@@ -6,7 +6,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEP
     error_reporting(E_ALL);
     extract($_REQUEST);
 
-    session_start();
+    iniciarSessaoWeb();
     if (!isset($_SESSION["usuario"])){
         header("Location: ../../index.php");
         exit;

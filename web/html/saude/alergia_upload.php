@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 $id_CID_alergia = $_POST["id_CID_alergia"];
 $id_fichamedica = $_POST["id_fichamedica"];

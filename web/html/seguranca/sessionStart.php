@@ -63,24 +63,8 @@ function carregarIpsBloqueados(): array
 verificarParametrosEntrada();
 
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . "config.php";
-
-if (session_status() === PHP_SESSION_NONE) {
-    //cookie enviado para o client
-    session_set_cookie_params([
-        'lifetime' => defined('SESSION_TIMEOUT') ? SESSION_TIMEOUT : 1800, // 30 minutos
-        'path' => '/',
-        'secure' => true,
-        'httponly' => true,
-        'samesite' => 'Strict',
-    ]);
-
-    //garbage collector do servidor
-    ini_set('session.gc_maxlifetime', defined('SESSION_TIMEOUT') ? SESSION_TIMEOUT : 1800); // 30 minutos
-
-    session_start();
-}else{
-    session_regenerate_id(true); // Regenerar o ID da sessão para evitar fixação de sessão
-}
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
+iniciarSessaoWeb();
 
 require_once dirname(__FILE__, 3) . "/dao/Conexao.php";
 

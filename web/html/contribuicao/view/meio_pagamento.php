@@ -4,7 +4,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 ini_set('display_errors', 0);
 ini_set('display_startup_erros', 0);
 
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) {
     header("Location: ../../../index.php");
     exit;

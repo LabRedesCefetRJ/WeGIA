@@ -7,7 +7,7 @@ require_once $baseDir . '/classes/Util.php';
 Util::definirFusoHorario();
 
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {

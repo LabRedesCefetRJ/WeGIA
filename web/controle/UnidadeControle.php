@@ -23,7 +23,7 @@ class UnidadeControle
 
         $unidadeDAO = new UnidadeDAO();
         $unidades = $unidadeDAO->listarTodos();
-        session_start();
+        iniciarSessaoWeb();
         $_SESSION['unidade']=$unidades;
 
         if(preg_match($regex, $nextPage)){
@@ -40,7 +40,7 @@ class UnidadeControle
         $unidadeDAO = new UnidadeDAO();
         try{
             $unidadeDAO->incluir($unidade);
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['msg']="Unidade cadastrado com sucesso";
             $_SESSION['proxima']="Cadastrar outra unidade";
             $_SESSION['link']= WWW ."html/matPat/adicionar_unidade.php";

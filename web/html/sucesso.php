@@ -10,7 +10,7 @@ if (file_exists($config_path)) {
 	}
 	require_once($config_path);
 }
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) {
 	header("Location: ../index.php");
 	exit();

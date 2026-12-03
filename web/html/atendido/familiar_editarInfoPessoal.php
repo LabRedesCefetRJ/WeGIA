@@ -4,7 +4,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 //Refatorar para MVC
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 if (!isset($_SESSION["usuario"])) {
     header("Location: ../../index.php");

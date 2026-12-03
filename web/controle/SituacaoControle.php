@@ -35,7 +35,7 @@ class SituacaoControle
         try{
             $situacaoDAO= new SituacaoDAO();
             $situacaos = $situacaoDAO->listarTodos();
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['situacao']=$situacaos;
             header('Location: '.$nextPage);
             exit;
@@ -49,7 +49,7 @@ class SituacaoControle
         $situacaoDAO = new SituacaoDAO();
         try{
             $situacaoDAO->incluir($situacao);
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['msg']="Almoxarifado cadastrado com sucesso";
             $_SESSION['proxima']="Cadastrar outro almoxarifado";
             $_SESSION['link']="../html/adicionar_situacao.php";

@@ -6,7 +6,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 extract($_REQUEST);
 
 if (session_status() === PHP_SESSION_NONE) {
-  session_start();
+  iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {
@@ -1335,7 +1335,7 @@ try {
           <div class="col-md-8 col-lg-8">
             <?php
             if (session_status() === PHP_SESSION_NONE) {
-              session_start();
+              iniciarSessaoWeb();
             }
 
             if (isset($_SESSION['msg']) && !empty($_SESSION['msg'])) {

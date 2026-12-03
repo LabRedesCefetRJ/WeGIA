@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
 
 if(session_status() === PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
 	header("Location:  " . WWW . "html/index.php");

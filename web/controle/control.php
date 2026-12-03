@@ -9,7 +9,7 @@ Util::definirFusoHorario();
 header('Content-Type: text/html; charset=utf-8');
 
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 function processaRequisicao($nomeClasse, $metodo, $modulo = null)
 {

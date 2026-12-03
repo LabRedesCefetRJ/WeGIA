@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 //Requisições necessárias
 require_once '../model/ContribuicaoLog.php';
 require_once '../dao/ContribuicaoLogDAO.php';
@@ -286,7 +286,7 @@ class ContribuicaoLogController
                 //verificar autenticação do funcionário
                 require_once '../../permissao/permissao.php';
 
-                session_start();
+                iniciarSessaoWeb();
                 permissao($_SESSION['id_pessoa'], 4);
 
                 //escolher qual ação tomar
@@ -810,7 +810,7 @@ class ContribuicaoLogController
             }
 
             if (session_status() === PHP_SESSION_NONE) {
-                session_start();
+                iniciarSessaoWeb();
             }
 
             require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'dao' . DIRECTORY_SEPARATOR . 'SistemaLogDAO.php';
@@ -995,7 +995,7 @@ class ContribuicaoLogController
             $this->tratarExcecao($e);
         } finally {
             if (session_status() === PHP_SESSION_NONE) {
-                session_start();
+                iniciarSessaoWeb();
             }
 
             try {

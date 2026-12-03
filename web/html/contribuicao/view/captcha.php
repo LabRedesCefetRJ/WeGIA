@@ -5,7 +5,7 @@ ini_set('display_errors', 0);
 ini_set('display_startup_erros', 0);
 
 if(session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
     header("Location: ../../../index.php");

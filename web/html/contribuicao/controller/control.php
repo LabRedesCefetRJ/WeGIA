@@ -112,7 +112,7 @@ try {
 
     if ($isPrivada) {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         if (!isset($_SESSION['id_pessoa'])) {

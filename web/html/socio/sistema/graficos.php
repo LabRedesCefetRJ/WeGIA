@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 require("../conexao.php");
 // Adiciona a Função display_campo($nome_campo, $tipo_campo)
 require_once ROOT . "/html/personalizacao_display.php";
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) { header("Location: ../erros/login_erro/"); exit; }
 $id = $_SESSION['usuario'];
 $id_pessoa = $_SESSION['id_pessoa'];

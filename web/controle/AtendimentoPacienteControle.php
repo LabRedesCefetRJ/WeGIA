@@ -6,7 +6,7 @@ require_once dirname(__DIR__) . '/dao/AtendidoDAO.php';
 require_once dirname(__DIR__) . '/dao/SaudeDAO.php';
 
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 class AtendimentoPacienteControle

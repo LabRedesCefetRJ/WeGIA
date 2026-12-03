@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 //arquivos necessários
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'pet' . DIRECTORY_SEPARATOR . 'SaudePet.php';
@@ -188,7 +188,7 @@ class controleSaudePet
             $SaudePetDAO = new SaudePetDAO();
             $pets = $SaudePetDAO->listarTodos();
 
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['saudepet'] = $pets;
             header('Location: ' . $nextPage);
             exit;
@@ -204,7 +204,7 @@ class controleSaudePet
             $intDAO = new SaudePetDAO();
             //$idSaudePet = $intDAO->incluir($pet); <-- Fazer método incluir no SaudePetDAO
 
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['msg'] = "Ficha médica cadastrada com sucesso!";
             $_SESSION['proxima'] = "Cadastrar outra ficha.";
             $_SESSION['link'] = "../html/saude/cadastro_ficha_medica_pet.php";
