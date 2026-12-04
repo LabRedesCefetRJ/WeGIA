@@ -90,7 +90,13 @@ class Campo {
     //Começar por aqui
     public function display_txt(){
 
-        $textoDecodificado = html_entity_decode((string)$this->getConteudo(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $texto = (string)$this->getConteudo();
+        $texto = str_replace(
+            ['&amp;#13;&amp;#10;', '&amp;#13;', '&amp;#10;', '&#13;&#10;', '&#13;', '&#10;'],
+            "\n",
+            $texto
+        );
+        $textoDecodificado = html_entity_decode($texto, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         $textoFormatado = nl2br(htmlspecialchars($textoDecodificado, ENT_QUOTES, 'UTF-8'));
 

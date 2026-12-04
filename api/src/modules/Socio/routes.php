@@ -15,6 +15,7 @@ use api\modules\Socio\SocioConfigurationController;
 use api\modules\Socio\SocioConfigurationRepository;
 use api\modules\Socio\SocioConfigurationService;
 use api\modules\Socio\SocioMiddleware;
+use api\modules\Socio\SocioOwnerOrPermissionMiddleware;
 use api\modules\Socio\SocioRepository;
 use api\modules\Socio\SocioService;
 use api\modules\Socio\SocioVerificationHelper;
@@ -73,6 +74,12 @@ return [
         SocioMiddleware::class => function ($container) {
             return new SocioMiddleware($container->get(UserRepository::class), 4);
         },
+        SocioOwnerOrPermissionMiddleware::class => function ($container) {
+            return new SocioOwnerOrPermissionMiddleware(
+                $container->get(SocioRepository::class),
+                $container->get(SocioMiddleware::class)
+            );
+        },
     ],
     'routes' => function (App $app, AppContainer $container): void {
         $app->post('/socios/register', [SocioController::class, 'registerSocio']);
@@ -129,6 +136,10 @@ return [
             ->add($container->get(AuthMiddleware::class));
 
         $app->get('/socios/{cpf}', [SocioController::class, 'getSocioByCpf'])
+            ->add($container->get(AuthMiddleware::class));
+
+        $app->patch('/socios/{id}/modalidade-contribuicao', [SocioController::class, 'updateContributionModality'])
+            ->add($container->get(SocioOwnerOrPermissionMiddleware::class))
             ->add($container->get(AuthMiddleware::class));
 
         // Benefícios

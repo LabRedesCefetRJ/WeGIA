@@ -130,6 +130,12 @@ permissao($_SESSION['id_pessoa'], 4, 7);
 										<input type="number" class="form-control" id="num_parcelas" name="num_parcelas" placeholder="num. parcelas" required>
 									</div>
 								</div>
+								<div class="form-group mb-2 col-xs-12" id="auto-renovation-container" style="display: none;">
+									<label>
+										<input type="checkbox" id="auto_renovation" checked disabled>
+										Renovar carnê automaticamente ao término
+									</label>
+								</div>
 
 								<div style="display: none" class="col-xs-12 div_btn_gerar">
 									<button type="button" id="btn_confirma" class="btn btn-primary">Gerar Boleto</button>
@@ -173,6 +179,21 @@ permissao($_SESSION['id_pessoa'], 4, 7);
 								<button type="button" id="btn_voltar" class="btn btn-primary" style="display: none;">Nova Geração</button>
 							</div>
 						</form>
+
+				<div class="modal fade" id="modalAtualizarTipoSocio" tabindex="-1" role="dialog" aria-labelledby="modalAtualizarTipoSocioLabel">
+					<div class="modal-dialog" role="document">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 class="modal-title" id="modalAtualizarTipoSocioLabel">Atualizar contribuição do sócio?</h4>
+							</div>
+							<div class="modal-body">A modalidade selecionada é diferente da modalidade atual do sócio. Deseja atualizar também o perfil?</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-default" id="manterTipoSocio">Continuar sem alterar</button>
+								<button type="button" class="btn btn-primary" id="atualizarTipoSocio">Sim, atualizar perfil</button>
+							</div>
+						</div>
+					</div>
+				</div>
 
 					</div>
 				</div>
