@@ -119,7 +119,6 @@ $meiosDePagamentoArray = $meioPagamentoController->buscaTodos();
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.15/jquery.mask.min.js"></script>
 
 <script src="../vendor/select2/select2.min.js"></script>
-<script src="../public/js/mascara.js"></script>
 <script>
     const contributionApiBaseUrl = <?= json_encode(rtrim(API_BASE_URL, '/') . '/', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
