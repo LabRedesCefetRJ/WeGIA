@@ -661,7 +661,7 @@ $endereco->listarInstituicao();
 						if (column_2.style.display != 'none') {
 							column_2.style.display = 'none'
 							column_3.style.display = ''
-							column_3.firstElementChild.innerHTML = column_2.innerText
+							column_3.firstElementChild.value = column_2.innerText
 							btn_togle.firstElementChild.className = "fas fa-chevron-left"
 							btn_submit.style.display = ''
 						} else {
