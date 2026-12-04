@@ -1710,7 +1710,7 @@ try {
                             <input type="hidden" name="especialidades_enviadas" value="1">
                             <small>Opcional. Selecione uma ou mais especialidades.</small>
                           </div>
-                          <button type="button" class="btn btn-default" id="botaoAdicionarEspecialidadeSaude" style="display:none" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></button>
+                          <a type="button" id="botaoAdicionarEspecialidadeSaude" style="display:none" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></a >
                         </div>
 
                         <h4>Registro Profissional</h4>

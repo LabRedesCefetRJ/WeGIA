@@ -356,7 +356,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                       </select>
                       <small>Opcional. Selecione uma ou mais especialidades.</small>
                     </div>
-                    <button type="button" class="btn btn-default" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></button>
+                    <a type="button" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></a >
                   </div>
                   <div class="form-group">
                     <label class="col-md-3 control-label" for="escala_input">Escala<sup class="obrig">*</sup></label>
