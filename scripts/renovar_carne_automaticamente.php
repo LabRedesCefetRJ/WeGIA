@@ -203,7 +203,12 @@ try {
             if ($message === false) {
                 $message = "Olá, {nome}.\n\nAgradecemos por sua contribuição e por apoiar nossa instituição. Seu novo carnê de {parcelas} parcelas está disponível no link abaixo.\n\n{link}\n\nEsperamos contar com você nesta nova etapa. Muito obrigado!";
             }
-            $message = html_entity_decode((string) $message, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $message = str_replace(
+                ['&amp;#13;&amp;#10;', '&amp;#13;', '&amp;#10;', '&#13;&#10;', '&#13;', '&#10;'],
+                "\n",
+                (string) $message
+            );
+            $message = html_entity_decode($message, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $safeMessage = nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8'));
             $body = strtr($safeMessage, [
                 '{nome}' => $name,
