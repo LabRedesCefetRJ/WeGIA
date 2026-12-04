@@ -78,8 +78,11 @@ $stmtDependente = $pdo->prepare("SELECT
       FROM atendido_familiares af
       LEFT JOIN atendido a ON a.idatendido = af.atendido_idatendido
       LEFT JOIN pessoa p ON p.id_pessoa = af.pessoa_id_pessoa
-      INNER JOIN filiacao fil ON fil.id_filiacao = af.id_filiacao
-      INNER JOIN parentesco pfil ON pfil.id_parentesco = fil.id_parentesco
+      LEFT JOIN filiacao fil
+          ON fil.id_pessoa = a.pessoa_id_pessoa
+          AND fil.id_filiado = af.pessoa_id_pessoa
+      LEFT JOIN parentesco pfil
+    ON pfil.id_parentesco = fil.id_parentesco
       WHERE af.atendido_idatendido =:idAtendido");
 
 $stmtDependente->bindParam(':idAtendido', $id);
@@ -100,7 +103,7 @@ require_once "../../controle/AtendidoControle.php";
 require_once "../../controle/ProcessoAceitacaoControle.php";
 
 $processoAceitacaoControle = new ProcessoAceitacaoControle($pdo);
-$descricao = $processoAceitacaoControle->getDescricaoProcesso((int)$processoAceitacao['id']);
+$descricao = $processoAceitacao ? $processoAceitacaoControle->getDescricaoProcesso((int)$processoAceitacao['id']) : '';
 $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descricao);
 ?>
 

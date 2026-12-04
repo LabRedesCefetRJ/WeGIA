@@ -901,7 +901,7 @@ try {
       $.each(dependente, function (i, dependente) {
         $("#dep-tab")
           .append($("<tr>")
-            .append($("<td>").text(dependente.nome))
+            .append($("<td>").text(dependente.nome + " " + dependente.sobrenome))
             .append($("<td>").text(dependente.cpf))
             .append($("<td>").text(dependente.parentesco))
             .append($("<td style='display: flex; justify-content: space-evenly;'>")
@@ -925,7 +925,7 @@ try {
           .on('click', function() { excluirFiliacao(item.id_filiado); });
         $("#filiacao-tab")
           .append($("<tr>")
-            .append($("<td>").text(item.nome))
+            .append($("<td>").text(item.nome + " " + item.sobrenome))
             .append($("<td>").text(item.parentesco || "-"))
             .append($("<td>").text({m: "Masculino", f: "Feminino", o: "Outro", n: "Prefiro não informar"}[item.genero] || "-"))
             .append($("<td class='filiacao-acoes'>").append(visualizarButton).append(editarButton).append(excluirButton))
@@ -2533,6 +2533,10 @@ try {
                           <div class="form-group">
                             <label for="filiacao_nome">Nome<sup class="obrig">*</sup></label>
                             <input type="text" class="form-control" name="nome" id="filiacao_nome" onkeypress="return Onlychars(event)" required>
+                          </div>
+                          <div class="form-group">
+                            <label for="filiacao_sobrenome">Sobrenome<sup class="obrig">*</sup></label>
+                            <input type="text" class="form-control" name="sobrenome" id="filiacao_sobrenome" onkeypress="return Onlychars(event)" required>
                           </div>
                           <div class="form-group">
                             <label for="filiacao_parentesco">Parentesco<sup class="obrig">*</sup></label>

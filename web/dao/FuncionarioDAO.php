@@ -534,13 +534,19 @@ class FuncionarioDAO
     public function listarDependentes(int $idFuncionario): array
     {
         $sql = 'SELECT
-                    fdep.id_dependente AS id_dependente,
-                    p.nome AS nome,
-                    p.cpf AS cpf
-                FROM funcionario_dependentes fdep
-                LEFT JOIN pessoa p
-                    ON p.id_pessoa = fdep.id_pessoa
-                WHERE fdep.id_funcionario = :id_funcionario';
+            fdep.id_dependente AS id_dependente,
+            p.nome AS nome,
+            p.sobrenome AS sobrenome,
+            p.cpf AS cpf,
+            par.descricao AS parentesco
+        FROM funcionario_dependentes fdep
+        LEFT JOIN pessoa p
+            ON p.id_pessoa = fdep.id_pessoa
+        INNER JOIN funcionario f
+            ON f.id_funcionario = fdep.id_funcionario
+        LEFT JOIN funcionario_dependente_parentesco par
+            ON par.id_parentesco = fdep.id_parentesco
+        WHERE fdep.id_funcionario = :id_funcionario';
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->bindValue(':id_funcionario', $idFuncionario, PDO::PARAM_INT);
@@ -557,6 +563,7 @@ class FuncionarioDAO
                     p.sexo AS genero,
                     p.cpf,
                     p.nome,
+                    p.sobrenome,
                     p.email,
                     p.telefone,
                     p.data_nascimento,

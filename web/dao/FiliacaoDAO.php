@@ -39,10 +39,9 @@ class FiliacaoDAO
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    public function cadastrarFiliacao(int $idFuncionario, int $idParentesco, int $idFiliado, string $cpf, ?string $genero, string $nome, string $email, string $telefone): void
+    public function cadastrarFiliacao(int $idFuncionario, int $idParentesco, int $idFiliado, string $cpf, ?string $genero, string $nome, string $sobrenome, string $email, string $telefone): void
     {
         try {
-            // AQUI ESTÁ SEU CONTROLE DE TRANSAÇÃO MOVIDO PARA O LUGAR CERTO!
             $this->pdo->beginTransaction();
 
             $stmtResp = $this->pdo->prepare('SELECT id_pessoa FROM funcionario WHERE id_funcionario = :id_funcionario');
@@ -63,10 +62,11 @@ class FiliacaoDAO
             }
 
             if (!$idFiliado) {
-                $stmtPessoa = $this->pdo->prepare('INSERT INTO pessoa (cpf, nome, sexo, email, telefone) VALUES (:cpf, :nome, :sexo, :email, :telefone)');
+                $stmtPessoa = $this->pdo->prepare('INSERT INTO pessoa (cpf, nome, sobrenome, sexo, email, telefone) VALUES (:cpf, :nome, :sobrenome, :sexo, :email, :telefone)');
                 $stmtPessoa->execute([
                     ':cpf' => $cpf !== '' ? $cpf : null,
                     ':nome' => $nome,
+                    ':sobrenome' => $sobrenome,
                     ':sexo' => $genero,
                     ':email' => $email !== '' ? $email : null,
                     ':telefone' => $telefone !== '' ? $telefone : null,
@@ -86,13 +86,13 @@ class FiliacaoDAO
         }
     }
 
-    public function editar(int $idFiliado, int $idFuncionario, int $idParentesco, string $cpf, ?string $genero, string $nome, string $email, string $telefone): int
+    public function editar(int $idFiliado, int $idFuncionario, int $idParentesco, string $cpf, ?string $genero, string $nome, string $sobrenome, string $email, string $telefone): int
     {
         $stmt = $this->pdo->prepare(
             'UPDATE filiacao fi
              INNER JOIN funcionario f ON f.id_pessoa = fi.id_pessoa
              INNER JOIN pessoa p ON p.id_pessoa = fi.id_filiado
-             SET fi.id_parentesco = :id_parentesco, p.cpf = :cpf, p.nome = :nome, p.sexo = :sexo, p.email = :email, p.telefone = :telefone
+             SET fi.id_parentesco = :id_parentesco, p.cpf = :cpf, p.nome = :nome, p.sobrenome = :sobrenome, p.sexo = :sexo, p.email = :email, p.telefone = :telefone
              WHERE fi.id_filiado = :id_filiado AND f.id_funcionario = :id_funcionario'
         );
         $stmt->execute([
@@ -102,13 +102,14 @@ class FiliacaoDAO
             ':id_parentesco' => $idParentesco,
             ':sexo' => $genero,
             ':nome' => $nome,
+            ':sobrenome' => $sobrenome,
             ':email' => $email !== '' ? $email : null,
             ':telefone' => $telefone !== '' ? $telefone : null,
         ]);
         return $stmt->rowCount();
     }
 
-    public function editarInfoPessoal(int $idFiliado, int $idFuncionario, int $idParentesco, string $nome, ?string $genero, string $email, string $telefone, string $dataNascimento): void
+    public function editarInfoPessoal(int $idFiliado, int $idFuncionario, int $idParentesco, string $nome, string $sobrenome, ?string $genero, string $email, string $telefone, string $dataNascimento): void
     {
         $stmt = $this->pdo->prepare(
             'UPDATE filiacao fi
@@ -116,6 +117,7 @@ class FiliacaoDAO
              INNER JOIN pessoa p ON p.id_pessoa = fi.id_filiado
              SET fi.id_parentesco = :id_parentesco,
                  p.nome = :nome,
+                 p.sobrenome = :sobrenome,
                  p.sexo = :sexo,
                  p.email = :email,
                  p.telefone = :telefone,
@@ -125,6 +127,7 @@ class FiliacaoDAO
         $stmt->execute([
             ':id_parentesco' => $idParentesco,
             ':nome' => $nome,
+            ':sobrenome' => $sobrenome,
             ':sexo' => $genero !== '' ? $genero : null,
             ':email' => $email !== '' ? $email : null,
             ':telefone' => $telefone !== '' ? $telefone : null,

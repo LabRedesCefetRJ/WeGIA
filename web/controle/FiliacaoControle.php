@@ -63,6 +63,7 @@ class FiliacaoControle
         $cpf = trim((string)filter_input(INPUT_POST, 'cpf', FILTER_SANITIZE_SPECIAL_CHARS));
         $genero = filter_input(INPUT_POST, 'genero', FILTER_SANITIZE_SPECIAL_CHARS) ?: null;
         $nome = trim((string)filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
+        $sobrenome = trim((string)filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS));
         $email = trim((string)filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL));
         $telefone = trim((string)filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS));
 
@@ -75,7 +76,7 @@ class FiliacaoControle
             $this->validarDados((int)$idFuncionario, (int)$idParentesco, $nome, $email);
 
             $dao = new FiliacaoDAO();
-            $dao->cadastrarFiliacao((int)$idFuncionario, (int)$idParentesco, (int)$idFiliado, $cpf, $genero, $nome, $email, $telefone);
+            $dao->cadastrarFiliacao((int)$idFuncionario, (int)$idParentesco, (int)$idFiliado, $cpf, $genero, $nome, $sobrenome, $email, $telefone);
 
             $_SESSION['msg'] = 'Filiação adicionada com sucesso!';
             $_SESSION['tipo'] = 'success';
@@ -96,6 +97,7 @@ class FiliacaoControle
         $cpf = trim((string)filter_input(INPUT_POST, 'cpf', FILTER_SANITIZE_SPECIAL_CHARS));
         $genero = filter_input(INPUT_POST, 'genero', FILTER_SANITIZE_SPECIAL_CHARS) ?: null;
         $nome = trim((string)filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
+        $sobrenome = trim((string)filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS));
         $email = trim((string)filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL));
         $telefone = trim((string)filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS));
         $redirect = '../html/funcionario/profile_funcionario.php?id_funcionario=' . urlencode((string)$idFuncionario) . '#filiacao';
@@ -110,7 +112,7 @@ class FiliacaoControle
             $this->validarDados((int)$idFuncionario, (int)$idParentesco, $nome, $email);
 
             $dao = new FiliacaoDAO();
-            $rowCount = $dao->editar((int)$idFiliado, (int)$idFuncionario, (int)$idParentesco, $cpf, $genero, $nome, $email, $telefone);
+            $rowCount = $dao->editar((int)$idFiliado, (int)$idFuncionario, (int)$idParentesco, $cpf, $genero, $nome, $sobrenome, $email, $telefone);
             
             if ($rowCount !== 1) {
                 throw new InvalidArgumentException('A filiação não foi encontrada ou não foi alterada.', 404);
@@ -132,6 +134,7 @@ class FiliacaoControle
         $idFuncionario = (int)filter_input(INPUT_POST, 'id_funcionario', FILTER_VALIDATE_INT);
         $idParentesco = (int)filter_input(INPUT_POST, 'id_parentesco', FILTER_VALIDATE_INT);
         $nome = trim((string)filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
+        $sobrenome = trim((string)filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS));
         $genero = filter_input(INPUT_POST, 'genero', FILTER_SANITIZE_SPECIAL_CHARS) ?: null;
         $email = trim((string)filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL));
         $telefone = trim((string)filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS));
@@ -166,7 +169,7 @@ class FiliacaoControle
                 }
             }
 
-            $dao->editarInfoPessoal($idFiliado, $idFuncionario, $idParentesco, $nome, $genero, $email, $telefone, $dataNascimento);
+            $dao->editarInfoPessoal($idFiliado, $idFuncionario, $idParentesco, $nome, $sobrenome, $genero, $email, $telefone, $dataNascimento);
             
             $_SESSION['msg'] = 'Informações pessoais atualizadas!';
             $_SESSION['tipo'] = 'success';

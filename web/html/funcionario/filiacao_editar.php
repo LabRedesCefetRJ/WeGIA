@@ -33,7 +33,7 @@ try {
 
     $stmt = $pdo->prepare(
         'SELECT fi.id_filiado, fi.id_parentesco,
-                par.descricao AS parentesco, p.cpf, p.nome, p.sexo, p.email, p.telefone,
+                par.descricao AS parentesco, p.cpf, p.nome, p.sobrenome, p.sexo, p.email, p.telefone,
                 p.data_nascimento, p.cep, p.estado, p.cidade, p.bairro, p.logradouro,
                 p.numero_endereco, p.complemento, p.ibge, p.registro_geral,
                 p.orgao_emissor, p.data_expedicao,
@@ -70,7 +70,7 @@ $nomeFuncionario = trim(($filiacao['nome_funcionario'] ?? '') . ' ' . ($filiacao
 $perfilUrl = 'profile_funcionario.php?id_funcionario=' . (int)$idFuncionario . '#filiacao';
 ?>
 <!doctype html>
-<html class="fixed">
+<html class="fixed" lang="pt-br">
 
 <head>
     <meta charset="UTF-8">
@@ -86,6 +86,12 @@ $perfilUrl = 'profile_funcionario.php?id_funcionario=' . (int)$idFuncionario . '
     <link rel="stylesheet" href="../../assets/stylesheets/skins/default.css" />
     <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
     <script src="../../assets/vendor/modernizr/modernizr.js"></script>
+    <style>
+        label span.required::after {
+            content: " *";
+            color: red;
+        }
+    </style>
 </head>
 
 <body>
@@ -142,9 +148,16 @@ $perfilUrl = 'profile_funcionario.php?id_funcionario=' . (int)$idFuncionario . '
                                             </div>
                                         </div>
                                         <div class="form-group">
-                                            <label class="col-md-3 control-label" for="nome">Nome</label>
+                                            <label class="col-md-3 control-label" for="nome">Nome <span class="required"></span></label>
+                                            <span class="required"></span>
                                             <div class="col-md-6">
                                                 <input type="text" class="form-control" name="nome" id="nome" value="<?= $h($filiacao['nome']) ?>" required minlength="2">
+                                            </div>  
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-3 control-label" for="sobrenome">Sobrenome <span class="required"></span></label>
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control" name="sobrenome" id="sobrenome" value="<?= $h($filiacao['sobrenome']) ?>" required minlength="2">
                                             </div>
                                         </div>
                                         <div class="form-group">
@@ -162,7 +175,7 @@ $perfilUrl = 'profile_funcionario.php?id_funcionario=' . (int)$idFuncionario . '
                                         <div class="form-group">
                                             <label class="col-md-3 control-label" for="profileCompany">Telefone</label>
                                             <div class="col-md-6">
-                                            <input type="text" class="form-control" maxlength="14" minlength="13" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" oninput="formatarTelefone(this)" value="<?= $h($filiacao['telefone']) ?>" required>
+                                            <input type="text" class="form-control" maxlength="14" minlength="13" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" oninput="formatarTelefone(this)" value="<?= $h($filiacao['telefone']) ?>">
                                             </div>
                                         </div>
                                         <div class="form-group">

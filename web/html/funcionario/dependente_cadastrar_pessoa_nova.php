@@ -109,24 +109,20 @@ if (!$id_funcionario || $id_funcionario < 1) {
         if(!is_numeric($id_funcionario) || !is_numeric($id_pessoa) || !is_numeric($id_parentesco)){
             redirectNovoDependenteError('Os parâmetros informados não correspondem a um tipo válido de ID.');
         }
-        $stmtFiliacao = $pdo->prepare('INSERT IGNORE INTO filiacao (id_pessoa, id_filiado, id_parentesco) SELECT f.id_pessoa, :id_pessoa, :id_parentesco FROM funcionario f WHERE f.id_funcionario = :id_funcionario');
-        $stmtFiliacao->execute([
-            ':id_parentesco' => $id_parentesco,
-            ':id_pessoa' => $id_pessoa,
-            ':id_funcionario' => $id_funcionario,
-        ]);
+
         $sql = "INSERT IGNORE INTO funcionario_dependentes 
-                (id_funcionario, id_pessoa) 
-                VALUES (:id_funcionario, :id_pessoa)";
+                (id_funcionario, id_pessoa, id_parentesco) 
+                VALUES (:id_funcionario, :id_pessoa, :id_parentesco)";
 
         $stmt = $pdo->prepare($sql);
 
-        $stmt->execute([
+        $result = $stmt->execute([
             ':id_funcionario' => $id_funcionario,
-            ':id_pessoa' => $id_pessoa
+            ':id_pessoa' => $id_pessoa,
+            ':id_parentesco' => $id_parentesco
         ]);
     } catch (PDOException $th) {
-        die("ERRO PDO: " . $th->getMessage());
+        Util::tratarException($th);
     }
 
 header("Location: profile_funcionario.php?id_funcionario=$id_funcionario");

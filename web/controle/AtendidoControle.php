@@ -131,7 +131,7 @@ class AtendidoControle
             $email = "";
         }
         if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = 'null';
+            $telefone = null;
         }
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
@@ -746,7 +746,11 @@ class AtendidoControle
 
             // Chama DAO para atualizar
             $atendidoDAO->alterarInfPessoal($atendido);
+            $cache = new Cache();
+            $infAtendido = $atendidoDAO->listar($idatendido);
+            $cache->save($idatendido, $infAtendido, '15 seconds');
 
+            $_SESSION['atendido'] = $infAtendido;
             $_SESSION['msg'] = "Informações pessoais atualizadas com sucesso!";
             $_SESSION['tipo'] = "success";
             header("Location: ../html/atendido/Profile_Atendido.php?idatendido=" . $idatendido);
