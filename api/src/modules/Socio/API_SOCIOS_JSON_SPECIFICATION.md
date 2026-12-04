@@ -2,6 +2,19 @@
 
 Documento de referência dos JSONs esperados de requisição e resposta para as rotas do módulo de Sócios da API WeGIA.
 
+### Respostas de erro do servidor (5xx)
+
+Todas as rotas retornam uma mensagem genérica para status HTTP entre 500 e 599. Esse formato prevalece sobre exemplos específicos de erro 5xx apresentados abaixo:
+
+```json
+{
+  "success": false,
+  "error": "Ocorreu um erro interno. Tente novamente mais tarde."
+}
+```
+
+Os detalhes técnicos da falha são registrados em `api/logs/api.log` e não são enviados ao cliente.
+
 ---
 
 ## 1. POST `/socios/register`
@@ -241,6 +254,24 @@ GET /socios/verify-code?cpf=12345678901
   "message": "Pessoa não localizada."
 }
 ```
+
+### Resposta - 429 Too Many Requests (Limite de Envio Atingido)
+Retornada quando o sócio já pediu um código há menos de 60 segundos ou já recebeu 5 códigos na última hora. Nenhum e-mail é enviado e o código anterior continua válido.
+```json
+{
+  "success": false,
+  "rate_limited": true,
+  "message": "Muitos pedidos de código. Aguarde alguns minutos e tente novamente."
+}
+```
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `success` | boolean | Sempre `false` |
+| `rate_limited` | boolean | Sempre `true`; identifica que a recusa foi por limite de envio |
+| `message` | string | Mensagem descritiva para exibir ao usuário |
+
+O cliente deve aguardar antes de pedir um novo código (ao menos 60 segundos; até 1 hora se o limite por hora foi atingido) e pode usar o código mais recente já recebido por e-mail, se ainda estiver dentro da validade.
 
 ### Resposta - 500 Internal Server Error
 ```json
@@ -1303,11 +1334,14 @@ Content-Type: application/json
    - Formato: Sempre 6 dígitos
    - Validade: 15 minutos por padrão
    - Invalidação: Um novo código invalida todos os anteriores
+   - Tentativas: Cada código pode ser conferido no máximo 5 vezes, somando as chamadas a POST `/socios/verify-code` e POST `/socios/alter-password`. Depois disso o código deixa de valer e a resposta é a mesma de código inválido ou expirado (400); é preciso pedir um novo código
+   - Limite de envio: Um novo código só pode ser pedido 60 segundos após o anterior, e no máximo 5 códigos por hora por sócio. Acima disso, GET `/socios/verify-code` responde 429 Too Many Requests
 
 4. **Tratamento de Erros**: 
    - Erros 400: Requisição mal formada ou validação falhou
    - Erros 403: Acesso negado (não autorizado para acessar o recurso)
    - Erros 404: Recurso não encontrado
+   - Erros 429: Limite de pedidos de código de verificação atingido (GET `/socios/verify-code`); aguardar antes de tentar novamente
    - Erros 500: Erro interno do servidor
 
 5. **Nota sobre Typos**: 
@@ -1343,6 +1377,128 @@ Content-Type: application/json
 10. **Validação de CPF**:
    - O CPF é usado como identificador único para verificar se a pessoa já existe
    - Se a pessoa já existe, os dados de `nome`, `sobrenome` etc. fornecidos no request são ignorados
+
+---
+
+## 18. GET `/socios/configuration`
+
+Lista as configurações do módulo de sócios. Requer autenticação JWT e permissão de acesso ao recurso de sócios.
+
+### Resposta - 200 OK
+```json
+{
+  "configurations": [
+    {
+      "id": 1,
+      "type": "video_demonstration",
+      "value": "https://www.youtube.com/embed/VIDEO_ID"
+    }
+  ]
+}
+```
+
+Quando não houver configurações, `configurations` será um array vazio.
+
+### Resposta - 401 Unauthorized / 403 Forbidden
+As respostas seguem os formatos definidos pelos middlewares de autenticação e permissão.
+
+## 19. POST `/socios/configuration`
+
+Cria uma configuração do módulo de sócios. Requer autenticação JWT e permissão de acesso ao recurso de sócios.
+
+### Requisição
+```json
+{
+  "type": "video_demonstration",
+  "value": "https://www.youtube.com/embed/VIDEO_ID"
+}
+```
+
+| Campo | Tipo | Obrigatório | Descrição |
+|-------|------|-------------|-----------|
+| `type` | string | Sim | Tipo de configuração. Atualmente, somente `video_demonstration` é aceito |
+| `value` | string | Sim | URL HTTP ou HTTPS de incorporação, com até 512 caracteres |
+
+### Resposta - 201 Created
+```json
+{
+  "configuration": {
+    "id": 1,
+    "type": "video_demonstration",
+    "value": "https://www.youtube.com/embed/VIDEO_ID"
+  }
+}
+```
+
+### Resposta - 400 Bad Request
+Retornada quando os campos obrigatórios estiverem ausentes ou quando o tipo ou URL forem inválidos.
+
+### Resposta - 409 Conflict
+```json
+{
+  "error": "Já existe uma configuração para esse tipo."
+}
+```
+
+## 20. PUT `/socios/configuration`
+
+Atualiza uma configuração existente. Requer autenticação JWT e permissão de acesso ao recurso de sócios. O corpo usa os mesmos campos do POST; `type` identifica a configuração.
+
+### Resposta - 200 OK
+```json
+{
+  "configuration": {
+    "id": 1,
+    "type": "video_demonstration",
+    "value": "https://www.youtube.com/embed/NEW_VIDEO_ID"
+  }
+}
+```
+
+### Resposta - 400 Bad Request / 404 Not Found
+Retornada para campos ou URLs inválidos, ou quando não existir configuração com o tipo informado.
+
+## 21. DELETE `/socios/configuration`
+
+Remove uma configuração existente. Requer autenticação JWT e permissão de acesso ao recurso de sócios.
+
+### Requisição
+```json
+{
+  "type": "video_demonstration"
+}
+```
+
+### Resposta - 200 OK
+```json
+{
+  "message": "Configuração removida com sucesso."
+}
+```
+
+### Resposta - 400 Bad Request / 404 Not Found
+Retornada quando `type` estiver ausente ou inválido, ou quando a configuração não existir.
+
+## 22. GET `/socios/video_demonstration`
+
+Obtém publicamente a URL do vídeo de demonstração usada na página de formas de contribuição. Não requer autenticação.
+
+### Resposta - 200 OK
+```json
+{
+  "type": "video_demonstration",
+  "value": "https://www.youtube.com/embed/VIDEO_ID"
+}
+```
+
+Se o vídeo ainda não tiver sido configurado, `value` será `null`.
+
+### Resposta - 500 Internal Server Error
+```json
+{
+  "error": "Erro ao processar a configuração do sócio."
+}
+```
 
 ---
 
