@@ -17,12 +17,18 @@ require_once ROOT . "/Functions/funcoes.php";
 
 class SaudeDAO
 {
+    private PDO $pdo;
+
+    public function __construct(?PDO $pdo = null)
+    {
+        $this->pdo = $pdo ?? Conexao::connect();
+    }
+
     public function incluir($saude)
     {
         $sql = "INSERT INTO saude_fichamedica(id_pessoa) VALUES (:idPessoa)"; //continuar daqui...
-        $pdo = Conexao::connect();
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
 
         $idPessoa = $saude->getIdPessoa();
         $stmt->bindParam(':idPessoa', $idPessoa);
@@ -33,11 +39,10 @@ class SaudeDAO
     {
         $imagem = base64_encode($imagem);
         try {
-            $pdo = Conexao::connect();
-            $id_pessoa = (($pdo->query("SELECT id_pessoa FROM saude_fichamedica WHERE id_fichamedica=$id_fichamedica"))->fetch(PDO::FETCH_ASSOC))["id_pessoa"];
+            $id_pessoa = (($this->pdo->query("SELECT id_pessoa FROM saude_fichamedica WHERE id_fichamedica=$id_fichamedica"))->fetch(PDO::FETCH_ASSOC))["id_pessoa"];
 
             $sql = "UPDATE pessoa SET imagem = :imagem WHERE id_pessoa = :id_pessoa;";
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
             $stmt->bindValue(':id_pessoa', $id_pessoa);
             $stmt->bindValue(':imagem', $imagem);
             $stmt->execute();
@@ -48,10 +53,9 @@ class SaudeDAO
 
     public function obterIdAtendidoPorFichaMedica(int $idFichaMedica): ?int
     {
-        $pdo = Conexao::connect();
         $sql = "SELECT a.idatendido FROM atendido a JOIN saude_fichamedica sf ON (a.pessoa_id_pessoa = sf.id_pessoa) WHERE sf.id_fichamedica = :idFichaMedica LIMIT 1";
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindValue(':idFichaMedica', $idFichaMedica, PDO::PARAM_INT);
         $stmt->execute();
 
@@ -65,8 +69,7 @@ class SaudeDAO
             $sql = 'update pessoa as p inner join saude_fichamedica as sf on p.id_pessoa=sf.id_pessoa set p.imagem=:imagem where sf.id_pessoa=:id_pessoa';
 
             $sql = str_replace("'", "\'", $sql);
-            $pdo = Conexao::connect();
-            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         } catch (PDOException $e) {
             echo 'Error: <b>  na tabela pessoas = ' . $sql . '</b> <br /><br />' . $e->getMessage();
@@ -79,8 +82,7 @@ class SaudeDAO
 
         try {
             $pacientes = array();
-            $pdo = Conexao::connect();
-            $consulta = $pdo->query("SELECT s.id_fichamedica, p.imagem, p.nome, p.sobrenome 
+            $consulta = $this->pdo->query("SELECT s.id_fichamedica, p.imagem, p.nome, p.sobrenome 
                 FROM pessoa p 
                 INNER JOIN saude_fichamedica s ON s.id_pessoa = p.id_pessoa 
                 LEFT JOIN atendido a ON a.pessoa_id_pessoa = p.id_pessoa 
@@ -103,14 +105,12 @@ class SaudeDAO
 
     public function listar($id)
     {
-        $pdo = Conexao::connect();
-
         $sql = "SELECT p.nome, p.sobrenome, p.imagem, p.sexo, p.data_nascimento, p.tipo_sanguineo, p.cns
         FROM pessoa p
         JOIN saude_fichamedica sf ON p.id_pessoa = sf.id_pessoa
         WHERE sf.id_fichamedica=:id";
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindParam(':id', $id);
 
         $stmt->execute();
@@ -131,13 +131,11 @@ class SaudeDAO
 
     public function listarDadosPaciente($id)
     {
-        $pdo = Conexao::connect();
-
         $sql = "SELECT p.nome,p.sobrenome,p.sexo,p.data_nascimento,p.tipo_sanguineo,p.cns
                 FROM pessoa p JOIN saude_fichamedica sf ON p.id_pessoa = sf.id_pessoa
                 WHERE sf.id_fichamedica = :id";
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
 
@@ -149,9 +147,7 @@ class SaudeDAO
         $sql = 'update pessoa as p inner join saude_fichamedica as s on p.id_pessoa=s.id_pessoa set tipo_sanguineo=:tipo_sanguineo where id_fichamedica=:id_fichamedica';
 
         $sql = str_replace("'", "\'", $sql);
-        $pdo = Conexao::connect();
-        $stmt = $pdo->prepare($sql);
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $id_fichamedica = $paciente->getId_pessoa();
         $tipoSanguineo = $paciente->getTipoSanguineo();
         $stmt->bindParam(':id_fichamedica', $id_fichamedica);
@@ -163,37 +159,35 @@ class SaudeDAO
     {
         $sql2 = "INSERT INTO saude_fichamedica_historico (id_pessoa, data) VALUES (:idPessoa, :data)";
 
-        $pdo = Conexao::connect();
-
         Util::definirFusoHorario();
         $data = date('Y-m-d H:i:s');
 
-        $pdo->beginTransaction();
-        $stmt2 = $pdo->prepare($sql2);
+        $this->pdo->beginTransaction();
+        $stmt2 = $this->pdo->prepare($sql2);
         $stmt2->bindParam(':idPessoa', $idPaciente);
         $stmt2->bindParam(':data', $data);
         $stmt2->execute();
 
-        $ultimoID = $pdo->lastInsertId();
+        $ultimoID = $this->pdo->lastInsertId();
 
-        if ($this->insercaoDescricaoHistoricoEmCadeia($idFicha, $pdo, $ultimoID)) {
-            $pdo->commit();
+        if ($this->insercaoDescricaoHistoricoEmCadeia($idFicha, $ultimoID)) {
+            $this->pdo->commit();
         } else {
-            $pdo->rollBack();
+            $this->pdo->rollBack();
         }
     }
 
-    public function insercaoDescricaoHistoricoEmCadeia($idFicha, PDO $pdo, $idFichaHistorico)
+    public function insercaoDescricaoHistoricoEmCadeia($idFicha, $idFichaHistorico)
     {
         $sql1 = "SELECT descricao from saude_fichamedica_descricoes WHERE id_fichamedica=:idFicha";
         $sql2 = "INSERT INTO saude_fichamedica_historico_descricoes (id_fichamedica_historico, descricao) VALUES (:idFichaHistorico, :descricao)";
         try {
-            $stmt1 = $pdo->prepare($sql1);
+            $stmt1 = $this->pdo->prepare($sql1);
             $stmt1->bindParam(':idFicha', $idFicha);
             $stmt1->execute();
 
             $descricoes = $stmt1->fetchAll(PDO::FETCH_ASSOC);
-            $stmt2 = $pdo->prepare($sql2);
+            $stmt2 = $this->pdo->prepare($sql2);
 
             foreach ($descricoes as $descricao) {
                 $texto = $descricao['descricao'];
@@ -211,8 +205,7 @@ class SaudeDAO
     public function listarProntuariosDoHistorico($idPaciente)
     {
         $sql = 'SELECT id_fichamedica_historico as idHistorico, data FROM saude_fichamedica_historico WHERE id_pessoa=:idPaciente ORDER BY data DESC, id_fichamedica_historico DESC';
-        $pdo = Conexao::connect();
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindParam(':idPaciente', $idPaciente);
         $stmt->execute();
 
@@ -224,9 +217,7 @@ class SaudeDAO
     {
         $sql = 'SELECT descricao FROM saude_fichamedica_historico_descricoes WHERE id_fichamedica_historico=:idHistorico';
 
-        $pdo = Conexao::connect();
-
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindParam(':idHistorico', $idHistorico);
         $stmt->execute();
 
@@ -236,9 +227,7 @@ class SaudeDAO
 
     public function listarDocumentosDownloadPorFichaMedica(int $idFichaMedica): array
     {
-        $pdo = Conexao::connect();
-
-        $stmtIdPessoa = $pdo->prepare("SELECT id_pessoa FROM saude_fichamedica WHERE id_fichamedica = :idFichaMedica");
+        $stmtIdPessoa = $this->pdo->prepare("SELECT id_pessoa FROM saude_fichamedica WHERE id_fichamedica = :idFichaMedica");
         $stmtIdPessoa->bindValue(':idFichaMedica', $idFichaMedica, PDO::PARAM_INT);
         $stmtIdPessoa->execute();
         $pessoaData = $stmtIdPessoa->fetch(PDO::FETCH_ASSOC);
@@ -249,26 +238,26 @@ class SaudeDAO
 
         $idPessoa = (int)$pessoaData['id_pessoa'];
 
-        $stmtCheckFuncionario = $pdo->prepare("SELECT id_funcionario FROM funcionario WHERE id_pessoa = :idPessoa LIMIT 1");
+        $stmtCheckFuncionario = $this->pdo->prepare("SELECT id_funcionario FROM funcionario WHERE id_pessoa = :idPessoa LIMIT 1");
         $stmtCheckFuncionario->bindValue(':idPessoa', $idPessoa, PDO::PARAM_INT);
         $stmtCheckFuncionario->execute();
         $funcionarioData = $stmtCheckFuncionario->fetch(PDO::FETCH_ASSOC);
 
         if ($funcionarioData && !empty($funcionarioData['id_funcionario'])) {
-            return $this->buscarDocumentosFuncionario($pdo, (int)$funcionarioData['id_funcionario']);
+            return $this->buscarDocumentosFuncionario((int)$funcionarioData['id_funcionario']);
         }
 
-        return $this->buscarDocumentosAtendido($pdo, $idPessoa);
+        return $this->buscarDocumentosAtendido($idPessoa);
     }
 
-    private function buscarDocumentosFuncionario(PDO $pdo, int $idFuncionario): array
+    private function buscarDocumentosFuncionario(int $idFuncionario): array
     {
         $sqlFuncionarioDocs = "SELECT fd.id_fundocs AS id, fd.id_docfuncional AS tipo_doc
                                FROM funcionario_docs fd
                                WHERE fd.id_funcionario = :idFuncionario
                                AND fd.id_docfuncional IN (1, 2, 9)
                                ORDER BY fd.id_docfuncional ASC";
-        $stmtFuncionarioDocs = $pdo->prepare($sqlFuncionarioDocs);
+        $stmtFuncionarioDocs = $this->pdo->prepare($sqlFuncionarioDocs);
         $stmtFuncionarioDocs->bindValue(':idFuncionario', $idFuncionario, PDO::PARAM_INT);
         $stmtFuncionarioDocs->execute();
         $funcionarioDocResultados = $stmtFuncionarioDocs->fetchAll(PDO::FETCH_ASSOC);
@@ -290,7 +279,7 @@ class SaudeDAO
         return $documentosDownload;
     }
 
-    private function buscarDocumentosAtendido(PDO $pdo, int $idPessoa): array
+    private function buscarDocumentosAtendido(int $idPessoa): array
     {
         $sqlAtendidoDocs = "SELECT ad.id_pessoa_arquivo AS id,
                                    ada.idatendido_docs_atendidos AS tipo_doc
@@ -302,7 +291,7 @@ class SaudeDAO
                             WHERE p.id_pessoa = :idPessoa
                               AND ada.idatendido_docs_atendidos IN (1, 2, 3, 5)
                             ORDER BY ada.idatendido_docs_atendidos ASC";
-        $stmtAtendidoDocs = $pdo->prepare($sqlAtendidoDocs);
+        $stmtAtendidoDocs = $this->pdo->prepare($sqlAtendidoDocs);
         $stmtAtendidoDocs->bindValue(':idPessoa', $idPessoa, PDO::PARAM_INT);
         $stmtAtendidoDocs->execute();
         $atendidoDocResultados = $stmtAtendidoDocs->fetchAll(PDO::FETCH_ASSOC);
@@ -321,9 +310,8 @@ class SaudeDAO
     }
     public function listarDescricoesProntuario($idFichaMedica)
     {
-        $pdo = Conexao::connect();
         $sql = "SELECT descricao FROM saude_fichamedica_descricoes WHERE id_fichamedica = :idFichaMedica";
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
 
         $stmt->bindValue(':idFichaMedica', $idFichaMedica, PDO::PARAM_INT);
         $stmt->execute();
@@ -332,4 +320,20 @@ class SaudeDAO
 
     }
     
+
+    public function listarTipoMedicacao()
+    {
+        $sql = "SELECT id_tipo_medicacao, descricao FROM saude_medicacao_tipo_medicacao WHERE id_tipo_medicacao>0";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function listarTipoUsoMedicacao()
+    {
+        $sql = "SELECT id_tipo_uso, descricao FROM saude_medicacao_tipo_uso";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

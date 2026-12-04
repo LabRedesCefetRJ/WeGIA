@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "bootstrap": "^5.3.8",
-    "tinymce": "^8.10.2"
+    "bootstrap": "^5.3.8"
   }
 }
