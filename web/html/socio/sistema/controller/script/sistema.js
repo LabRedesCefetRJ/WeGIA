@@ -671,6 +671,12 @@ function modalSimples(titulo, msg, tipo) {
     $(document).ready(function () {
         $('#example').DataTable({
             "processing": true,
+            "columnDefs": [{
+                "targets": -1,
+                "visible": false,
+                "searchable": true,
+                "orderable": false
+            }],
             "language": {
                 "sEmptyTable": "Nenhum sócio encontrado no sistema.",
                 "sInfo": "Mostrando de _START_ até _END_ de _TOTAL_ registros",

@@ -69,6 +69,7 @@ permissao($_SESSION['id_pessoa'], 4, 7);
                   <th>Observação</th>
                   <th>Editar</th>
                   <th>Deletar</th>
+                  <th class="hidden">Grupos</th>
                 </tr>
               </thead>
               <tbody>
@@ -91,6 +92,15 @@ permissao($_SESSION['id_pessoa'], 4, 7);
                   ON s.id_pessoa = p.id_pessoa
                 LEFT JOIN socio_tipo AS st
                   ON s.id_sociotipo = st.id_sociotipo
+                LEFT JOIN (
+                  SELECT sht.id_socio,
+                    GROUP_CONCAT(stag.tag ORDER BY stag.tag SEPARATOR ', ') AS tags_socio
+                  FROM socio_has_tag AS sht
+                  INNER JOIN socio_tag AS stag
+                    ON stag.id_sociotag = sht.id_sociotag
+                  GROUP BY sht.id_socio
+                ) AS grupos
+                  ON grupos.id_socio = s.id_socio
                 LEFT JOIN (
                   SELECT sl.id_socio,
                       sl.descricao,
@@ -144,6 +154,7 @@ permissao($_SESSION['id_pessoa'], 4, 7);
                   $email = isset($resultado['email']) ? htmlspecialchars($resultado['email']) : '';
                   $telefone = isset($resultado['telefone']) ? htmlspecialchars($resultado['telefone']) : '';
                   $tipo_socio = htmlspecialchars($resultado['tipo']);
+                  $tags_socio = htmlspecialchars($resultado['tags_socio'] ?? '', ENT_QUOTES, 'UTF-8');
                   /*
                   if ($resultado['logradouro'] == "") {
                     $endereco = "Endereço não informado/incompleto.";
@@ -195,7 +206,7 @@ permissao($_SESSION['id_pessoa'], 4, 7);
                   }
 
                   $del_json = json_encode(array("id" => $id, "nome" => $nome_s, "pessoa" => $pessoa));
-                  echo ("<tr><td >$id</td><td onclick='detalhar_socio($id);' style='cursor: pointer' class='$class'>$nome_s</td><td><a href='mailto:$email'>$email</a></td><td>$telefone</td><td>$status</td><td>$cpf_cnpj</td><td>$tipo_socio</td><td>$socioLog</td><td><a href='editar_socio.php?socio=$id'><button type='button' class='btn btn-default btn-flat'><i class='fa fa-edit'></i></button></a></td><td><button onclick='deletar_socio_modal($del_json)' type='button' class='btn btn-default btn-flat'><i class='fa fa-remove text-red'></i></button></td></tr>");
+                  echo ("<tr><td >$id</td><td onclick='detalhar_socio($id);' style='cursor: pointer' class='$class'>$nome_s</td><td><a href='mailto:$email'>$email</a></td><td>$telefone</td><td>$status</td><td>$cpf_cnpj</td><td>$tipo_socio</td><td>$socioLog</td><td><a href='editar_socio.php?socio=$id'><button type='button' class='btn btn-default btn-flat'><i class='fa fa-edit'></i></button></a></td><td><button onclick='deletar_socio_modal($del_json)' type='button' class='btn btn-default btn-flat'><i class='fa fa-remove text-red'></i></button></td><td class='hidden'>$tags_socio</td></tr>");
                 }
                 ?>
               </tbody>
@@ -211,6 +222,7 @@ permissao($_SESSION['id_pessoa'], 4, 7);
                   <th>Observação</th>
                   <th>Editar</th>
                   <th>Deletar</th>
+                  <th class="hidden">Grupos</th>
                 </tr>
               </tfoot>
             </table>
