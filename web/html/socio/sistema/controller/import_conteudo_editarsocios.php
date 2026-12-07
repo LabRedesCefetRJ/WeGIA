@@ -227,9 +227,9 @@ $valor_periodo = $registro['valor_periodo'];
               <div class="row">
                 <div style="margin-bottom:  1em" class="form-group col-xs-12 mb-2">
                   <label for="valor">Grupos</label>
-                  <a onclick="adicionar_tag()">
-                    <i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i>
-                  </a>
+                  <button type="button" class="btn btn-link btn-novo-grupo" aria-label="Cadastrar novo grupo">
+                    <i class="fas fa-plus w3-xlarge" aria-hidden="true"></i>
+                  </button>
                   <select class="form-control" name="tags[]" id="tags" multiple size="6">
                     <?php
                     $tags = mysqli_query($conexao, "SELECT * FROM socio_tag");
@@ -296,12 +296,14 @@ $valor_periodo = $registro['valor_periodo'];
                 <!-- /.box-body -->
               </div>
               <!-- /.box -->
+              </form>
           </div>
         </div>
         <!-- end: page -->
     </section>
   </div>
 </section>
+<?php require_once __DIR__ . '/import_modal_grupo.php'; ?>
 </body>
 <script>
   var sociotipo = <?php echo htmlspecialchars($socio_tipo); ?>;

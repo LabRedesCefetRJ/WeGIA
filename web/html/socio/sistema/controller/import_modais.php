@@ -144,9 +144,9 @@ try {
               <div class="row">
                 <div style="margin-bottom:  1em" class="form-group col-xs-12 mb-2">
                   <label for="valor">Grupos <span class="text-danger">*</span></label>
-                  <a onclick="adicionar_tag()">
-                    <i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i>
-                  </a>
+                  <button type="button" class="btn btn-link btn-novo-grupo" aria-label="Cadastrar novo grupo">
+                    <i class="fas fa-plus w3-xlarge" aria-hidden="true"></i>
+                  </button>
                   <select class="form-control" name="tags[]" id="tags" multiple required size="6" required>
                     <?php
                     $stmt = $conexao->prepare("SELECT * FROM socio_tag");
@@ -226,6 +226,7 @@ try {
     </div>
   </div>
 </div>
+<?php require_once __DIR__ . '/import_modal_grupo.php'; ?>
 
 <!-- Modal configurações -->
 <div class="modal fade" id="configModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">

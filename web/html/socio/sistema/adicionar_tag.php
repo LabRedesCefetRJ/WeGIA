@@ -15,7 +15,12 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTOR
 permissao($_SESSION['id_pessoa'], 4, 3);
 
 require_once('../conexao.php');
-$tag = trim(filter_input(INPUT_POST, 'tag', FILTER_SANITIZE_SPECIAL_CHARS));
+$tag = trim((string) filter_input(INPUT_POST, 'tag', FILTER_SANITIZE_SPECIAL_CHARS));
+if ($tag === '') {
+	http_response_code(400);
+	header('Content-Type: application/json; charset=utf-8');
+	exit(json_encode(['erro' => 'A descrição do grupo é obrigatória.']));
+}
 
 $sql = "INSERT into socio_tag(tag) values(?)";
 $stmt = mysqli_prepare($conexao, $sql);
@@ -32,4 +37,5 @@ if (!$stmt->execute()) {
 }
 
 http_response_code(200);
-exit('Consulta realizada com sucesso');
+header('Content-Type: application/json; charset=utf-8');
+exit(json_encode(['id_sociotag' => (int) $stmt->insert_id]));
