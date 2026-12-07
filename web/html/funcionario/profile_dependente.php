@@ -50,12 +50,8 @@ try {
             JOIN pessoa p2 
                 ON f.id_pessoa = p2.id_pessoa
 
-            INNER JOIN filiacao fil 
-                ON fil.id_pessoa = f.id_pessoa
-                AND fil.id_filiado = fdep.id_pessoa
-
             INNER JOIN parentesco par 
-                ON par.id_parentesco = fil.id_parentesco
+                ON par.id_parentesco = fdep.id_parentesco
 
             WHERE fdep.id_dependente = :id_dependente';
 
