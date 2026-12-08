@@ -179,6 +179,8 @@ define('BKP_DIR', " . var_export($backupDir, true) . ");
 
 define('APP_TIMEZONE', 'America/Sao_Paulo');
 define('CONTRIBUICOES_CRON_ID_PESSOA', 1);
+define('WEGIA_CARNE_PAGARME_INTERVAL_MS', 1000);
+define('WEGIA_CARNE_SMTP_INTERVAL_MS', 1000);
 define('WWW', " . var_export($www, true) . ");
 define( 'SESSION_TIMEOUT', 1800); //30 minutos de inatividade antes de ser limpa pelo garbage collector
 

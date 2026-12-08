@@ -1244,11 +1244,47 @@ CREATE TABLE IF NOT EXISTS `wegia`.`socio_carnet_renewal` (
   `id_socio` INT NOT NULL,
   `carnet_final_due_date` DATE NOT NULL,
   `status` VARCHAR(20) NOT NULL DEFAULT 'processing',
+  `last_error` TEXT NULL,
+  `email_status` VARCHAR(24) NOT NULL DEFAULT 'not_started',
+  `email_attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+  `email_next_attempt_at` DATETIME NULL,
+  `email_last_error` TEXT NULL,
+  `email_message_id` VARCHAR(255) NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_socio_carnet_renewal` (`id_socio`, `carnet_final_due_date`),
   CONSTRAINT `fk_socio_carnet_renewal_socio` FOREIGN KEY (`id_socio`) REFERENCES `wegia`.`socio` (`id_socio`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `wegia`.`socio_carnet_renewal_item` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_renewal` BIGINT NOT NULL,
+  `id_contribuicao` INT NOT NULL,
+  `installment_number` SMALLINT UNSIGNED NOT NULL,
+  `data_vencimento` DATE NOT NULL,
+  `valor` DECIMAL(10,2) NOT NULL,
+  `idempotency_key` VARCHAR(64) NOT NULL,
+  `gateway_order_id` VARCHAR(100) NULL,
+  `pdf_url` TEXT NULL,
+  `status` VARCHAR(24) NOT NULL DEFAULT 'pending',
+  `attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+  `first_attempt_at` DATETIME NULL,
+  `next_attempt_at` DATETIME NULL,
+  `last_error` TEXT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_carnet_renewal_installment` (`id_renewal`, `installment_number`),
+  UNIQUE KEY `uq_carnet_renewal_contribution` (`id_contribuicao`),
+  UNIQUE KEY `uq_carnet_renewal_idempotency` (`idempotency_key`),
+  UNIQUE KEY `uq_carnet_renewal_gateway_order` (`gateway_order_id`),
+  KEY `idx_carnet_renewal_item_queue` (`status`, `next_attempt_at`, `id`),
+  CONSTRAINT `fk_carnet_renewal_item_renewal`
+    FOREIGN KEY (`id_renewal`) REFERENCES `wegia`.`socio_carnet_renewal` (`id`)
+    ON DELETE CASCADE,
+  CONSTRAINT `fk_carnet_renewal_item_contribution`
+    FOREIGN KEY (`id_contribuicao`) REFERENCES `wegia`.`contribuicao_log` (`id`)
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------

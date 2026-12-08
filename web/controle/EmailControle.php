@@ -199,7 +199,8 @@ class EmailControle {
                filter_var($this->config['smtp_from_email'], FILTER_VALIDATE_EMAIL);
     }
     
-    public function enviarEmail($destinatario, $assunto, $mensagem, $nomeDestinatario = '', $anexos = []) {
+    public function enviarEmail($destinatario, $assunto, $mensagem, $nomeDestinatario = '', $anexos = [], ?string $messageId = null) {
+        $mail = null;
         try {
             // Validações básicas
             if (!filter_var($destinatario, FILTER_VALIDATE_EMAIL)) {
@@ -266,6 +267,9 @@ class EmailControle {
 
             $fromName = $this->config['smtp_from_name'] ?: 'WeGIA';
             $mail->setFrom($this->config['smtp_from_email'], $fromName);
+            if (is_string($messageId) && preg_match('/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/D', $messageId)) {
+                $mail->MessageID = '<' . $messageId . '>';
+            }
 
             $mail->addReplyTo($this->config['smtp_from_email'], $fromName);
             
@@ -295,9 +299,19 @@ class EmailControle {
             ];
             
         } catch (Exception $e) {
+            $smtpError = [];
+            if ($mail instanceof PHPMailer) {
+                $smtpError = $mail->getSMTPInstance()->getError();
+            }
+            $smtpCode = isset($smtpError['smtp_code']) && is_numeric($smtpError['smtp_code'])
+                ? (int) $smtpError['smtp_code']
+                : null;
             return [
                 'success' => false,
-                'message' => 'Erro ao enviar email: ' . $e->getMessage()
+                'message' => 'Erro ao enviar email: ' . $e->getMessage(),
+                'smtp_code' => $smtpCode,
+                'retryable' => $smtpCode !== null && $smtpCode >= 400 && $smtpCode < 500,
+                'ambiguous' => $smtpCode === null,
             ];
         }
     }
