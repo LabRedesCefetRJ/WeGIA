@@ -2643,13 +2643,7 @@ try {
                                   <div class="col-md-6" style="display: flex;">
                                     <select name="id_parentesco" id="parentesco"
                                       class="<?= !empty($fieldErrors['id_parentesco']) && $openModal === 'depFormModal' ? 'is-invalid' : '' ?>">
-                                      <option selected disabled>Selecionar...</option>
-                                      <?php
-                                      foreach ($pdo->query("SELECT id_parentesco, descricao FROM funcionario_dependente_parentesco ORDER BY descricao ASC;")->fetchAll(PDO::FETCH_ASSOC) as $item) {
-                                        $selected = $openModal === 'depFormModal' && isset($oldInput['id_parentesco']) && (string)$oldInput['id_parentesco'] === (string)$item["id_parentesco"] ? ' selected' : '';
-                                        echo ("<option value='" . $item["id_parentesco"] . "'{$selected}>" . htmlspecialchars($item["descricao"]) . "</option>");
-                                      }
-                                      ?>
+                                      <option selected disabled>Selecionar...</option>                                     
                                     </select>
                                     <a onclick="adicionarParentesco()" style="margin: 0 20px;" aria-label="Adicionar parentesco"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                                   </div>
@@ -3390,6 +3384,19 @@ try {
       $('#depFormModal').modal('show');
     <?php endif; ?>
   </script>
+
+  <script>  
+    //Carregar os parentescos no select do modal de dependentes
+    document.addEventListener('DOMContentLoaded', function () {
+      gerarParentesco();
+
+      const btnCadastrarParentesco = document.getElementById('enviarDependente');
+      if (btnCadastrarParentesco) {
+        console.log('Adicionando listener ao botão de cadastrar parentesco');
+        btnCadastrarParentesco.addEventListener('click', setParentescoSelecionado);
+      }
+    });
+  </script>  
   <div align="right">
     <iframe src="https://www.wegia.org/software/footer/pessoa.html" width="200" height="60" style="border:none;" title="Rodapé"></iframe>
   </div>

@@ -102,6 +102,7 @@ if (!$id_funcionario || $id_funcionario < 1) {
     }
 
     try {
+        error_log("id_funcionario: $id_funcionario, id_pessoa: $id_pessoa, id_parentesco: $id_parentesco"); //continuar aqui de onde parei
         $id_funcionario = trim($id_funcionario);
         $id_pessoa = trim($id_pessoa);
         $id_parentesco = trim($id_parentesco);

@@ -1,21 +1,34 @@
 //Futuramente refatorar para servir tanto para funcionários quanto para atendidos
 function gerarParentesco() {
-    url = 'dependente_parentesco_listar.php';
+    url = '../../controle/control.php';
     $.ajax({
-        data: '',
-        type: "POST",
+        data: 'nomeClasse=ParentescoControle&metodo=getAll',
+        type: "GET",
         url: url,
         async: true,
         success: function (response) {
             var parentesco = response;
+            const selecionado = sessionStorage.getItem('parentescoSelecionado');
+            
             $('#parentesco').empty();
             $('#parentesco').append('<option selected disabled>Selecionar...</option>');
             $.each(parentesco, function (i, item) {
                 $('#parentesco').append('<option value="' + item.id_parentesco + '">' + item.descricao + '</option>');
+                if (item.id_parentesco == selecionado) {
+                    $('#parentesco').val(selecionado);
+                    sessionStorage.removeItem('parentescoSelecionado');
+                }
             });
         },
         dataType: 'json'
     });
+}
+
+function setParentescoSelecionado() {
+    
+    const parentescoSelecionado = $('#parentesco').val();
+    sessionStorage.setItem('parentescoSelecionado', parentescoSelecionado);
+
 }
 
 function adicionarParentesco() {
@@ -39,3 +52,4 @@ function adicionarParentesco() {
         dataType: 'text'
     })
 }
+

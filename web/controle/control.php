@@ -61,6 +61,7 @@ function processaRequisicao($nomeClasse, $metodo, $modulo = null)
             'OrigemControle' => [23, 26],
             'OrcamentoControle' => [26],
             'PaArquivoControle' => [1, 12, 14],
+            'ParentescoControle' => [1, 11, 12],
             'PaStatusControle' => [12, 14],
             'PessoaArquivoControle' => [1, 11, 12, 13],
             'PessoaControle' => [1, 4, 11, 12, 13],

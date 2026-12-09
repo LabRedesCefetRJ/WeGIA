@@ -155,16 +155,16 @@ $fieldErrors = getSessionFormErrors();
                   </div>
                 </div>
                 <div class="form-group">
-									<label class="col-md-3 control-label" for="email">E-mail</label>
-									<div class="col-md-6">
-										<input 
-											type="email"
-											class="form-control"
-											name="email"
-											id="email"
-											placeholder="Ex: usuario@email.com" >
-									</div>
-								</div>
+                  <label class="col-md-3 control-label" for="email">E-mail</label>
+                  <div class="col-md-6">
+                    <input
+                      type="email"
+                      class="form-control"
+                      name="email"
+                      id="email"
+                      placeholder="Ex: usuario@email.com">
+                  </div>
+                </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="telefone">Telefone<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
@@ -181,16 +181,6 @@ $fieldErrors = getSessionFormErrors();
                   <label class="col-md-3 control-label" for="parentesco">Parentesco<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
                     <select name="id_parentesco" id="parentesco">
-                      <?php
-                      foreach ($pdo->query("SELECT * FROM funcionario_dependente_parentesco ORDER BY descricao ASC;")->fetchAll(PDO::FETCH_ASSOC) as $item) {
-                        $parentescoSelecionado = $oldInput['id_parentesco'] ?? $parentescoPrevio;
-                        if ($item["id_parentesco"] == $parentescoSelecionado) {
-                          echo ("<option value='" . $item["id_parentesco"] . "' selected>" . htmlspecialchars($item["descricao"]) . "</option>");
-                        } else {
-                          echo ("<option value='" . $item["id_parentesco"] . "' >" . htmlspecialchars($item["descricao"]) . "</option>");
-                        }
-                      }
-                      ?>
                     </select>
                     <a onclick="adicionarParentesco()" style="margin: 0 20px;" aria-label="Adicionar parentesco"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                   </div>
@@ -510,7 +500,7 @@ $fieldErrors = getSessionFormErrors();
 
           $("#orgao_emissor").attr("required", true);
           if ($("#nascimento").val()) {
-          $("#data_expedicao").prop("disabled", false);
+            $("#data_expedicao").prop("disabled", false);
           } else {
             $("#data_expedicao").prop("disabled", true);
           }
@@ -546,7 +536,6 @@ $fieldErrors = getSessionFormErrors();
       validarRGDependente();
 
     });
-
   </script>
   <!-- Head Libs -->
   <script src="../../assets/vendor/modernizr/modernizr.js"></script>
@@ -591,6 +580,13 @@ $fieldErrors = getSessionFormErrors();
   <script src="../../assets/vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
   <script src="../../assets/vendor/magnific-popup/magnific-popup.js"></script>
   <script src="../../assets/vendor/jquery-placeholder/jquery.placeholder.js"></script>
+
+  <script>
+    //Carregar os parentescos no select do modal de dependentes
+    document.addEventListener('DOMContentLoaded', function() {
+      gerarParentesco();
+    });
+  </script>
 
   <div align="right">
     <iframe src="https://www.wegia.org/software/footer/pessoa.html" width="200" height="60" style="border:none;" title="Rodapé"></iframe>

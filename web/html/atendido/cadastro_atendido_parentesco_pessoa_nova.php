@@ -275,16 +275,6 @@ $fieldErrors = getSessionFormErrors();
 												<div class="col-md-6" style="display: flex;">
 													<select name="id_parentesco" id="parentesco" class="<?= !empty($fieldErrors['id_parentesco']) ? 'is-invalid' : '' ?>">
 														<option selected disabled>Selecionar...</option>
-														<?php
-														foreach ($pdo->query("SELECT * FROM atendido_parentesco ORDER BY parentesco ASC;")->fetchAll(PDO::FETCH_ASSOC) as $item) {
-															$parentescoSelecionado = $oldInput['id_parentesco'] ?? $parentescoPrevio;
-															if ($item["idatendido_parentesco"]  == $parentescoSelecionado) {
-																echo ("<option value='" . $item["idatendido_parentesco"] . "' selected>" . htmlspecialchars($item["parentesco"]) . "</option>");
-															} else {
-																echo ("<option value='" . $item["idatendido_parentesco"] . "' >" . htmlspecialchars($item["parentesco"]) . "</option>");
-															}
-														}
-														?>
 													</select>
 													<a onclick="adicionarParentesco()" style="margin: 0 20px;"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
 												</div>
@@ -468,6 +458,11 @@ $fieldErrors = getSessionFormErrors();
 	</script>
 
 	<script src="../../Functions/atendido_parentesco.js"></script>
+	<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        gerarParentesco(<?= json_encode($oldInput['id_parentesco'] ?? $parentescoPrevio ?? '') ?>);
+    });
+	</script>
 
 	<div align="right">
 		<iframe src="https://www.wegia.org/software/footer/pessoa.html" width="200" height="60" style="border:none;"></iframe>

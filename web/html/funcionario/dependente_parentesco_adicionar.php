@@ -22,15 +22,15 @@ try {
         exit();
     }
 
-    $stmt = $pdo->prepare("INSERT INTO funcionario_dependente_parentesco (descricao) VALUES (:descricao)");
+    $stmt = $pdo->prepare("INSERT INTO parentesco (descricao) VALUES (:descricao)");
     $stmt->bindParam(':descricao', $descricao); 
     $stmt->execute();
 
-    echo "Dependente adicionado com sucesso.";
+    echo "Parentesco adicionado com sucesso.";
 } catch (PDOException $e) {
     
     error_log($e->getMessage()); 
-    echo "Ocorreu um erro ao adicionar o dependente. Tente novamente mais tarde."; 
+    echo "Ocorreu um erro ao adicionar o parentesco. Tente novamente mais tarde."; 
 }
 
 
