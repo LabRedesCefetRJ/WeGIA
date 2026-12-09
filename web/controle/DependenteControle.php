@@ -74,6 +74,10 @@ class DependenteControle
             if (!Util::validarCPF($cpf))
                 throw new InvalidArgumentException('CPF inválido.', 412);
 
+            if (empty($data_expedicao)) {
+                $data_expedicao = null;
+            }
+
             $dao = new DependenteDAO();
             $sucesso = $dao->alterarDocumentacao($id_dependente, $rg, $orgao_emissor, $data_expedicao, $cpf);
 

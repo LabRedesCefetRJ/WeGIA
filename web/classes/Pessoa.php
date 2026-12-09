@@ -278,6 +278,9 @@ abstract class Pessoa
 
     public function setTelefone($telefone)
     {
+        if ($telefone !== null && !Util::validarTelefone($telefone)) {
+            throw new InvalidArgumentException('O telefone fornecido não é válido.', 412);
+        }
         $this->telefone = $telefone;
     }
 
