@@ -450,56 +450,72 @@ class PagarMeCarneService implements ApiCarneServiceInterface
 
     public function salvarTemp($pdf_links, int $intervalMilliseconds = 0)
     {
-        // Diretório onde os arquivos serão armazenados
-        $saveDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'pdfs' . DIRECTORY_SEPARATOR;
-        $saveDirTemp = $saveDir . 'temp' . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . DIRECTORY_SEPARATOR;
-
-        // Verifica se o diretório existe, se não, cria o diretório
-        if (!is_dir($saveDir)) {
-            mkdir($saveDir, 0755, true);
+        $tempRoot = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR);
+        if ($tempRoot === '' || !is_dir($tempRoot) || !is_writable($tempRoot)) {
+            throw new PaymentServiceException(
+                'Não foi possível concluir a geração do carnê no momento.',
+                'O diretório temporário do sistema não existe ou não permite gravação.',
+                500
+            );
         }
 
-        if (!is_dir($saveDirTemp)) {
-            mkdir($saveDirTemp, 0755, true);
+        $saveDirTemp = $tempRoot . DIRECTORY_SEPARATOR . 'wegia-carne-' . bin2hex(random_bytes(8));
+        if (!@mkdir($saveDirTemp, 0700) || !is_dir($saveDirTemp)) {
+            throw new PaymentServiceException(
+                'Não foi possível concluir a geração do carnê no momento.',
+                'Não foi possível criar um diretório temporário para os PDFs do carnê.',
+                500
+            );
         }
 
         $arquivos = [];
-        foreach ($pdf_links as $indice => $url) {
-            if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
-                throw new PaymentServiceException(
-                    'Não foi possível concluir a geração do carnê no momento.',
-                    'A API Pagar.me não retornou uma URL válida para o PDF do carnê.',
-                    502
-                );
+        try {
+            foreach ($pdf_links as $indice => $url) {
+                if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+                    throw new PaymentServiceException(
+                        'Não foi possível concluir a geração do carnê no momento.',
+                        'A API Pagar.me não retornou uma URL válida para o PDF do carnê.',
+                        502
+                    );
+                }
+
+                $path = parse_url($url, PHP_URL_PATH) ?: '';
+                $fileBase = basename($path);
+                if (strtolower($fileBase) === 'pdf') {
+                    $fileBase = basename(dirname($path));
+                }
+                $fileBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', $fileBase);
+                if ($fileBase === '' || $fileBase === '.' || $fileBase === '..') {
+                    $fileBase = 'carne_' . $indice;
+                }
+
+                $savePath = $saveDirTemp . DIRECTORY_SEPARATOR . $indice . '_' . $fileBase . '.pdf';
+                $fileContent = PdfDownloadService::baixarConteudo($url, 'carnê');
+                $bytesWritten = @file_put_contents($savePath, $fileContent, LOCK_EX);
+                if ($bytesWritten !== strlen($fileContent)) {
+                    @unlink($savePath);
+                    throw new PaymentServiceException(
+                        'Não foi possível concluir a geração do carnê no momento.',
+                        'Não foi possível gravar integralmente um PDF temporário do carnê.',
+                        500
+                    );
+                }
+                $arquivos[] = $savePath;
+                if ($intervalMilliseconds > 0 && $indice < count($pdf_links) - 1) {
+                    usleep($intervalMilliseconds * 1000);
+                }
             }
 
-            $path = parse_url($url, PHP_URL_PATH) ?: '';
-            $fileBase = basename($path);
-            if (strtolower($fileBase) === 'pdf') {
-                $fileBase = basename(dirname($path));
+            return $arquivos;
+        } catch (Throwable $e) {
+            foreach ($arquivos as $arquivo) {
+                if (is_file($arquivo)) {
+                    @unlink($arquivo);
+                }
             }
-            $fileBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', $fileBase);
-            if ($fileBase === '' || $fileBase === '.' || $fileBase === '..') {
-                $fileBase = 'carne_' . $indice;
-            }
-
-            // Caminho completo para salvar o arquivo
-            $savePath = $saveDirTemp . $indice . '_' . $fileBase . '.pdf';
-            $fileContent = PdfDownloadService::baixarConteudo($url, 'carnê');
-            if (file_put_contents($savePath, $fileContent) === false) {
-                throw new PaymentServiceException(
-                    'Não foi possível concluir a geração do carnê no momento.',
-                    'Não foi possível salvar um PDF temporário do carnê.',
-                    500
-                );
-            }
-            $arquivos[] = $savePath;
-            if ($intervalMilliseconds > 0 && $indice < count($pdf_links) - 1) {
-                usleep($intervalMilliseconds * 1000);
-            }
+            @rmdir($saveDirTemp);
+            throw $e;
         }
-
-        return $arquivos;
     }
 
     public function removerTemp(array $arquivos = [])
