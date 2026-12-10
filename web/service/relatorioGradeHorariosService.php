@@ -5,6 +5,23 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 
 $baseDir = dirname(__DIR__);
 
+require_once $baseDir . DIRECTORY_SEPARATOR . 'config.php';
+
+if (!isset($_SESSION['usuario'], $_SESSION['id_pessoa'])) {
+    header('Location: ' . WWW . 'index.php');
+    exit();
+}
+
+// Mesma regra de acesso da AgendaControle no control.php, que fornece os dados da agenda para a tela.
+require_once $baseDir . DIRECTORY_SEPARATOR . 'dao' . DIRECTORY_SEPARATOR . 'MiddlewareDAO.php';
+$middleware = new MiddlewareDAO();
+if (!$middleware->verificarPermissao($_SESSION['id_pessoa'], 'AgendaControle', ['AgendaControle' => [10, 101, 102, 103, 5]])) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['erro' => 'Acesso não autorizado']);
+    exit();
+}
+
 require_once $baseDir . '/assets/vendor/setasign/fpdi/src/autoload.php';
 require_once $baseDir . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 
