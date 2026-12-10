@@ -135,18 +135,24 @@ $(document).ready(function () {
 
                     $("#tipo_geracao").change(function () {
                         if ($(this).val() == 0) {
+                            $("#parcelas-quantidade").appendTo("#parcelas-boleto-slot").show();
+                            $("#parcelas-carne-row").hide();
                             $("#auto-renovation-container").hide();
                             $("#auto_renovation").prop('disabled', true);
                             $("#num_parcelas").val(1);
                             $("#num_parcelas").prop('disabled', true);
+                            $('input[name="escolha-modo"][value="personalizado"]').prop('checked', true);
                             $("#escolha-modo").css("display", "none");
                         }
                         else {
+                            $("#parcelas-quantidade").appendTo("#parcelas-carne-slot");
+                            $("#parcelas-carne-row").show();
                             $("#auto-renovation-container").show();
                             $("#auto_renovation").prop('disabled', false);
                             $("#num_parcelas").val();
                             $("#num_parcelas").prop('disabled', false);
                             $("#escolha-modo").css("display", "block");
+                            toggleParcelas();
                         }
                     })
                     $("#tipo_geracao").trigger('change');
