@@ -4,6 +4,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEP
 require_once dirname(__DIR__) . '/dao/AtendimentoPacienteDAO.php';
 require_once dirname(__DIR__) . '/dao/AtendidoDAO.php';
 require_once dirname(__DIR__) . '/dao/SaudeDAO.php';
+require_once dirname(__DIR__) . '/classes/Util.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -44,7 +45,8 @@ class AtendimentoPacienteControle
                 ['options' => ['min_range' => 0]]
             );
             $dataAtendimento = trim((string)($_POST['data_atendimento'] ?? ''));
-            $descricao = trim((string)($_POST['texto'] ?? ''));
+            // O texto vem do CKEditor e é exibido como HTML: grava só a formatação permitida.
+            $descricao = trim(Util::sanitizarHtmlRico(trim((string)($_POST['texto'] ?? ''))));
             $acervo = (string)($_POST['acervo'] ?? '');
 
             if (!$idFichaMedica || $idFichaMedica < 1) {
