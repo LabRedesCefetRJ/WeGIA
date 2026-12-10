@@ -208,6 +208,10 @@ try {
 						<div class="form-group">
 							<label for="arquivoModelo">Arquivo (.odt ou .docx)</label>
 							<input class="form-control" type="file" id="arquivoModelo" name="arquivo" accept=".odt,.docx" required>
+							<p class="help-block">
+								<i class="fa fa-info-circle" aria-hidden="true"></i>
+								Os conteúdos do cabeçalho e do rodapé devem estar dentro do corpo do documento para serem devidamente renderizados no editor de texto do sistema.
+							</p>
 						</div>
 						<?php if ($isAdministrador) : ?>
 							<div class="checkbox">

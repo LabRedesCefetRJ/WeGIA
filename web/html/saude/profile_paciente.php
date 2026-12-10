@@ -1280,6 +1280,8 @@ try {
 
   </style>
 
+  <link rel="stylesheet" href="../../css/saude/profile_paciente.css">
+
 </head>
 
 <body>
