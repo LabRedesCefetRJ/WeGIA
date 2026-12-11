@@ -1,0 +1,7 @@
+form#form-parecer button.btn, div.tox.tox-tinymce {
+    margin-top: 10px;
+}
+
+span.wegia-tinymce-editor__status{
+    margin-left: 5px;
+}
