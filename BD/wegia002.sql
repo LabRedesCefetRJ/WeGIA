@@ -289,10 +289,11 @@ INSERT INTO `saude_exame_tipos` (`id_exame_tipo`, `descricao`) VALUES
 
 INSERT INTO `saude_medicacao_status` (`descricao`) VALUES ('Em tratamento'), ('Concluído') , ('Substituído'), ('Cancelado');
 
-INSERT INTO `saude_medicacao_tipo_medicacao` (descricao) VALUES
-('Não Informado'), -- Para medicações registradas antes da adição da coluna id_tipo_medicacao
-('SOS'),
-('Prescrito');
+SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO'; -- Tabela aceitará id 0 para o tipo definido para medicações cadastradas antes da adição desta tabela
+INSERT INTO `wegia`.`saude_medicacao_tipo_medicacao` (id_tipo_medicacao, descricao) VALUES
+(0,'Não Informado'), -- Para medicações registradas antes da adição da coluna id_tipo_medicacao
+(1,'SOS'),
+(2,'Prescrita');
 
 INSERT IGNORE INTO `saude_medicacao_tipo_uso` (`descricao`) VALUES 
 ('Continuo'),

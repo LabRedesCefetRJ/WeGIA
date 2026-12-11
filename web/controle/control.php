@@ -155,6 +155,9 @@ try {
             );
         }
 
+        // Preserve the decoded body for controller methods that need its payload.
+        $GLOBALS['_REQUEST_JSON'] = $data;
+
         // Extrai as variáveis do array $data
         $nomeClasse = isset($data['nomeClasse']) ? filter_var($data['nomeClasse'], FILTER_SANITIZE_SPECIAL_CHARS) : null;
         $metodo = isset($data['metodo']) ? filter_var($data['metodo'], FILTER_SANITIZE_SPECIAL_CHARS) : null;

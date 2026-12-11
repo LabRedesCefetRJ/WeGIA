@@ -2269,6 +2269,38 @@ CREATE TABLE `wegia`.`saude_parecer` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- -------------------------------------------------------
+-- Table `wegia`.`saude_evolucao`
+-- -------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`saude_evolucao` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `id_fichamedica` INT NOT NULL,
+    `id_especialista` INT NOT NULL,
+    `data_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `descricao` TEXT NOT NULL,
+    `anulado` TINYINT(1) NOT NULL DEFAULT 0,
+    `data_anulacao` DATETIME NULL DEFAULT NULL,
+    `motivo_anulacao` VARCHAR(255) NULL DEFAULT NULL,
+    `id_funcionario_anulacao` INT(11) NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    INDEX `fk_saude_evolucao_funcionario_anulacao_idx` (`id_funcionario_anulacao` ASC),
+    CONSTRAINT `fk_evolucao_ficha_medica`
+      FOREIGN KEY (`id_fichamedica`)
+      REFERENCES `wegia`.`saude_fichamedica` (`id_fichamedica`)
+      ON DELETE NO ACTION
+      ON UPDATE NO ACTION,
+    CONSTRAINT `fk_evolucao_especialista`
+      FOREIGN KEY (`id_especialista`)
+      REFERENCES `wegia`.`saude_especialista` (`id`)
+      ON DELETE NO ACTION
+      ON UPDATE NO ACTION,
+    CONSTRAINT `fk_saude_evolucao_funcionario_anulacao`
+      FOREIGN KEY (`id_funcionario_anulacao`)
+      REFERENCES `wegia`.`funcionario` (`id_funcionario`)
+      ON DELETE NO ACTION
+      ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- -------------------------------------------------------
 -- Table `wegia`.`pet_foto`
 -- -------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wegia`.`pet_foto` (

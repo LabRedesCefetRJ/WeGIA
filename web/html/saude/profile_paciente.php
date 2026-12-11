@@ -403,6 +403,18 @@ try {
       ajustarEspacamentoConteudoEditor(editor);
     });
 
+    if (!CKEDITOR.instances.despacho_evolucao) {
+      var editorEvolucao = CKEDITOR.replace('despacho_evolucao', {
+        width: '100%',
+        resize_enabled: false,
+        toolbarCanCollapse: false
+      });
+      editorEvolucao.on('instanceReady', function() {
+        ajustarLarguraEditores();
+        ajustarEspacamentoConteudoEditor(editorEvolucao);
+      });
+    }
+
     $(document).on('shown.bs.tab', 'a[data-toggle="tab"]', function() {
       ajustarLarguraEditores();
     });
@@ -1393,7 +1405,6 @@ try {
                 <li>
                   <a href="#historico_medico" data-toggle="tab">Histórico do Paciente</a>
                 </li>
-                <li>
                 <li>
                   <a href="#atendimento_medico" data-toggle="tab">Atendimento do Paciente</a>
                 </li>
@@ -2551,78 +2562,10 @@ try {
                   </div>
                 </div>
 
-                <!-- aba de evolução -->
-                <div id="evolucao" class="tab-pane">
-                  <section class="panel">
-                    <header class="panel-heading">
-                      <div class="panel-actions">
-                        <a href="#" class="fa fa-caret-down"></a>
-                      </div>
-
-                      <h2 class="panel-title">Evolução do paciente</h2>
-                    </header>
-                    <div class="panel-body">
-                      <div class="form-group">
-
-                        <form action='../../controle/control.php' method='post' enctype='multipart/form-data' id='form-evolucao-paciente'>
-                          <input type="hidden" name="nomeClasse" value="AtendimentoPacienteControle">
-                          <input type="hidden" name="metodo" value="cadastrarEvolucaoPaciente">
-                          <hr class="dotted short">
-                          <div class="form-group">
-                            <div class="col-md-6">
-                              <h5 class="obrig">Campos Obrigatórios(*)</h5>
-                            </div>
-                          </div>
-
-                          <div style="display: flex" class="form-group">
-                            <div class="col-md-6">
-                              <label class="col-md-" for="texto">Descrição:<sup class="obrig">*</sup></label>
-                            </div>
-                            <div class="col-md-6" style="display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
-                              <label for="data_registro" style="margin-bottom: 0; white-space: nowrap;">Data Registro:<sup class="obrig">*</sup></label>
-                              <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_registro" id="data_registro" max=<?php echo date('Y-m-d');?> min=<?= htmlspecialchars($data_nasc_atendido) ?> required style="width: fit-content; min-width: 150px; max-width: 160px; flex: none;">
-                            </div>
-                          </div>
-
-                          <div class="form-group">
-                            <div class="col-md-6" id="div_texto">
-                              <textarea cols='30' rows='3' id='despacho_evolucao' name='texto' class='form-control' placeholder="teste" required></textarea>
-                            </div>
-                          </div>                       
-                      <br>
-                      <br>
-                      <input type="number" name="id_fichamedica" value="<?= $_GET['id_fichamedica']; ?>" style='display: none;'>
-                      <input type="hidden" name="acervo">
-                      <div id="mensagem-atendimento" class="alert alert-danger alert-dismissible" role="alert" style="display: none;">
-                        <button type="button" class="close" aria-label="Fechar" onclick="ocultarMensagemAtendimento(); return false;">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
-                        <span id="mensagem-atendimento-texto"></span>
-                      </div>
-                      <input type="submit" class="btn btn-primary" value="Cadastrar Evolução" id="salvar_bd">
-                    </div>
-                    </form>
-
-                    <hr class="dotted short">
-
-                    <div class="table-responsive" style="overflow-x: hidden;">
-                      <table class="table table-bordered table-striped mb-none" id="tabela-evolucao">
-                        <thead>
-                          <tr style="font-size:15px;">
-                            <th>Data do registro</th>
-                            <th>Descrição</th>
-                            <th>Especialista responsável</th>
-                            <th>Especialidade</th>
-                          </tr>
-                        </thead>
-                        <tbody id="evolucao-tab" style="font-size:15px">
-
-                        </tbody>
-                      </table>
-                      <p id="evolucao-sem-resultados" class="text-muted hidden" style="margin-top: 10px;">Nenhum registro de evolução encontrado.</p>
-                    </div>
-                  </section>                
-                </div>
+                <?php
+                define('PROFILE_PACIENTE_EVOLUCAO_PARCIAL', true);
+                require __DIR__ . '/profile_paciente_evolucao.php';
+                ?>
 
                 <!-- Aba de medicações aplicadas -->
                 <div id="medicacoes_aplicadas" class="tab-pane">
@@ -2656,6 +2599,7 @@ try {
                       <br>
 
                       <input type="hidden" name="a_enf">
+                    </div>
                   </section>
                 </div>
                 <div id="intercorrencias" class="tab-pane">
@@ -2681,6 +2625,7 @@ try {
                           </tbody>
                         </table>
                       </div>
+                    </div>
                   </section>
                 </div>
 
@@ -3987,21 +3932,21 @@ try {
         carregarDocumentosParaDownload(<?= (int)$id_fichamedica ?>);
       });
 
-
-
       var editor2 = CKEDITOR.replace('prontuario', {
         readOnly: true,
-        width: '100%'
-      });
-
-      editor2.on('required', function(e) {
-        mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
-        e.cancel();
+        width: '100%',
+        resize_enabled: false,
+        toolbarCanCollapse: false
       });
 
       editor2.on('instanceReady', function() {
         ajustarLarguraEditores();
         ajustarEspacamentoConteudoEditor(editor2);
+      });
+
+      editor2.on('required', function(e) {
+        mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
+        e.cancel();
       });
 
 
