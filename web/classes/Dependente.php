@@ -171,7 +171,7 @@ class Dependente
         $telefoneNumerico = Util::limpaTelefone($telefone);
         $tamanho = strlen($telefoneNumerico);
 
-        if ($tamanho !== 10 && $tamanho !== 11)
+        if (!Util::validarTelefone($telefone))
             throw new InvalidArgumentException('O telefone informado não está em um formato válido.', 412);
 
         $ddd = substr($telefoneNumerico, 0, 2);

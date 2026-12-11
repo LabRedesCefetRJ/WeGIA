@@ -104,6 +104,7 @@ try {
     <link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
     <link rel="stylesheet" href="../../assets/stylesheets/skins/default.css" />
     <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
+    <link rel="stylesheet" href="../../css/pessoas/voluntarios/profile_voluntario.css">
     <script src="../../assets/vendor/modernizr/modernizr.js"></script>
     <script src="../../assets/vendor/jquery/jquery.min.js"></script>
     <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
@@ -111,6 +112,7 @@ try {
     <script src="../../Functions/onlyChars.js"></script>
     <script src="../../Functions/mascara.js"></script>
     <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+    <script type="module" src="../../Functions/pessoas/voluntario/profile_voluntario.js" defer></script>
 
     <script>
         function alterardate(data) {
@@ -387,7 +389,7 @@ try {
 
                                 <!-- Aba Pessoal -->
                                 <div id="overview" class="tab-pane active">
-                                    <form class="form-horizontal" method="post" action="../../controle/control.php">
+                                    <form class="form-horizontal" method="post" action="../../controle/control.php" id="form-informacoes-voluntario">
                                         <?= Csrf::inputField() ?>
                                         <input type="hidden" name="nomeClasse" value="VoluntarioControle">
                                         <input type="hidden" name="metodo" value="alterarInfPessoal">

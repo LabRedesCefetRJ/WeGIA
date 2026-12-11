@@ -65,6 +65,10 @@ if (!$id_funcionario || $id_funcionario < 1) {
         redirectNovoDependenteError('O gênero informado não é válido.', 'sexo');
     }
 
+    if (!$telefone || !Util::validarTelefone($telefone)) {
+        redirectNovoDependenteError('O telefone informado não é válido.', 'telefone');
+    }
+
     if (!$id_parentesco || $id_parentesco < 1) {
         redirectNovoDependenteError('O parentesco informado não é válido.', 'id_parentesco');
     }

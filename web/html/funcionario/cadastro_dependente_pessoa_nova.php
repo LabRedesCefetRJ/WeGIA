@@ -73,6 +73,8 @@ $fieldErrors = getSessionFormErrors();
   <link rel="stylesheet" href="../../assets/vendor/magnific-popup/magnific-popup.css" />
   <link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
   <link rel="icon" href="<?php display_campo("Logo", 'file'); ?>" type="image/x-icon">
+  <link rel="stylesheet" href="../../css/pessoas/funcionarios/cadastro_dependente.css">
+  
 
   <!-- Theme CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
@@ -83,6 +85,7 @@ $fieldErrors = getSessionFormErrors();
   <!-- Theme Custom CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
+  <script type="module" src="../../Functions/pessoas/funcionario/cadastro_dependente.js" defer></script>
 
 </head>
 
@@ -121,7 +124,7 @@ $fieldErrors = getSessionFormErrors();
           </ul>
           <div class="tab-content">
             <div id="overview" class="tab-pane active">
-              <form class="form-horizontal" method="POST" action="./dependente_cadastrar_pessoa_nova.php">
+              <form class="form-horizontal" method="POST" action="./dependente_cadastrar_pessoa_nova.php" id="form-cadastro-dependente">
                 <h4 class="mb-xlg">Informações Pessoais</h4>
                 <h5 class="obrig">Campos Obrigatórios(*)</h5>
                 <div class="form-group">

@@ -118,6 +118,7 @@ try {
     <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
     <!-- Head Libs -->
     <script src="../../assets/vendor/modernizr/modernizr.js"></script>
+    <link rel="stylesheet" href="../../css/pessoas/funcionarios/profile_dependente.css">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.1.1/css/all.css">
     <!-- Vendor -->
     <script src="../../assets/vendor/jquery/jquery.min.js"></script>
@@ -130,7 +131,8 @@ try {
     <!-- JavaScript Custom -->
     <script src="../geral/post.js"></script>
     <script src="../geral/formulario.js"></script>
-    <script src="../../Functions/valida_telefone.js"></script>
+    <script type="module" src="../../Functions/pessoas/funcionario/profile_dependente.js" defer></script>
+
     <script>
         var dependente = <?= $JSON_dependente; ?>;
         var url = "dependente_listar_um.php",

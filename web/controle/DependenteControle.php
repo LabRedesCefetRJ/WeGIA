@@ -12,6 +12,8 @@ class DependenteControle
 
     public function editarInfoPessoal()
     {
+        $id_dependente = (int)($_POST['id_dependente'] ?? 0);
+
         try {
             $dependente = new Dependente(new DependenteDTO($_POST));
 
@@ -30,7 +32,7 @@ class DependenteControle
         } catch (Exception $e) {
             $_SESSION['mensagem_erro'] = 'Erro ao editar as informações pessoais do dependente';
             Util::tratarException($e);
-            header("Location: ../html/funcionario/profile_dependente.php?id_dependente=" . $dependente->getId());
+            header("Location: ../html/funcionario/profile_dependente.php?id_dependente=" . $id_dependente);
             exit;
         }
     }
