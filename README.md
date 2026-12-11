@@ -1,9 +1,12 @@
-# WeGIA
-WeGIA: Web Gerenciador para Instituições Assistenciais 
+# Web Gerenciador para Instituições Assistenciais (WeGIA)
 
-O WeGIA é um software livre desenvolvido pela Extensão Universitária do Cefet/RJ para melhorar a gestão, o controle e a transparência de instituições do terceiro setor no Brasil.
+|  |  |
+|----------|-----------|
+| <img src="https://cefet-rj.br/attachments/article/431/UFCIRJ1corazul.png"> | O WeGIA é um software livre desenvolvido pela Extensão Universitária da Universidade Federal de Ciência e Inovação do Rio de Janeiro (UFCIRJ) para melhorar a gestão, o controle e a transparência de instituições do terceiro setor no Brasil.|
 
-A versão atual do sistema conta com os módulos: 
+
+
+## A versão atual do sistema conta com os módulos: 
 1) Pessoas, para cadastro de funcionários, voluntários e atendidos; 
 2) Material e Patrimônio, para controle de almoxarifado e doações; 
 3) Memorando, para troca de mensagens institucionais entre os diversos setores, diminuindo o fluxo de papel; 
@@ -11,7 +14,8 @@ A versão atual do sistema conta com os módulos:
 5) Saúde, para gerenciamento do prontuário médico e controle de medicação dos atendidos e também funcionários;
 6) Pet, para cadastro de animais atendidos.
 7) Agenda, para a organização de equipes em escalas e definição de lembretes.
-8) Projetos, para o gerenciamento de projetos institucionais.
+8) Projetos, para o gerenciamento de projetos institucionais;
+9) Recepção, para o registro de entrada e saída de visitantes.
 
 Contato: [Prof. Nilson  Lazarin](https://bsi.cefet-rj.br/~lazarin/)
 <hr>
