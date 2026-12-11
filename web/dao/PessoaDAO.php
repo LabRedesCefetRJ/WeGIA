@@ -190,12 +190,12 @@ class PessoaDAO
     public function buscarPessoasComCargo(): array
     {
         $sql = '
-            SELECT p.nome, p.id_pessoa as id_pessoa, c.cargo as nome_cargo 
+            SELECT p.nome, p.sobrenome, p.id_pessoa as id_pessoa, c.cargo as nome_cargo 
             FROM pessoa p 
             JOIN funcionario f ON f.id_pessoa = p.id_pessoa 
             JOIN cargo c ON f.id_cargo = c.id_cargo
             UNION
-            SELECT p.nome, p.id_pessoa as id_pessoa, c.cargo as nome_cargo 
+            SELECT p.nome, p.sobrenome, p.id_pessoa as id_pessoa, c.cargo as nome_cargo 
             FROM pessoa p 
             JOIN voluntario v ON v.id_pessoa = p.id_pessoa 
             JOIN cargo c ON v.id_cargo = c.id_cargo

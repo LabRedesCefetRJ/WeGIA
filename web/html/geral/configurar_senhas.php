@@ -74,6 +74,13 @@ require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'msg.php';
 	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href=<?= WWW . "assets/stylesheets/theme-custom.css" ?>>
 
+	<style>
+		#password-form .input-group-btn > .btn {
+			height: 34px;
+			vertical-align: top;
+		}
+	</style>
+
 	<!-- Head Libs -->
 	<script src=<?= WWW . "assets/vendor/modernizr/modernizr.js" ?>></script>
 
@@ -175,7 +182,7 @@ require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'msg.php';
 														<option selected disabled>Selecionar</option>
 														<?php
 														foreach ($pessoas as $pessoa) {
-															echo "<option value=" . htmlspecialchars($pessoa['id_pessoa']) . ">" . htmlspecialchars($pessoa['nome']) . " - " . htmlspecialchars($pessoa['nome_cargo']) . "</option>";
+															echo "<option value=" . htmlspecialchars($pessoa['id_pessoa']) . ">" . htmlspecialchars($pessoa['nome']) . " " . htmlspecialchars($pessoa['sobrenome']) . " - " . htmlspecialchars($pessoa['nome_cargo']) . "</option>";
 														}
 														?>
 													</select>
