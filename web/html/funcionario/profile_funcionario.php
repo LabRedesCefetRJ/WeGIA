@@ -2522,7 +2522,7 @@ try {
                         <h5 class="modal-title" id="filiacaoFormModalLabel">Adicionar Filiação</h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
                       </div>
-                      <form action="../../controle/control.php" method="post">
+                      <form action="../../controle/control.php" method="post" id="form-filiacao">
                         <?= Csrf::inputField() ?>
                         <input type="hidden" name="nomeClasse" value="FiliacaoControle">
                         <input type="hidden" name="metodo" id="filiacao_metodo" value="cadastrar">
