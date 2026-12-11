@@ -1,12 +1,11 @@
 # Web Gerenciador para Instituições Assistenciais (WeGIA)
 
-|  |  |
-|----------|-----------|
+
 | <img src="https://cefet-rj.br/attachments/article/431/UFCIRJ1corazul.png"> | O WeGIA é um software livre desenvolvido pela Extensão Universitária da Universidade Federal de Ciência e Inovação do Rio de Janeiro (UFCIRJ) para melhorar a gestão, o controle e a transparência de instituições do terceiro setor no Brasil.|
+|----------|-----------|
 
 
-
-## A versão atual do sistema conta com os módulos: 
+### A versão atual do sistema conta com os módulos: 
 1) Pessoas, para cadastro de funcionários, voluntários e atendidos; 
 2) Material e Patrimônio, para controle de almoxarifado e doações; 
 3) Memorando, para troca de mensagens institucionais entre os diversos setores, diminuindo o fluxo de papel; 
@@ -22,13 +21,10 @@ Contato: [Prof. Nilson  Lazarin](https://bsi.cefet-rj.br/~lazarin/)
 
 ## Saiba mais
 
-- [Vídeos no Youtube](https://www.youtube.com/watch?v=M_DEXS-fZ3w&list=PLvRT7K1j00AM7kUT9Lha5r-reSMvgbpt1)
-
-## Como testar?
-
+- Treinamentos no [WeGIA Academy](https://academy.wegia.org/course/index.php?categoryid=1)
+- Tutoriais em vídeo [no Youtube](https://www.youtube.com/watch?v=M_DEXS-fZ3w&list=PLvRT7K1j00AM7kUT9Lha5r-reSMvgbpt1)
 - Teste o WeGIA em [demo.wegia.org](https://demo.wegia.org/) (exclusivo para instituições ou usuários interessados no software).
-  
-Para testes de desenvolvimento ou de segurança use [dev.wegia.org](http://dev.wegia.org/) ou [sec.wegia.org](http://sec.wegia.org/)
+- Para testes de desenvolvimento ou de segurança use [dev.wegia.org](http://dev.wegia.org/) ou [sec.wegia.org](http://sec.wegia.org/)
 
 ## Como instalar?
 Em um terminal execute os comandos abaixo:
