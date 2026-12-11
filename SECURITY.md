@@ -59,12 +59,12 @@ You can use a public server with WeGIA pre-installed to run your security tests.
 
 The following table indicates which versions of WeGIA receive security updates:
 
-| Version | Supported |
-|---------|-----------|
-| ≥ 4.2   | ✅ Yes     |
-| < 4.1   | ❌ No      |
+| Version  | Supported |
+|----------|-----------|
+| ≥ 4.0    | ✅ Yes    |
+| < 3.11   | ❌ No     |
 
-> Only versions 3.8 and above are actively maintained for security.
+> Only versions 4.0 and above are actively maintained for security.
 
 ---
 
