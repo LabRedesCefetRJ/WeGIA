@@ -202,6 +202,8 @@ try {
   <link rel="stylesheet" href="../../assets/stylesheets/skins/default.css" />
   <!-- Theme Custom CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
+  <!-- Css da mensagem de erro do telefone-->
+  <link rel="stylesheet" href="../../css/pessoas/funcionarios/profile_funcionario.css">
   <!-- Head Libs -->
   <script src="../../assets/vendor/modernizr/modernizr.js"></script>
   <!-- Vendor -->
@@ -212,7 +214,9 @@ try {
   <script src="../../assets/vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
   <script src="../../assets/vendor/magnific-popup/magnific-popup.js"></script>
   <script src="../../assets/vendor/jquery-placeholder/jquery.placeholder.js"></script>
+  <script type="module" src="../../Functions/pessoas/funcionario/profile_funcionario.js" defer></script>
   <style type="text/css">
+
     .btn span.fa-check {
       opacity: 0;
     }
@@ -1350,7 +1354,7 @@ try {
                 <!--Aba de Informações Pessoais-->
                 <div id="overview" class="tab-pane active">
                   <form class="form-horizontal" method="post" action="../../controle/control.php"
-                    id="formAlterarInformacoesPessoais">
+                      id="form-informacoes-funcionario">
                     <?= Csrf::inputField() ?>
                     <input type="hidden" name="nomeClasse" value="FuncionarioControle">
                     <input type="hidden" name="metodo" value="alterarInfPessoal">
@@ -3052,7 +3056,7 @@ try {
       }
     });
     // Evento de submit do formulário
-    $('#formAlterarInformacoesPessoais').on('submit', function (e) {
+    $('#form-informacoes-funcionario').on('submit', function (e) {
       if (!funcao3()) {
         e.preventDefault();
         showCustomModal();
@@ -3392,7 +3396,6 @@ try {
 
       const btnCadastrarParentesco = document.getElementById('enviarDependente');
       if (btnCadastrarParentesco) {
-        console.log('Adicionando listener ao botão de cadastrar parentesco');
         btnCadastrarParentesco.addEventListener('click', setParentescoSelecionado);
       }
     });

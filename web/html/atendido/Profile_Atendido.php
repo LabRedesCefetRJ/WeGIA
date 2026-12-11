@@ -136,9 +136,11 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <script src="../../assets/vendor/magnific-popup/magnific-popup.js"></script>
   <script src="../../assets/vendor/jquery-placeholder/jquery.placeholder.js"></script>
 
+
   <!-- JavaScript Functions -->
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/validacoes-cns.js"></script>
+  <script type="module" src="../../Functions/pessoas/atendido/profile_atendido.js"></script>
 
   <style type="text/css">
     .btn span.fa-check {
@@ -222,6 +224,9 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <script src="../../Functions/mascara.js"></script>
   <script src="../../Functions/onlyNumbers.js"></script>
   <script src="../../Functions/onlyChars.js"></script>
+  <!-- Css da mensagem de erro do telefone-->
+  <link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css">
+
   <script>
     function listarDependentes(dependente) {
       $("#dep-tab").empty();
@@ -323,7 +328,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
 
           $("#email").val(item.email || '');
           $("#telefone").text("Telefone:" + item.telefone);
-          $("#telefone").val(item.telefone);
+          $("#telefone").val(item.telefone).trigger('telefoneCarregado');
           $("#cns").val(item.cns || '');
 
 
@@ -864,7 +869,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
               </ul>
               <div class="tab-content">
                     <div id="overview" class="tab-pane active">
-                    <form class="form-horizontal" method="post" action="../../controle/control.php">
+                    <form id="form-atendido" class="form-horizontal" method="post" action="../../controle/control.php">
                       <?= Csrf::inputField() ?>
                       <input type="hidden" name="nomeClasse" value="AtendidoControle">
                       <input type="hidden" name="metodo" value="alterarInfPessoal">

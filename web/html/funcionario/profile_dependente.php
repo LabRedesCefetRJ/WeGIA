@@ -130,6 +130,7 @@ try {
     <!-- JavaScript Custom -->
     <script src="../geral/post.js"></script>
     <script src="../geral/formulario.js"></script>
+    <script src="../../Functions/valida_telefone.js"></script>
     <script>
         var dependente = <?= $JSON_dependente; ?>;
         var url = "dependente_listar_um.php",

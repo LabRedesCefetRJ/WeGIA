@@ -84,9 +84,13 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
   <!-- Theme Custom CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
 
+  <!-- Css da mensagem de erro do telefone-->
+  <link rel="stylesheet" href="../../css/pessoas/funcionarios/cadastro_funcionario.css">
+
   <!--JS Functions-->
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
   <script src="<?php echo WWW; ?>Functions/tiposRegistrosProfissionais.js?v=2.0"></script>
+  <script type="module" src="../../Functions/pessoas/funcionario/cadastro_funcionario.js" defer></script>
     <style type="text/css">
       .obrig {
           color: rgb(255, 0, 0);
