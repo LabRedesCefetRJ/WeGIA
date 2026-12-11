@@ -139,8 +139,6 @@ try {
                 $("#telefone").val(item.telefone).prop('disabled', true);
                 $("#nascimento").val(item.data_nascimento).prop('disabled', true);
                 $("#cpf").val(item.cpf).prop('disabled', true);
-                $("#pai").val(item.nome_pai).prop('disabled', true);
-                $("#mae").val(item.nome_mae).prop('disabled', true);
                 $("#sangue").val(item.tipo_sanguineo).prop('disabled', true);
 
                 // Endereco
@@ -172,8 +170,6 @@ try {
             $("select[name=gender]").prop('disabled', false);
             $("#telefone").prop('disabled', false);
             $("#nascimento").prop('disabled', false);
-            $("#pai").prop('disabled', false);
-            $("#mae").prop('disabled', false);
             $("#sangue").prop('disabled', false);
             $("#botaoEditarIP").html('Cancelar');
             $("#botaoSalvarIP").prop('disabled', false);
@@ -187,8 +183,6 @@ try {
             $("select[name=gender]").prop('disabled', true);
             $("#telefone").prop('disabled', true);
             $("#nascimento").prop('disabled', true);
-            $("#pai").prop('disabled', true);
-            $("#mae").prop('disabled', true);
             $("#sangue").prop('disabled', true);
             $("#botaoEditarIP").html('Editar');
             $("#botaoSalvarIP").prop('disabled', true);
@@ -442,20 +436,6 @@ try {
                                                     <input type="date" class="form-control" name="nascimento"
                                                         id="nascimento" min="<?= $dataNascimentoMinima ?>"
                                                         max="<?= $dataNascimentoMaxima ?>" required>
-                                                </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="col-md-3 control-label">Nome do pai</label>
-                                                <div class="col-md-8">
-                                                    <input type="text" class="form-control" name="nome_pai" id="pai"
-                                                        onkeypress="return Onlychars(event)">
-                                                </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="col-md-3 control-label">Nome da mãe</label>
-                                                <div class="col-md-8">
-                                                    <input type="text" class="form-control" name="nome_mae" id="mae"
-                                                        onkeypress="return Onlychars(event)">
                                                 </div>
                                             </div>
                                             <div class="form-group">
