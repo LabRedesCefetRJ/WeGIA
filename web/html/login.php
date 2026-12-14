@@ -87,6 +87,27 @@ try {
     $_SESSION['nivel']     = $usuario['nivel_acesso'];
     $_SESSION['expira']    = time() + SESSION_TIMEOUT;
 
+    $stmtPermissoes = $pdo->prepare("
+        SELECT p.id_recurso, p.id_acao
+        FROM permissao p
+        INNER JOIN funcionario f ON f.id_cargo = p.id_cargo
+        WHERE f.id_pessoa = :id_pessoa
+    ");
+    $stmtPermissoes->bindValue(':id_pessoa', $usuario['id_pessoa'], PDO::PARAM_INT);
+    $stmtPermissoes->execute();
+
+    $permissoes = [];
+    $recursos = [];
+    foreach ($stmtPermissoes->fetchAll(PDO::FETCH_ASSOC) as $permissao) {
+        $idRecurso = (int) $permissao['id_recurso'];
+        $idAcao = (int) $permissao['id_acao'];
+        $permissoes[$idRecurso] = $idAcao;
+        $recursos[$idRecurso] = $idRecurso;
+    }
+
+    $_SESSION['permissoes'] = $permissoes;
+    $_SESSION['recursos'] = array_values($recursos);
+
     //Redirecionamento
     if (
         $usuario['adm_configurado'] == 0 &&
