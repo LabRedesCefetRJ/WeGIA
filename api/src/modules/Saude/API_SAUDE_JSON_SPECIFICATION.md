@@ -288,3 +288,75 @@ curl -X POST "http://localhost:8000/saude/parecer/modelo" \
 - A rota utiliza o mesmo padrão de autenticação da API e exige que o cliente envie um JWT válido.
 - A listagem de modelos retorna apenas metadados e não inclui a coluna `documento` de `modelo_documento` para evitar payload pesado.
 - Os registros são lidos diretamente da tabela `modelo_documento`; o conteúdo binário é obtido pela rota `GET /saude/parecer/modelo/{id}/file`.
+
+---
+
+## Pareceres Médicos do Paciente
+
+As rotas abaixo exigem JWT e permissão de acesso ao módulo Saúde. No cliente web, o JWT é enviado pelo cookie de autenticação.
+
+### Listar especialidades do usuário autenticado
+
+```http
+GET /saude/parecer/especialidades
+```
+
+Retorna somente as especialidades vinculadas ao funcionário da pessoa autenticada.
+
+```json
+[{"id": 1, "descricao": "Fisioterapia"}]
+```
+
+### Listar pareceres do paciente
+
+```http
+GET /saude/parecer/atendido/{idAtendido}
+```
+
+Retorna os metadados dos pareceres com documento disponível, ordenados por `data DESC, id DESC`. O binário não é incluído na resposta.
+
+```json
+[
+  {
+    "id": 12,
+    "data": "2026-12-02 14:30:00",
+    "nome": "Ana",
+    "sobrenome": "Silva",
+    "especialidade": "Fisioterapia"
+  }
+]
+```
+
+### Baixar parecer
+
+```http
+GET /saude/parecer/{id}/file
+```
+
+Retorna os bytes PDF com `Content-Type: application/pdf` e `Content-Disposition` para download. Retorna `404` quando o parecer ou o documento não existe.
+
+### Criar parecer
+
+```http
+POST /saude/parecer
+Content-Type: application/json
+```
+
+```json
+{
+  "id_atendido": 25,
+  "id_saude_especialidade": 1,
+  "id_modelo_documento": 3,
+  "documento_html": "<!doctype html><html><head><style>p { color: #333; }</style></head><body><p>Parecer...</p></body></html>"
+}
+```
+
+`id_modelo_documento` pode ser `null` ou omitido quando o conteúdo for escrito sem importar um modelo. O modelo informado precisa estar disponível ao usuário autenticado. A API confere o vínculo da especialidade com o especialista autenticado, converte o HTML/CSS para PDF usando LibreOffice e armazena o binário em `saude_parecer.documento`.
+
+Sucesso (`201 Created`):
+
+```json
+{"success": true, "id": 12, "message": "Parecer salvo com sucesso."}
+```
+
+Erros retornam JSON com `success: false` e `error`; os códigos incluem `400` para dados inválidos, `403` para especialidade/modelo sem vínculo e `500` ou `504` quando a conversão falha ou excede o tempo limite. O executável `libreoffice` deve estar acessível no `PATH` do processo PHP.

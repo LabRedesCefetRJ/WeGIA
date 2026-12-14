@@ -171,8 +171,8 @@ class ProjetoControle
 
     private function validarDadosProjeto(array $dados): void
     {
-        $nome        = trim(filter_var($dados['nome_projeto'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-        $descricao   = trim(filter_var($dados['descricao_projeto'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
+        $nome        = trim($dados['nome_projeto'] ?? '');
+        $descricao   = trim($dados['descricao_projeto'] ?? '');
         $id_tipo     = filter_var($dados['tipo_projeto'] ?? null, FILTER_SANITIZE_NUMBER_INT);
         $id_local    = filter_var($dados['local_projeto'] ?? null, FILTER_SANITIZE_NUMBER_INT);
         $id_status   = filter_var($dados['status_projeto'] ?? null, FILTER_SANITIZE_NUMBER_INT);

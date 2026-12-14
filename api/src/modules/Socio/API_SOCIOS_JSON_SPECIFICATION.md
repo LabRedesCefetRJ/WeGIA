@@ -35,6 +35,7 @@ Registra um novo sócio no sistema. Se a pessoa com o CPF fornecido já existe, 
   "valorMensalidade": 50.00,
   "status": 1,
   "autoStatusContribuicao": true,
+  "autoRenovation": false,
   "idSocioTipo": 0,
   "uuid": "019f7118-9242-70ba-b2d5-54a360512623"
 }
@@ -54,6 +55,9 @@ Registra um novo sócio no sistema. Se a pessoa com o CPF fornecido já existe, 
 | `status` | integer | Não | 1 | Status do sócio (1 = ativo) |
 | `autoStatusContribuicao` | boolean | Não | true | Atualizar status automaticamente conforme contribuição |
 | `idSocioTipo` | integer | Não | 0 | ID do tipo de sócio |
+| `autoRenovation` | boolean | Não | false | Habilita a geração e o envio automático de um novo carnê de 12 parcelas após o vencimento final do carnê atual. Clientes que omitirem o campo mantêm o comportamento padrão (desativado). |
+
+O campo `autoRenovation` é aceito somente na criação e não altera a estrutura das respostas existentes desta rota.
 
 ### Resposta - 201 Created (Sucesso)
 ```json
@@ -1255,6 +1259,45 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
   "error": "Mensagem de erro detalhada | Código do erro"
 }
 ```
+
+---
+
+## 18. PATCH `/socios/{id}/modalidade-contribuicao`
+
+Atualiza a modalidade de contribuição do sócio, preservando a classificação de pessoa física/jurídica e a família de forma de pagamento já associadas ao cadastro. Requer token JWT válido. O próprio sócio pode atualizar seu cadastro; para atualizar o cadastro de outra pessoa, o usuário precisa ter acesso ao recurso de sócios validado pelo `SocioMiddleware`.
+
+### Parâmetros
+- **id** (path parameter, obrigatório): ID do sócio
+- **Authorization** (header, obrigatório): Token JWT no formato `Bearer <token>`
+- **modalidade** (JSON body, obrigatório): `casual`, `mensal`, `bimestral`, `trimestral` ou `semestral`
+
+### Exemplo de Requisição
+```http
+PATCH /socios/1/modalidade-contribuicao
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "modalidade": "mensal"
+}
+```
+
+### Resposta - 200 OK
+```json
+{
+  "message": "Modalidade de contribuição atualizada com sucesso.",
+  "idSocioTipo": 2
+}
+```
+
+### Erros
+- **400 Bad Request**: ID ou modalidade inválidos.
+- **401 Unauthorized**: Token ausente ou inválido.
+- **403 Forbidden**: Tentativa de atualizar outro sócio sem permissão do módulo de sócios.
+- **404 Not Found**: Sócio não localizado.
+- **500 Internal Server Error**: Falha inesperada ao atualizar a modalidade.
 
 ---
 

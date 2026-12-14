@@ -53,6 +53,7 @@ async function gerarMensalidade() {
     formData.append('nomeClasse', 'ContribuicaoLogController');
     formData.append('metodo', 'criarCarne');
     formData.append('documento_socio', documento);
+    formData.set('auto_renovation', document.getElementById('auto_renovation').checked ? '1' : '0');
 
     return fetch("../controller/control.php", {
         method: "POST",
@@ -76,6 +77,10 @@ async function gerarMensalidade() {
             } else {
                 voltarParaConfirmarCpf();
                 atualizarBotaoEnvioContribuicao('fracasso', 'avanca-terminar', "Ops! Ocorreu um problema na geração do carnê. Tente novamente ou contate o suporte.");
+            }
+
+            if (resposta.aviso) {
+                alert(resposta.aviso);
             }
 
         })

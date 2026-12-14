@@ -486,7 +486,8 @@ class FuncionarioDAO
             $stmt->bindParam(':data_admissao', $data_admissao);
             $stmt->execute();
         } catch (PDOException $e) {
-            echo 'Error: <b>  na tabela pessoas = ' . $sql . '</b> <br /><br />' . $e->getMessage();
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            throw $e;
         }
     }
 

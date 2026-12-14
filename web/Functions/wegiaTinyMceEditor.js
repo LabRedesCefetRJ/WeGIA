@@ -243,7 +243,13 @@
 			select,
 			importButton,
 			refresh: carregarModelos,
-			getContent: () => editorInstance.getContent({ format: 'html' })
+			getContent: () => editorInstance.getContent({ format: 'html' }),
+			getDocumentHtml: () => {
+				const styles = Array.from(editorInstance.getDoc().head.querySelectorAll('style[data-wegia-modelo]'))
+					.map((style) => style.outerHTML)
+					.join('\n');
+				return `<!doctype html><html><head><meta charset="UTF-8">${styles}</head><body>${editorInstance.getContent({ format: 'html' })}</body></html>`;
+			}
 		};
 	}
 

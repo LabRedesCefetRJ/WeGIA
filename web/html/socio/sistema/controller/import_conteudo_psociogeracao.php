@@ -85,64 +85,73 @@ permissao($_SESSION['id_pessoa'], 4, 7);
 										<option value="6">Carnê semestral</option>
 									</select>
 								</div>
-								<div class="form-group mb-2 col-xs-6">
-
-									<div class="valor">
-										<label for="pessoa">Valor</label>
-										<input type="number" class="form-control" id="valor_u" name="valor" placeholder="Valor único ou por período" required>
-									</div>
-
-
+						<div class="form-group mb-2 col-xs-6">
+							<div class="valor">
+								<label for="pessoa">Valor</label>
+								<input type="number" class="form-control" id="valor_u" name="valor" placeholder="Valor único ou por período" required>
+							</div>
+						</div>
+						<div class="form-group mb-2 col-xs-6">
+							<div class="data">
+								<?php
+								$dataVencimento = new DateTime();
+								$dataVencimento = $dataVencimento->modify('+7 days')->format('Y-m-d');
+								?>
+								<label for="data_vencimento">Data de vencimento (se não for boleto único será a data de vencimento da primeira parcela)</label>
+								<input type="date" class="form-control" min=<?php echo date('Y-m-d'); ?> id="data_vencimento" name="data_vencimento" placeholder="Data vencimento" value="<?= $dataVencimento ?>" required>
+							</div>
+						</div>
+						<div class="col-xs-6">
+							<!-- Adicionar radio para escolher entre personalizado ou até o final do ano -->
+							<div class="data" id="escolha-modo">
+								<label for="escolha-modo">Modo de geração</label>
+								<div>
+									<label>
+										<input type="radio" name="escolha-modo" value="personalizado" checked>
+										Número personalizado.
+									</label>
+									<label style="margin-left: 5px;">
+										<input type="radio" name="escolha-modo" value="fim-ano">
+										Até o final do ano.
+									</label>
 								</div>
-								<div class="form-group mb-2 col-xs-6">
-
-									<div class="data">
-										<?php
-										$dataVencimento = new DateTime();
-										$dataVencimento = $dataVencimento->modify('+7 days')->format('Y-m-d');
-										?>
-										<label for="data_vencimento">Data de vencimento (se não for boleto único será a data de vencimento da primeira parcela)</label>
-										<input type="date" class="form-control" min=<?php echo date('Y-m-d'); ?> id="data_vencimento" name="data_vencimento" placeholder="Data vencimento" value="<?= $dataVencimento ?>" required>
+							</div>
+							<div id="parcelas-boleto-slot"></div>
+						</div>
+						<div class="clearfix"></div>
+						<div class="col-xs-12">
+							<div class="row" id="parcelas-carne-row">
+								<div class="form-group mb-2 col-xs-6" id="auto-renovation-container" style="display: none; padding-top: 25px;">
+									<div class="checkbox" style="margin: 0;">
+										<label style="margin: 0;">
+											<input type="checkbox" id="auto_renovation" checked disabled>
+											Renovar carnê automaticamente ao término
+										</label>
 									</div>
-
 								</div>
-								<div class="form-group mb-2 col-xs-6">
-									<!-- Adicionar radio para escolher entre personalizado ou até o final do ano -->
-									<div class="data" id="escolha-modo">
-										<label for="escolha-modo">Modo de geração</label>
-
-										<div>
-											<label>
-												<input type="radio" name="escolha-modo" value="personalizado" checked>
-												Número personalizado.
-											</label>
-											<label style="margin-left: 5px;">
-												<input type="radio" name="escolha-modo" value="fim-ano">
-												Até o final do ano.
-											</label>
-										</div>
-
-									</div>
-
-									<!--Personalizado -->
-									<div class="data" id="parcelas-quantidade">
+								<div class="col-xs-6" id="parcelas-carne-slot">
+									<div class="form-group mb-2" id="parcelas-quantidade">
 										<label for="num_parcelas">Parcelas</label>
 										<input type="number" class="form-control" id="num_parcelas" name="num_parcelas" placeholder="num. parcelas" required>
 									</div>
 								</div>
+							</div>
+							</div>
+						</div>
 
-								<div style="display: none" class="col-xs-12 div_btn_gerar">
-									<button type="button" id="btn_confirma" class="btn btn-primary">Gerar Boleto</button>
-									<button type="button" id="btn_geracao_unica" class="btn btn-success" style="display: none;">Confirmar geração</button>
-									<button style="display: none" type="button" id="btn_wpp" class="btn btn-success">
-										<i style="padding: 0; font-size: 20px" class="fab fa-whatsapp"></i></button>
-								</div>
-								<div class="col-xs-12 detalhes_unico">
+						<div class="row" style="margin-top: 15px; margin-bottom: 15px;">
+							<div style="display: none" class="col-xs-12 div_btn_gerar">
+								<button type="button" id="btn_confirma" class="btn btn-primary">Gerar Boleto</button>
+								<button type="button" id="btn_geracao_unica" class="btn btn-success" style="display: none;">Confirmar geração</button>
+								<button style="display: none" type="button" id="btn_wpp" class="btn btn-success">
+									<i style="padding: 0; font-size: 20px" class="fab fa-whatsapp"></i></button>
+							</div>
+							<div class="col-xs-12 detalhes_unico">
 
-
-								</div>
 
 							</div>
+						</div>
+
 							<?php
 							$socios = array();
 							$resultado = mysqli_query($conexao, "SELECT *, s.id_socio as socioid FROM socio AS s LEFT JOIN pessoa AS p ON s.id_pessoa = p.id_pessoa LEFT JOIN socio_tipo AS st ON s.id_sociotipo = st.id_sociotipo");
@@ -168,11 +177,30 @@ permissao($_SESSION['id_pessoa'], 4, 7);
 									});
 								}
 							</script>
-							<div style="margin-top: 2em" class="pull-right mt-2">
-								<button type="button" id="btn_gerar_unico" class="btn btn-primary">Próximo</button>
-								<button type="button" id="btn_voltar" class="btn btn-primary" style="display: none;">Nova Geração</button>
+								<div class="row" style="margin-top: 15px;">
+									<div class="col-xs-12">
+										<div style="margin-top: 2em" class="pull-right mt-2">
+											<button type="button" id="btn_gerar_unico" class="btn btn-primary">Próximo</button>
+											<button type="button" id="btn_voltar" class="btn btn-primary" style="display: none;">Nova Geração</button>
+										</div>
+									</div>
 							</div>
 						</form>
+
+				<div class="modal fade" id="modalAtualizarTipoSocio" tabindex="-1" role="dialog" aria-labelledby="modalAtualizarTipoSocioLabel">
+					<div class="modal-dialog" role="document">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 class="modal-title" id="modalAtualizarTipoSocioLabel">Atualizar contribuição do sócio?</h4>
+							</div>
+							<div class="modal-body">A modalidade selecionada é diferente da modalidade atual do sócio. Deseja atualizar também o perfil?</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-default" id="manterTipoSocio">Continuar sem alterar</button>
+								<button type="button" class="btn btn-primary" id="atualizarTipoSocio">Sim, atualizar perfil</button>
+							</div>
+						</div>
+					</div>
+				</div>
 
 					</div>
 				</div>
