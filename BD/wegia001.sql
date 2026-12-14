@@ -1017,7 +1017,7 @@ CREATE TABLE IF NOT EXISTS `wegia`.`tabela_imagem_campo` (
     REFERENCES `wegia`.`imagem` (`id_imagem`))
 ENGINE = InnoDB;
 
-
+-- Novas tabelas para o módulo contribuição --
 -- -----------------------------------------------------
 -- Table `wegia`.`contribuicao_gatewayPagamento`
 -- -----------------------------------------------------
@@ -2235,6 +2235,87 @@ CREATE TABLE IF NOT EXISTS `wegia`.`saude_sinais_vitais` (
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
+
+-- 1. Tabela: saude_especialidade
+CREATE TABLE `wegia`.`saude_especialidade` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `descricao` VARCHAR(128) NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. Tabela: modelo_documento
+CREATE TABLE `wegia`.`modelo_documento` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `id_funcionario` INT(11) NOT NULL,
+  `descricao` VARCHAR(128) NULL,
+  `documento` LONGBLOB NULL,
+  `documento_html` LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+  `style` LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+  `extensao` VARCHAR(32) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `global` TINYINT(1) NOT NULL DEFAULT 0,
+  CONSTRAINT `fk_modelo_documento_funcionario`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `wegia`.`funcionario` (`id_funcionario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3. Tabela: saude_especialista (Associativa)
+CREATE TABLE `wegia`.`saude_especialista` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `id_funcionario` INT NOT NULL,
+  `id_saude_especialidade` INT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_funcionario_especialidade` (`id_funcionario`, `id_saude_especialidade`),
+  CONSTRAINT `fk_especialista_funcionario`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `wegia`.`funcionario` (`id_funcionario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_especialista_especialidade`
+    FOREIGN KEY (`id_saude_especialidade`)
+    REFERENCES `wegia`.`saude_especialidade` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. Tabela: saude_parecer
+CREATE TABLE `wegia`.`saude_parecer` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `id_atendido` INT NOT NULL,
+  `id_especialista` INT NOT NULL,
+  `id_saude_especialidade` INT NOT NULL,
+  `id_modelo_documento` INT NULL,
+  `data` DATETIME NULL,
+  `documento` LONGBLOB NULL,
+  `extensao` VARCHAR(32) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_parecer_atendido`
+    FOREIGN KEY (`id_atendido`)
+    REFERENCES `wegia`.`atendido` (`idatendido`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_parecer_especialista`
+    FOREIGN KEY (`id_especialista`)
+    REFERENCES `wegia`.`saude_especialista` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_parecer_especialidade`
+    FOREIGN KEY (`id_saude_especialidade`)
+    REFERENCES `wegia`.`saude_especialidade` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_parecer_modelo_documento`
+    FOREIGN KEY (`id_modelo_documento`)
+    REFERENCES `wegia`.`modelo_documento` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- -------------------------------------------------------
 -- Table `wegia`.`pet_foto`
