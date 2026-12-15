@@ -95,7 +95,12 @@ function processaRequisicao($nomeClasse, $metodo, $modulo = null)
         if (!array_key_exists($nomeClasse, $controladorasRecursos))
             throw new InvalidArgumentException('Controladora inválida', 400);
 
-        if ($metodo != 'alterarSenha') {
+        $marcandoNotificacaoPropria = $nomeClasse === 'NotificacaoControle'
+            && !$modulo
+            && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && in_array($metodo, ['marcarComoVisualizada', 'marcarTodasComoVisualizadas'], true);
+
+        if ($metodo != 'alterarSenha' && !$marcandoNotificacaoPropria) {
             require_once(__DIR__ . '/../dao/MiddlewareDAO.php');
             $middleware = new MiddlewareDAO();
 

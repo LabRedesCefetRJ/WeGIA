@@ -17,6 +17,8 @@ require_once ROOT . "/html/personalizacao_display.php";
 
 // Funções de display de mensagens
 require_once ROOT . "/html/geral/msg.php";
+require_once ROOT . '/Functions/ehAlmoxarife.php';
+$podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_SESSION['id_pessoa']);
 ?>
 
 <!doctype html>
@@ -558,6 +560,12 @@ require_once ROOT . "/html/geral/msg.php";
 							</div>
 						</a>
 						<a href="#">
+							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#requisicao">
+								<i class="fa fa-clipboard" aria-hidden="true"></i>
+								<h4>Requisição</h4>
+							</div>
+						</a>
+						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#entrada">
 								<i class="fa-solid fa-circle-arrow-down"></i>
 								<h4>Entrada</h4>
@@ -592,6 +600,31 @@ require_once ROOT . "/html/geral/msg.php";
 								<h4>Cotações</h4>
 							</div>
 						</a>
+					</div>
+				</div>
+
+				<div class="row category-row-third">
+					<div id="requisicao" class="removeIn collapse">
+						<a href="<?= WWW ?>html/matPat/cadastro_requisicao.php">
+							<div class="col-lg-2 col-md-8 i">
+								<i class="fa fa-plus-square" aria-hidden="true"></i>
+								<h4>Cadastrar requisições</h4>
+							</div>
+						</a>
+						<a href="<?= WWW ?>html/matPat/minhasRequisicoes.php">
+							<div class="col-lg-2 col-md-8 i">
+								<i class="fa fa-list-alt" aria-hidden="true"></i>
+								<h4>Minhas requisições</h4>
+							</div>
+						</a>
+						<?php if ($podeAtenderRequisicoes): ?>
+						<a href="<?= WWW ?>html/matPat/listarRequisicoes.php">
+							<div class="col-lg-2 col-md-8 i">
+								<i class="fa fa-list-alt" aria-hidden="true"></i>
+								<h4>Listar requisições</h4>
+							</div>
+						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 

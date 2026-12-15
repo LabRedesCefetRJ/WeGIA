@@ -2,8 +2,14 @@
 require_once "./html/seguranca/security_headers.php";
 require_once "./html/seguranca/sessionStart.php";
 session_start();
+$idRequisicao = filter_input(INPUT_GET, 'requisicao', FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1, 'max_range' => 2147483647],
+]);
+$minhaRequisicao = filter_input(INPUT_GET, 'minha', FILTER_VALIDATE_BOOLEAN);
+$paginaRequisicao = $minhaRequisicao ? 'minhasRequisicoes.php' : 'listarRequisicoes.php';
 if (isset($_SESSION['usuario'])) {
-	header("Location: ./html/home.php");
+	$destino = $idRequisicao ? "./html/matPat/{$paginaRequisicao}?id={$idRequisicao}" : './html/home.php';
+	header('Location: ' . $destino);
 	exit;
 }
 setcookie("PHPSESSID", "", 0, "/");
@@ -177,6 +183,12 @@ require_once "html/personalizacao_display.php";
 			</div>
 			<div class="col col-md-3 formulario">
 				<form action="./html/login.php" id="login-form" method="POST" enctype="multipart/form-data" class="login">
+					<?php if ($idRequisicao): ?>
+						<input type="hidden" name="requisicao" value="<?= $idRequisicao ?>">
+						<?php if ($minhaRequisicao): ?>
+							<input type="hidden" name="minha" value="1">
+						<?php endif; ?>
+					<?php endif; ?>
 					<div class="form-group mb-lg form-group-login"><!--login-->
 						<div class="input-group input-group-icon"><!--icone-->
 							<input id="login" name="cpf" type="text" class="form-control input-lg" placeholder="Usuário" aria-label="Usuário" />

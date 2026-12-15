@@ -6,6 +6,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
+require_once ROOT . '/Functions/ehAlmoxarife.php';
+$podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_SESSION['id_pessoa']);
 ?>
 <style>
 	ul.nav-main>li:not(.visivel) {
@@ -243,6 +245,33 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 										<span>Cotações</span>
 									</a>
 								</li>
+							</ul>
+						</li>
+
+						<li class="nav-parent nav-active">
+							<a>
+								<i class="fa fa-clipboard" aria-hidden="true"></i>
+								<span>Requisição</span>
+							</a>
+
+							<ul class="nav nav-children">
+								<li>
+									<a href="<?= WWW ?>html/matPat/cadastro_requisicao.php">
+										<span>Cadastrar requisições</span>
+									</a>
+								</li>
+								<li>
+									<a href="<?= WWW ?>html/matPat/minhasRequisicoes.php">
+										<span>Minhas requisições</span>
+									</a>
+								</li>
+								<?php if ($podeAtenderRequisicoes): ?>
+								<li>
+									<a href="<?= WWW ?>html/matPat/listarRequisicoes.php">
+										<span>Listar requisições</span>
+									</a>
+								</li>
+								<?php endif; ?>
 							</ul>
 						</li>
 

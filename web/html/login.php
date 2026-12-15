@@ -18,9 +18,17 @@ try {
     //Validação de entrada
     $cpf = $_POST['cpf'] ?? null;
     $senha = $_POST['pwd'] ?? null;
+    $idRequisicao = filter_input(INPUT_POST, 'requisicao', FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 2147483647],
+    ]);
+    $minhaRequisicao = filter_input(INPUT_POST, 'minha', FILTER_VALIDATE_BOOLEAN);
+    $retorno = $idRequisicao ? "&requisicao={$idRequisicao}" : '';
+    if ($idRequisicao && $minhaRequisicao) {
+        $retorno .= '&minha=1';
+    }
 
     if (!$cpf || !$senha) {
-        header("Location: ../index.php?erro=dados_invalidos");
+        header("Location: ../index.php?erro=dados_invalidos" . $retorno);
         exit;
     }
 
@@ -41,7 +49,7 @@ try {
 
     //Usuário não encontrado
     if (!$usuario) {
-        header("Location: ../index.php?erro=erro");
+        header("Location: ../index.php?erro=erro" . $retorno);
         exit;
     }
 
@@ -53,14 +61,14 @@ try {
 
     // Se o funcionário existir na tabela e o ID for 2, bloqueia
     if ($situacao !== false && (int)$situacao === 2) {
-        header("Location: ../index.php?erro=usuario_inativo");
+        header("Location: ../index.php?erro=usuario_inativo" . $retorno);
         exit;
     }
 
     $passwordCheck = LoginHelper::verifyAndMigrate($senha, $usuario['senha'] ?? null);
 
     if (!$passwordCheck['valid']) {
-        header("Location: ../index.php?erro=erro");
+        header("Location: ../index.php?erro=erro" . $retorno);
         exit;
     }
 
@@ -97,7 +105,9 @@ try {
         exit;
     }
 
-    header("Location: ../html/home.php");
+    $paginaRequisicao = $minhaRequisicao ? 'minhasRequisicoes.php' : 'listarRequisicoes.php';
+    $destino = $idRequisicao ? "./matPat/{$paginaRequisicao}?id={$idRequisicao}" : './home.php';
+    header('Location: ' . $destino);
     exit;
 
 } catch (Throwable $e) {
