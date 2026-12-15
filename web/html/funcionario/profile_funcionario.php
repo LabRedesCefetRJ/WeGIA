@@ -345,7 +345,6 @@ try {
       $("#orgao_emissor").prop('disabled', false);
       $("#data_expedicao").prop('disabled', false);
       $("#cpf").prop('disabled', true);
-      alert("O cpf não pode ser editado!");
       $("#botaoEditarDocumentacao").html('Cancelar');
       $("#botaoSalvarDocumentacao").prop('disabled', false);
       $("#botaoEditarDocumentacao").removeAttr('onclick');
