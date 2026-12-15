@@ -46,8 +46,8 @@ if($cpf && !$util->validarCPF($cpf)){
     redirectNovoFamiliarError('O CPF informado não é válido.', 'cpf');
 }
 
-$nome = filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS);
-$sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS);
+$nome = filter_input(INPUT_POST, 'nome', FILTER_UNSAFE_RAW);
+$sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_UNSAFE_RAW);
 $sexo = filter_input(INPUT_POST, 'sexo', FILTER_SANITIZE_SPECIAL_CHARS);
 
 try {
