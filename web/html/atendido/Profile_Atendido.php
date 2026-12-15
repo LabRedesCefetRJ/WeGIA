@@ -456,8 +456,6 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
 
     }
     $(function() {
-      $("#header").load("../header.php");
-      $(".menuu").load("../menu.php");
       $("#cep").prop('disabled', true);
       $("#estado").prop('disabled', true);
       $("#cidade").prop('disabled', true);
