@@ -54,6 +54,10 @@ Registra um novo sócio no sistema. Se a pessoa com o CPF fornecido já existe, 
 | `status` | integer | Não | 1 | Status do sócio (1 = ativo) |
 | `autoStatusContribuicao` | boolean | Não | true | Atualizar status automaticamente conforme contribuição |
 | `idSocioTipo` | integer | Não | 0 | ID do tipo de sócio |
+| `autoRenovation` | boolean | Não | false | Habilita a geração e o envio automático de um novo carnê de 12 parcelas após o vencimento final do carnê atual. Clientes que omitirem o campo mantêm o comportamento padrão (desativado). |
+| `uuid` | string | Não | null | UUID v7 do sócio em formato textual |
+
+O campo `autoRenovation` é aceito somente na criação e não altera a estrutura das respostas existentes desta rota.
 
 ### Resposta - 201 Created (Sucesso)
 ```json
@@ -168,13 +172,15 @@ Nenhum
 ### Resposta - 200 OK
 ```json
 {
-  "contatct": "contato@instituicao.com.br"
+  "contact": "contato@instituicao.com.br"
 }
 ```
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
-| `contatct` | string | Email ou dados de contato para suporte (nota: há um typo no campo) |
+| `contact` | string | Email ou dados de contato para suporte |
+
+> Compatibilidade retroativa: versões anteriores da API podem retornar o mesmo valor no campo com typo `contatct`. Clientes novos devem usar `contact` e aceitar `contatct` como fallback.
 
 ### Resposta - 404 Not Found
 ```json
@@ -497,7 +503,7 @@ Altera a senha de um sócio utilizando um código de verificação.
 
 ---
 
-## 7. GET `/socios/{cpf}`
+## 8. GET `/socios/{cpf}`
 
 Retorna os dados de um sócio específico pelo CPF. Requer autenticação via token JWT. O usuário autenticado só pode acessar seus próprios dados.
 
@@ -575,7 +581,7 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
 
 ---
 
-## 8. POST `/socios/parceiros`
+## 9. POST `/socios/parceiros`
 
 Cadastra um novo parceiro institucional no sistema, criando primeiro uma pessoa jurídica e depois o registro de sócio parceiro. Requer autenticação via token JWT e permissão de acesso ao recurso de sócios.
 
@@ -655,7 +661,7 @@ Cadastra um novo parceiro institucional no sistema, criando primeiro uma pessoa 
 
 ---
 
-## 9. GET `/socios/parceiros`
+## 10. GET `/socios/parceiros`
 
 Lista os parceiros institucionais cadastrados no sistema. Opcionalmente, permite filtrar os resultados por setor.
 
@@ -748,7 +754,7 @@ Quando `id_setor` for informado, somente parceiros vinculados ao setor indicado 
 
 ---
 
-## 10. PUT `/socios/parceiros`
+## 11. PUT `/socios/parceiros`
 
 Atualiza os dados cadastrais de um parceiro institucional.
 
@@ -890,7 +896,7 @@ Atualiza os dados cadastrais de um parceiro institucional.
 
 ---
 
-## 11. PATCH `/socios/parceiros`
+## 12. PATCH `/socios/parceiros`
 
 Atualiza o status de um parceiro institucional.
 
@@ -950,7 +956,7 @@ Atualiza o status de um parceiro institucional.
 
 ---
 
-## 12. POST `/socios/parceiros/logo`
+## 13. POST `/socios/parceiros/logo`
 
 Realiza o upload da logo associada a um parceiro institucional.
 
@@ -1003,7 +1009,7 @@ id_socio_parceiro: 1
 
 ---
 
-## 13. POST `/socios/parceiros/setor`
+## 14. POST `/socios/parceiros/setor`
 
 Cadastra um setor para classificação de parceiros institucionais. Requer autenticação via token JWT e permissão de acesso ao recurso de sócios.
 
@@ -1073,7 +1079,7 @@ O setor é inserido na tabela `socio_parceiro_institucional_setor`. O campo `nom
 
 ---
 
-## 14. GET `/socios/parceiros/setor`
+## 15. GET `/socios/parceiros/setor`
 
 Lista os setores cadastrados para classificação de parceiros institucionais. Requer autenticação via token JWT, mas não utiliza o `SocioMiddleware` de permissão de recurso.
 
@@ -1122,7 +1128,7 @@ Os dados são consultados na tabela `socio_parceiro_institucional_setor` por mei
 
 ---
 
-## 15. GET `/socios/parceiros/{id}/logo`
+## 16. GET `/socios/parceiros/{id}/logo`
 
 Recupera a logo de um parceiro institucional em formato binário.
 
@@ -1159,7 +1165,7 @@ Retorna o conteúdo da imagem com o tipo MIME correspondente (por exemplo, `imag
 
 ---
 
-## 16. DELETE `/socios/parceiros/{id}`
+## 17. DELETE `/socios/parceiros/{id}`
 
 Exclui um parceiro institucional.
 
@@ -1199,7 +1205,7 @@ Exclui um parceiro institucional.
 
 ---
 
-## 17. GET `/socios/{id}/beneficios`
+## 18. GET `/socios/{id}/beneficios`
 
 Retorna a quantidade de pontos de benefício de um sócio específico. Requer autenticação via token JWT. O usuário autenticado só pode acessar os próprios benefícios.
 
@@ -1237,6 +1243,45 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
   "error": "Mensagem de erro detalhada | Código do erro"
 }
 ```
+
+---
+
+## 19. PATCH `/socios/{id}/modalidade-contribuicao`
+
+Atualiza a modalidade de contribuição do sócio, preservando a classificação de pessoa física/jurídica e a família de forma de pagamento já associadas ao cadastro. Requer token JWT válido. O próprio sócio pode atualizar seu cadastro; para atualizar o cadastro de outra pessoa, o usuário precisa ter acesso ao recurso de sócios validado pelo `SocioMiddleware`.
+
+### Parâmetros
+- **id** (path parameter, obrigatório): ID do sócio
+- **Authorization** (header, obrigatório): Token JWT no formato `Bearer <token>`
+- **modalidade** (JSON body, obrigatório): `casual`, `mensal`, `bimestral`, `trimestral` ou `semestral`
+
+### Exemplo de Requisição
+```http
+PATCH /socios/1/modalidade-contribuicao
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "modalidade": "mensal"
+}
+```
+
+### Resposta - 200 OK
+```json
+{
+  "message": "Modalidade de contribuição atualizada com sucesso.",
+  "idSocioTipo": 2
+}
+```
+
+### Erros
+- **400 Bad Request**: ID ou modalidade inválidos.
+- **401 Unauthorized**: Token ausente ou inválido.
+- **403 Forbidden**: Tentativa de atualizar outro sócio sem permissão do módulo de sócios.
+- **404 Not Found**: Sócio não localizado.
+- **500 Internal Server Error**: Falha inesperada ao atualizar a modalidade.
 
 ---
 
@@ -1281,7 +1326,7 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
    - Erros 500: Erro interno do servidor
 
 5. **Nota sobre Typos**: 
-   - Campo `contatct` em `/socios/support-contact` contém um typo (deveria ser `contact`)
+   - Campo `contatct` em `/socios/support-contact` existe apenas por compatibilidade retroativa e não deve ser usado como contrato principal
 
 6. **Fluxo de Benefícios**:
    - Cliente chama GET `/socios/{id}/beneficios` com token JWT válido
@@ -1316,7 +1361,7 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
 
 ---
 
-## 18. GET `/socios/configuration`
+## 20. GET `/socios/configuration`
 
 Lista as configurações do módulo de sócios. Requer autenticação JWT e permissão de acesso ao recurso de sócios.
 
@@ -1338,7 +1383,7 @@ Quando não houver configurações, `configurations` será um array vazio.
 ### Resposta - 401 Unauthorized / 403 Forbidden
 As respostas seguem os formatos definidos pelos middlewares de autenticação e permissão.
 
-## 19. POST `/socios/configuration`
+## 21. POST `/socios/configuration`
 
 Cria uma configuração do módulo de sócios. Requer autenticação JWT e permissão de acesso ao recurso de sócios.
 
@@ -1376,7 +1421,7 @@ Retornada quando os campos obrigatórios estiverem ausentes ou quando o tipo ou 
 }
 ```
 
-## 20. PUT `/socios/configuration`
+## 22. PUT `/socios/configuration`
 
 Atualiza uma configuração existente. Requer autenticação JWT e permissão de acesso ao recurso de sócios. O corpo usa os mesmos campos do POST; `type` identifica a configuração.
 
@@ -1394,7 +1439,7 @@ Atualiza uma configuração existente. Requer autenticação JWT e permissão de
 ### Resposta - 400 Bad Request / 404 Not Found
 Retornada para campos ou URLs inválidos, ou quando não existir configuração com o tipo informado.
 
-## 21. DELETE `/socios/configuration`
+## 23. DELETE `/socios/configuration`
 
 Remove uma configuração existente. Requer autenticação JWT e permissão de acesso ao recurso de sócios.
 
@@ -1415,7 +1460,7 @@ Remove uma configuração existente. Requer autenticação JWT e permissão de a
 ### Resposta - 400 Bad Request / 404 Not Found
 Retornada quando `type` estiver ausente ou inválido, ou quando a configuração não existir.
 
-## 22. GET `/socios/video_demonstration`
+## 24. GET `/socios/video_demonstration`
 
 Obtém publicamente a URL do vídeo de demonstração usada na página de formas de contribuição. Não requer autenticação.
 
