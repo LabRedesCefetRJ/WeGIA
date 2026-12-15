@@ -48,8 +48,6 @@ $container = new AppContainer(array_merge(
 AppFactory::setContainer($container);
 
 $app = AppFactory::create();
-$basePath = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/');
-$app->setBasePath($basePath);
 
 $app->addBodyParsingMiddleware();
 $app->add($container->get(CorsMiddleware::class));
