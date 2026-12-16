@@ -223,125 +223,149 @@ class AgendaDAO
             return;
         }
 
-        $sqlMembrosPeriodo = "SELECT id_pessoa, id_divisao FROM agenda_membro_periodo WHERE id_periodo = ?";
+        $sqlMembrosPeriodo = "SELECT id_pessoa, id_divisao FROM agenda_membro_periodo WHERE id_periodo = ? AND id_divisao IS NOT NULL";
 
         $stmtMembrosPeriodo = $this->pdo->prepare($sqlMembrosPeriodo);
         $stmtMembrosPeriodo->execute([$periodos[0]['id']]);
 
         $sqlAtualiza = "UPDATE agenda_membro_periodo SET id_divisao = ? WHERE id_periodo = ? AND id_pessoa = ?";
-
         $stmtAtualiza = $this->pdo->prepare($sqlAtualiza);
 
-        $divisaoAtual = [];
-
-        $registrosPrimeiroPeriodo =
-            $stmtMembrosPeriodo->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($registrosPrimeiroPeriodo as $registro) {
-            if ($registro['id_divisao'] === null) {
-                continue;
-            }
-            $idPessoa = (int)$registro['id_pessoa'];
-            $idDivisao = (int)$registro['id_divisao'];
-
-            $divisaoAtual[$idPessoa] = $idDivisao;
+        $divisaoAnterior = [];
+        foreach ($stmtMembrosPeriodo->fetchAll(PDO::FETCH_ASSOC) as $registro) {
+            $divisaoAnterior[(int)$registro['id_pessoa']] = (int)$registro['id_divisao'];
         }
 
-        if (empty($divisaoAtual)) {
-            return;
-        }
-
-        $maximoRotacoes = intdiv($quantidadeMembros, 2);
-
-        if ($maximoRotacoes < 1) {
+        if (empty($divisaoAnterior)) {
             return;
         }
 
         for ($i = 1; $i < count($periodos); $i++) {
-
             $idPeriodo = (int)$periodos[$i]['id'];
-
-            $quantidadeRotacoes =
-                random_int(1, $maximoRotacoes);
-
-            $novaDivisao = $divisaoAtual;
-
-            for (
-                $rotacao = 0;
-                $rotacao < $quantidadeRotacoes;
-                $rotacao++
-            ) {
-
-                $ordemDivisoes = $divisoes;
-
-                shuffle($ordemDivisoes);
-
-                $pessoasPorDivisao = [];
-
-                foreach ($divisaoAtual as $idPessoa => $idDivisao) {
-
-                    $idDivisao = (int)$idDivisao;
-
-                    if (!isset($pessoasPorDivisao[$idDivisao])) {
-                        $pessoasPorDivisao[$idDivisao] = [];
-                    }
-
-                    $pessoasPorDivisao[$idDivisao][] = $idPessoa;
-                }
-
-                $pessoasSelecionadas = [];
-
-                foreach ($ordemDivisoes as $idDivisao) {
-
-                    if (
-                        !isset($pessoasPorDivisao[$idDivisao]) ||
-                        empty($pessoasPorDivisao[$idDivisao])
-                    ) {
-                        continue 2;
-                    }
-
-                    $pessoas = $pessoasPorDivisao[$idDivisao];
-
-                    $idPessoa =
-                        $pessoas[array_rand($pessoas)];
-
-                    $pessoasSelecionadas[$idDivisao] = $idPessoa;
-                }
-
-                if (
-                    count($pessoasSelecionadas) !==
-                    count($ordemDivisoes)
-                ) {
-                    continue;
-                }
-
-                for ($j = 0;$j < count($ordemDivisoes);$j++) 
-                {
-                    $divisaoOrigem = $ordemDivisoes[$j];
-
-                    $proximaPosicao =
-                        ($j + 1) % count($ordemDivisoes);
-
-                    $divisaoDestino =
-                        $ordemDivisoes[$proximaPosicao];
-
-                    $idPessoa =
-                        $pessoasSelecionadas[$divisaoOrigem];
-
-                    $novaDivisao[$idPessoa] =
-                        $divisaoDestino;
-                }
-
-                $divisaoAtual = $novaDivisao;
+            $stmtMembrosPeriodo->execute([$idPeriodo]);
+            $divisaoPeriodo = [];
+            foreach ($stmtMembrosPeriodo->fetchAll(PDO::FETCH_ASSOC) as $registro) {
+                $divisaoPeriodo[(int)$registro['id_pessoa']] = (int)$registro['id_divisao'];
+            }
+            if (empty($divisaoPeriodo)) {
+                continue;
             }
 
-            foreach ($novaDivisao as $idPessoa => $idDivisao) {
+            /*
+             Tamanhos-alvo de cada divisão (devem se manter constantes).
+             O dia anterior de cada membro é o resultado do dia anterior;
+             para membros sem histórico (ex.: primeiro dia processado), usa
+             a própria divisão cadastrada no período.
+             */
+            $tamanhos = [];
 
+            foreach ($divisaoPeriodo as $idDivisao) {
+                $tamanhos[$idDivisao] = ($tamanhos[$idDivisao] ?? 0) + 1;
+            }
+
+            $divisaoBase = [];
+
+            foreach ($divisaoPeriodo as $idPessoa => $idDivisao) {
+                $divisaoBase[$idPessoa] = $divisaoAnterior[$idPessoa] ?? $idDivisao;
+            }
+
+            $divisaoAnterior =
+                $this->distribuirMembrosSemRepeticao($divisaoBase, $tamanhos);
+
+            foreach ($divisaoAnterior as $idPessoa => $idDivisao) {
                 $stmtAtualiza->execute([$idDivisao, $idPeriodo, $idPessoa]);
             }
-
-            $divisaoAtual = $novaDivisao;
         }
+    }
+
+    /*
+     Redistribui os membros entre as divisões garantindo que:
+     - nenhuma pessoa fique na mesma divisão do dia anterior;
+     - cada divisão receba exatamente a mesma quantidade de membros.
+     */
+    private function distribuirMembrosSemRepeticao(array $divisaoAnterior, array $tamanhos): array
+    {
+        $idsDivisoes = array_keys($tamanhos);
+
+        $capacidade = $tamanhos;
+
+        $pessoas = array_keys($divisaoAnterior);
+
+        shuffle($pessoas);
+
+        $nova = [];
+        $pendentes = [];
+
+        foreach ($pessoas as $idPessoa) {
+
+            $candidatas = [];
+
+            foreach ($idsDivisoes as $idDivisao) {
+                if (
+                    $capacidade[$idDivisao] > 0 &&
+                    $idDivisao != $divisaoAnterior[$idPessoa]
+                ) {
+                    $candidatas[] = $idDivisao;
+                }
+            }
+
+            if (empty($candidatas)) {
+                $pendentes[] = $idPessoa;
+                continue;
+            }
+
+            shuffle($candidatas);
+
+            $escolhida = null;
+            $maior = -1;
+
+            foreach ($candidatas as $idDivisao) {
+                if ($capacidade[$idDivisao] > $maior) {
+                    $maior = $capacidade[$idDivisao];
+                    $escolhida = $idDivisao;
+                }
+            }
+
+            $nova[$idPessoa] = $escolhida;
+            $capacidade[$escolhida]--;
+        }
+
+        /*
+         Membros sem divisão possível (divisão anterior com mais da metade
+         dos membros): tentam ficar na própria divisão ou trocar de lugar
+         com outro membro, mantendo os tamanhos das divisões.
+         */
+        foreach ($pendentes as $idPessoa) {
+
+            $idDivisaoAnterior = $divisaoAnterior[$idPessoa];
+
+            if ($capacidade[$idDivisaoAnterior] > 0) {
+                $nova[$idPessoa] = $idDivisaoAnterior;
+                $capacidade[$idDivisaoAnterior]--;
+                continue;
+            }
+
+            $trocou = false;
+
+            foreach ($nova as $idOutro => $idDivisaoOutro) {
+                if (
+                    $idDivisaoOutro != $idDivisaoAnterior &&
+                    $idDivisaoAnterior != $divisaoAnterior[$idOutro]
+                ) {
+                    $nova[$idPessoa] = $idDivisaoOutro;
+                    $nova[$idOutro] = $idDivisaoAnterior;
+                    $trocou = true;
+                    break;
+                }
+            }
+
+            if (!$trocou) {
+                $nova[$idPessoa] = $idDivisaoAnterior;
+                $capacidade[$idDivisaoAnterior]--;
+            }
+        }
+
+        return $nova;
     }   
 
     public function incluirAlocacao(AgendaAlocacao $alocacao)
