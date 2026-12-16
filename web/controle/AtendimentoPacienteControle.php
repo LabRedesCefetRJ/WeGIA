@@ -191,6 +191,21 @@ class AtendimentoPacienteControle
             if (is_string($horarios)) {
                 $horarios = array_filter(array_map('trim', explode(',', $horarios)));
             }
+
+            // Normaliza, valida o formato e rejeita horários duplicados.
+            $horarios = array_values(array_filter(array_map('trim', (array)$horarios), fn($h) => $h !== ''));
+
+            foreach ($horarios as $horario) {
+                $horarioObj = DateTime::createFromFormat('!H:i', $horario);
+
+                if (!$horarioObj || $horarioObj->format('H:i') !== $horario) {
+                    throw new InvalidArgumentException('Horário da medicação inválido.', 400);
+                }
+            }
+
+            if (count($horarios) !== count(array_unique($horarios))) {
+                throw new InvalidArgumentException('A medicação possui horários duplicados.', 400);
+            }
             $duracao = trim((string)($medicacao['tempo'] ?? ''));
             $tipo_uso_medicacao = ((int)($medicacao['id_tipo_uso'] ?? null));
             $data_termino = trim((string)($medicacao['data_termino'] ?? ''));

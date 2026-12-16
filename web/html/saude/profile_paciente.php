@@ -3653,6 +3653,17 @@ try {
           );
         }
 
+        function possuiHorarioDuplicado(horarios) {
+          const horariosJaInformados = new Set();
+          return horarios.some(horario => {
+            if (horariosJaInformados.has(horario)) {
+              return true;
+            }
+            horariosJaInformados.add(horario);
+            return false;
+          });
+        }
+
         function todosCamposMedicacaoPreenchidos(medicacao) {
           const camposBasicosPreenchidos =
               medicacao.id_tipo_medicacao !== "" &&
@@ -3767,6 +3778,12 @@ try {
         $("#botao").on("click", function() 
         {
           const medicacao = lerCamposMedicacao();
+
+          if (Number(medicacao.id_tipo_medicacao) !== 1 && possuiHorarioDuplicado(medicacao.horarios)) {
+            mostrarMensagemMedicacao("Não é possível cadastrar horários repetidos para a mesma medicação.", "danger");
+            return;
+          }
+
           if (!camposObrigatoriosPreenchidos(medicacao)) {
             mostrarMensagemMedicacao("Por favor, informe a medicação corretamente!", "danger");
             return;
@@ -3777,6 +3794,7 @@ try {
               mostrarMensagemMedicacao("Por favor, informe a medicação corretamente!", "danger");
               return;
             }
+
           }
 
           const validacaoNomeMedicacao = SaudeValidator.validarNome(medicacao.nome_medicacao);
