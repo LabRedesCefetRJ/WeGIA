@@ -159,6 +159,59 @@ unset(
 			border-radius: 6px;
 		}
 
+		#acoesSelecao {
+			flex: 0 0 100%;
+			min-width: 0;
+			border-top: 1px solid #ddd;
+			padding-top: 12px;
+		}
+
+		.resumo-selecao,
+		.acoes-em-lote,
+		.atribuir-produtos {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+
+		#quantidadeSelecionados {
+			margin-right: 8px;
+			color: #344054;
+		}
+
+		.acoes-em-lote {
+			margin-top: 12px;
+			gap: 12px 24px;
+		}
+
+		.acoes-em-lote form {
+			margin: 0;
+		}
+
+		.atribuir-produtos {
+			flex: 1 1 320px;
+			min-width: 0;
+		}
+
+		.atribuir-produtos select {
+			flex: 1 1 150px;
+			min-width: 0;
+		}
+
+		@media (max-width: 640px) {
+			.atribuir-produtos,
+			#formArquivarProdutos,
+			#btnArquivarSelecionados {
+				flex-basis: 100%;
+				width: 100%;
+			}
+
+			.atribuir-produtos button {
+				width: 140px;
+			}
+		}
+
 		.abas-produtos {
 			display: flex;
 			gap: 6px;
@@ -259,106 +312,6 @@ unset(
 				<div class="panel-body">
 					<div class="barra-produtos">
 
-						<div id="acoesSelecao" style="display: none; margin-bottom: 15px;">
-    						<button
-        						type="button"
-        						id="btnSelecionarTodos"
-        						class="btn btn-default"
-    						>
-        						<i class="fa fa-check-double"></i>
-        						Selecionar todos os resultados
-    						</button>
-
-							<button
-    							type="button"
-    							id="btnDesmarcarTodos"
-    							class="btn btn-default"
-							>
-    							<i class="fa fa-square-o"></i>
-    							Desmarcar resultados
-							</button>
-
-    						<span
-        						id="quantidadeSelecionados"
-        						style="margin-left: 10px; font-weight: 600;"
-    						>
-        						0 produtos selecionados
-    						</span>
-
-							<form
-    							id="formAtribuirGrupo"
-    							method="POST"
-    							action="<?= WWW ?>controle/control.php"
-    							style="display: inline-flex; align-items: center; gap: 8px;"
-							>
-
-								<input
-    								type="hidden"
-    								name="produtos_json"
-    								id="produtosJson"
-								>
-								<input
-    								type="hidden"
-    								name="nomeClasse"
-    								value="ProdutoControle"
-								>
-								<input
-    								type="hidden"
-    								name="metodo"
-    								value="atribuirGrupoEmMassa"
-								>
-								<?= Csrf::inputField() ?>
-
-    							<label
-        							for="grupoSelecionado"
-        							style="margin: 0;"
-    							>
-        							Atribuir ao grupo:
-    							</label>
-
-    							<select
-        							id="grupoSelecionado"
-									name="id_grupo_produto"
-        							class="form-control"
-        							style="width: 200px;"
-    							>
-        							<option value="">
-            							Selecionar grupo
-        							</option>
-
-									<?php foreach ($grupoProdutos as $grupo): ?>
-            							<option
-                							value="<?= (int)$grupo['id_grupo_produto'] ?>"
-            							>
-                							<?= htmlspecialchars($grupo['descricao_grupo']) ?>
-            							</option>
-        							<?php endforeach; ?>
-									
-    							</select>
-
-    							<button
-        							type="submit"
-        							id="btnAplicarGrupo"
-        							class="btn btn-primary"
-        							disabled
-    							>
-        							Aplicar grupo
-    							</button>
-							</form>
-                            <?php if ($tipo === 'ativo'): ?>
-                                <form id="formArquivarProdutos" method="POST" action="<?= WWW ?>controle/control.php" style="display: inline-block;">
-                                    <input type="hidden" name="nomeClasse" value="ProdutoControle">
-                                    <input type="hidden" name="metodo" value="arquivarTodos">
-                                    <input type="hidden" name="produtos_json" id="produtosArquivarJson">
-                                    <?= Csrf::inputField() ?>
-                                    <button type="submit" id="btnArquivarSelecionados" class="btn btn-warning" disabled>
-                                        <i class="fa-solid fa-folder"></i> Arquivar selecionados
-                                    </button>
-                                </form>
-                            <?php endif; ?>
-
-						</div>
-
 						<div class="abas-produtos">
 							<a href="listar_produto.php?tipo=ativo"
 								class="btn btn-default <?= $tipo === 'ativo' ? 'active' : '' ?>">
@@ -384,7 +337,9 @@ unset(
 
 						<div class="filtros-produtos">
 							<div class="campo-filtro">
-								<label for="filtroCategoria">Categoria</label>
+								<label for="filtroCategoria">
+								<a href="<?=  WWW ?>html/matPat/adicionar_categoria.php" data-cadastrar-categoria title="Cadastrar categoria" aria-label="Cadastrar categoria"><i class="fas fa-plus w3-xlarge" aria-hidden="true"></i></a>
+								Categoria</label>
 								<select id="filtroCategoria" class="form-control">
 									<option value="">Todas</option>
 									<?php
@@ -419,6 +374,62 @@ unset(
 								<input type="text" id="buscaProduto" class="form-control" placeholder="Nome, código ou categoria">
 							</div>
 						</div>
+						<?php if ($tipo === 'ativo'): ?>
+							<div id="acoesSelecao" style="display: none;">
+								<div class="resumo-selecao">
+									<strong id="quantidadeSelecionados" aria-live="polite">0 produtos selecionados</strong>
+									<button type="button" id="btnSelecionarTodos" class="btn btn-default btn-sm">
+										<i class="fa fa-check-double"></i> Selecionar todos os resultados
+									</button>
+									<button type="button" id="btnDesmarcarTodos" class="btn btn-link btn-sm">Desmarcar todos</button>
+								</div>
+								<div class="acoes-em-lote">
+									<form class="atribuir-produtos" id="formAtribuirGrupo" method="POST" action="<?= WWW ?>controle/control.php">
+										<input type="hidden" name="nomeClasse" value="ProdutoControle">
+										<input type="hidden" name="metodo" value="atribuirGrupoEmMassa">
+										<input type="hidden" name="produtos_json">
+										<?= Csrf::inputField() ?>
+										<select aria-label="Selecionar grupo" id="grupoSelecionado" name="id_grupo_produto" class="form-control" required>
+											<option value="">Selecionar grupo</option>
+											<?php foreach ($grupoProdutos as $grupo): ?>
+												<option value="<?= (int)$grupo['id_grupo_produto'] ?>">
+													<?= htmlspecialchars($grupo['descricao_grupo'], ENT_QUOTES, 'UTF-8') ?>
+												</option>
+											<?php endforeach; ?>
+										</select>
+										<button type="submit" id="btnAplicarGrupo" class="btn btn-primary" disabled>
+											Aplicar grupo
+										</button>
+									</form>
+									<form class="atribuir-produtos" id="formAtribuirCategoria" method="POST" action="<?= WWW ?>controle/control.php">
+										<input type="hidden" name="nomeClasse" value="ProdutoControle">
+										<input type="hidden" name="metodo" value="atribuirCategoriaEmMassa">
+										<input type="hidden" name="produtos_json">
+										<?= Csrf::inputField() ?>
+										<select aria-label="Selecionar categoria" id="categoriaSelecionada" name="id_categoria_produto" class="form-control" required>
+											<option value="">Selecionar categoria</option>
+											<?php foreach ($categorias as $categoria): ?>
+												<option value="<?= (int)$categoria['id_categoria_produto'] ?>">
+													<?= htmlspecialchars($categoria['descricao_categoria'], ENT_QUOTES, 'UTF-8') ?>
+												</option>
+											<?php endforeach; ?>
+										</select>
+										<button type="submit" id="btnAplicarCategoria" class="btn btn-primary" disabled>
+											Aplicar categoria
+										</button>
+									</form>
+									<form id="formArquivarProdutos" method="POST" action="<?= WWW ?>controle/control.php">
+										<input type="hidden" name="nomeClasse" value="ProdutoControle">
+										<input type="hidden" name="metodo" value="arquivarTodos">
+										<input type="hidden" name="produtos_json" id="produtosArquivarJson">
+										<?= Csrf::inputField() ?>
+										<button type="submit" id="btnArquivarSelecionados" class="btn btn-warning" disabled>
+											<i class="fa-solid fa-folder"></i> Arquivar selecionados
+										</button>
+									</form>
+								</div>
+							</div>
+						<?php endif; ?>
 					</div>
 
 					<?php if (isset($_SESSION['erro'])): ?>
@@ -576,7 +587,8 @@ unset(
 					function atualizarBotaoAplicar() {
     					const temProdutos = produtosSelecionados.size > 0;
                         $('#btnArquivarSelecionados').prop('disabled', !temProdutos);
-    					const temGrupo = $('#grupoSelecionado').val() !== '';
+                        $('#btnAplicarCategoria').prop('disabled', !temProdutos || !$('#categoriaSelecionada').val());
+                        const temGrupo = $('#grupoSelecionado').val() !== '';
 
     					$('#btnAplicarGrupo').prop(
         					'disabled',
@@ -654,7 +666,7 @@ unset(
 							$('#acoesSelecao').hide();
 							produtosSelecionados.clear();
 
-							$('#grupoSelecionado').val('');
+							$('#grupoSelecionado, #categoriaSelecionada').val('');
 
 							sincronizarCheckboxes();
 							atualizarQuantidadeSelecionados();
@@ -699,22 +711,23 @@ unset(
     					alterarSelecaoResultados(false);
 					});
 
-					$('#formAtribuirGrupo').on('submit', function (event) {
+					$('#formAtribuirGrupo, #formAtribuirCategoria').on('submit', function (event) {
     					event.preventDefault();
 
     					const quantidade = produtosSelecionados.size;
-    					const grupo = $('#grupoSelecionado option:selected');
+                        const destino = $(this).find('option:selected');
+                        const tipoDestino = this.id === 'formAtribuirGrupo' ? 'o grupo' : 'a categoria';
 
-    					if (!quantidade || !grupo.val()) {
+                        if (!quantidade || !destino.val()) {
         					return;
     					}
 
-    					$('#produtosJson').val(
+                        $(this).find('[name="produtos_json"]').val(
         					JSON.stringify([...produtosSelecionados])
     					);
 
     					const mensagem =
-        					`Aplicar o grupo "${grupo.text().trim()}" a ` +
+                            `Aplicar ${tipoDestino} "${destino.text().trim()}" a ` +
         					`${quantidade} produto${quantidade === 1 ? '' : 's'}?`;
 
     					if (confirm(mensagem)) {
@@ -739,7 +752,7 @@ unset(
                         }
                     });
 
-					$('#grupoSelecionado').on('change', function () {
+					$('#grupoSelecionado, #categoriaSelecionada').on('change', function () {
     					atualizarBotaoAplicar();
 					});
 

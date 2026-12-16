@@ -258,6 +258,16 @@ class ProdutoControle
 
     public function atribuirGrupoEmMassa()
     {
+        $this->atribuirEmMassa(false);
+    }
+
+    public function atribuirCategoriaEmMassa()
+    {
+        $this->atribuirEmMassa(true);
+    }
+
+    private function atribuirEmMassa(bool $categoria)
+    {
         try {
             if (!Csrf::validateToken($_POST['csrf_token'] ?? null)) {
                 throw new InvalidArgumentException(
@@ -266,18 +276,19 @@ class ProdutoControle
                 );
             }
 
-            $idGrupo = filter_input(INPUT_POST, 'id_grupo_produto', FILTER_VALIDATE_INT);
+            $campo = $categoria ? 'id_categoria_produto' : 'id_grupo_produto';
+            $idDestino = filter_input(INPUT_POST, $campo, FILTER_VALIDATE_INT);
 
-            if (!$idGrupo || $idGrupo < 1) {
+            if (!$idDestino || $idDestino < 1) {
                 throw new InvalidArgumentException(
-                    'O grupo informado é inválido.',
+                    $categoria ? 'A categoria informada é inválida.' : 'O grupo informado é inválido.',
                     400
                 );
             }
 
             $produtosJson = $_POST['produtos_json'] ?? '';
 
-            $produtos = json_decode($produtosJson, true);
+            $produtos = is_string($produtosJson) ? json_decode($produtosJson) : null;
 
             if (!is_array($produtos) || empty($produtos)) {
                 throw new InvalidArgumentException(
@@ -305,13 +316,16 @@ class ProdutoControle
 
             $produtoDAO = new ProdutoDAO($this->pdo);
 
-            $quantidadeAlterada = $produtoDAO->atribuirGrupoEmMassa($idsProdutos, $idGrupo);
+            $destino = $categoria ? 'à categoria' : 'ao grupo';
+            $quantidadeAlterada = $categoria
+                ? $produtoDAO->atribuirCategoriaEmMassa($idsProdutos, $idDestino)
+                : $produtoDAO->atribuirGrupoEmMassa($idsProdutos, $idDestino);
 
             $_SESSION['msg'] =
                 $quantidadeAlterada .
                 ($quantidadeAlterada === 1
-                    ? ' produto foi atribuído ao grupo com sucesso.'
-                    : ' produtos foram atribuídos ao grupo com sucesso.');
+                    ? ' produto foi atribuído ' . $destino . ' com sucesso.'
+                    : ' produtos foram atribuídos ' . $destino . ' com sucesso.');
 
             header('Location: ' . WWW . 'html/matPat/listar_produto.php');
             exit;
