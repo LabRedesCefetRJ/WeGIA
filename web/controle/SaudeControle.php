@@ -202,6 +202,104 @@ class SaudeControle
             $saudeDao->incluir($saude);
             $descricao->incluir($texto_descricao);
 
+            // Recupera o id da ficha médica recém criada para vincular as medicações.
+            $idFichaMedica = (int)$saudeDao->getPdo()->lastInsertId();
+
+            // Medicações que o paciente já fazia uso antes de entrar na instituição.
+            $medicacoesAnteriores = json_decode($_POST['medicacoes_anteriores'] ?? '[]', true);
+
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($medicacoesAnteriores)) {
+                throw new InvalidArgumentException('Formato inválido nas medicações de uso anterior.', 422);
+            }
+
+            if (!empty($medicacoesAnteriores)) {
+                // Resolve o id_funcionario do usuário logado (a sessão é obrigatória:
+                // o acesso é barrado antes de chegar aqui).
+                $idFuncionario = $saudeDao->obterIdFuncionarioPorPessoaId((int)$_SESSION['id_pessoa']);
+
+                if ($idFuncionario === null) {
+                    throw new RuntimeException('Funcionário logado não encontrado no banco de dados.', 422);
+                }
+
+                $idAtendimento = $saudeDao->incluirAtendimentoVazio($idFichaMedica, $idFuncionario);
+
+                foreach ($medicacoesAnteriores as $medicacao) {
+                    if (!is_array($medicacao)) {
+                        throw new InvalidArgumentException('Formato de medicação inválido.', 422);
+                    }
+
+                    $idTipoMedicacao = (int)($medicacao['id_tipo_medicacao'] ?? 0);
+                    $medicamento = trim((string)($medicacao['nome_medicacao'] ?? ''));
+                    $dosagem = trim((string)($medicacao['dosagem'] ?? ''));
+                    $duracao = trim((string)($medicacao['tempo'] ?? ''));
+                    $idTipoUso = filter_var($medicacao['id_tipo_uso'] ?? null, FILTER_VALIDATE_INT);
+                    $dataTermino = trim((string)($medicacao['data_termino'] ?? ''));
+                    $horarios = $medicacao['horarios'] ?? [];
+
+                    if (is_string($horarios)) {
+                        $horarios = array_filter(array_map('trim', explode(',', $horarios)));
+                    }
+
+                    // Normaliza, valida o formato e rejeita horários duplicados.
+                    $horarios = array_values(array_filter(array_map('trim', (array)$horarios), fn($h) => $h !== ''));
+
+                    foreach ($horarios as $horario) {
+                        $horarioObj = DateTime::createFromFormat('!H:i', $horario);
+
+                        if (!$horarioObj || $horarioObj->format('H:i') !== $horario) {
+                            throw new InvalidArgumentException('Horário da medicação inválido.', 422);
+                        }
+                    }
+
+                    if (count($horarios) !== count(array_unique($horarios))) {
+                        throw new InvalidArgumentException('A medicação possui horários duplicados.', 422);
+                    }
+
+                    if ($idTipoMedicacao < 1 || $medicamento === '' || $dosagem === '') {
+                        throw new InvalidArgumentException('Dados básicos da medicação incompletos.', 422);
+                    }
+
+                    // Tipo SOS (1) não usa os campos comuns.
+                    if ($idTipoMedicacao === 1) {
+                        $duracao = '';
+                        $idTipoUso = null;
+                        $dataTermino = '';
+                        $horarios = [];
+                    } else {
+                        if ($idTipoUso === false || $idTipoUso < 1 || empty($horarios)) {
+                            throw new InvalidArgumentException('Campos da medicação prescrita incompletos.', 422);
+                        }
+
+                        if ($idTipoUso === 2 && $dataTermino === '') {
+                            throw new InvalidArgumentException('Informe a data de término da medicação temporária.', 422);
+                        }
+
+                        if ($idTipoUso === 1) {
+                            $dataTermino = '';
+                        }
+                    }
+
+                    if ($dataTermino !== '') {
+                        $dataObj = DateTime::createFromFormat('!Y-m-d', $dataTermino);
+
+                        if (!$dataObj || $dataObj->format('Y-m-d') !== $dataTermino) {
+                            throw new InvalidArgumentException('Data de término inválida.', 422);
+                        }
+                    }
+
+                    $saudeDao->incluirMedicacaoUsoAnterior(
+                        $idAtendimento,
+                        $idTipoMedicacao,
+                        $medicamento,
+                        $dosagem,
+                        $duracao,
+                        $idTipoUso !== false ? $idTipoUso : null,
+                        $dataTermino !== '' ? $dataTermino : null,
+                        $horarios
+                    );
+                }
+            }
+
             $_SESSION['msg'] = "Ficha médica cadastrada com sucesso!";
             $_SESSION['proxima'] = "Cadastrar outra ficha.";
             $_SESSION['link'] = "../html/saude/cadastro_ficha_medica.php";
