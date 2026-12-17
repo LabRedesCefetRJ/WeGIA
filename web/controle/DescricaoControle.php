@@ -1,6 +1,7 @@
 <?php
 include_once(ROOT . '/classes/DescricaoFichamedica.php');
 include_once(ROOT . '/dao/DescricaoDAO.php');
+require_once dirname(__DIR__) . '/classes/Util.php';
 
 class DescricaoControle
 {
@@ -19,7 +20,7 @@ class DescricaoControle
         }
 
         $idDescricao = new DescricaoDAO();
-        $textoArray = $this->divideStringEmArrays($texto, $this->tamanho);
+        $textoArray = $this->divideStringEmArrays(Util::sanitizarHtmlRico($texto), $this->tamanho);
         $idDescricao->incluir($textoArray, $idPessoa);
     }
 
@@ -52,7 +53,7 @@ class DescricaoControle
     public function alterarProntuario(int $idFicha, string $texto)
     {
         $descricaoDAO = new DescricaoDAO();
-        $textoArray = $this->divideStringEmArrays($texto, $this->tamanho);
+        $textoArray = $this->divideStringEmArrays(Util::sanitizarHtmlRico($texto), $this->tamanho);
         $descricaoDAO->alterar($idFicha, $textoArray);
     }
 }

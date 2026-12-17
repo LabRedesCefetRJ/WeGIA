@@ -188,7 +188,11 @@ INSERT INTO `permissao` (`id_cargo`, `id_acao`, `id_recurso`) VALUES
 (1, 7, 64),
 (1, 7, 81),
 (1, 7, 82),
-(1, 7, 91);
+(1, 7, 91),
+(1, 7, 10),
+(1, 7, 101),
+(1, 7, 102),
+(1, 7, 103);
 
 INSERT INTO `funcionario_docfuncional`(`id_docfuncional`, `nome_docfuncional`) VALUES
 (1, 'Carteira de Identidade'),

@@ -7,7 +7,7 @@ require_once ROOT . "/html/personalizacao_display.php";
 session_start();
 if (!isset($_SESSION['usuario'])) { header("Location: ../erros/login_erro/"); exit; }
 $id = $_SESSION['usuario'];
-$id_pessoa = $_SESSION['id_pessoa'];
+$id_pessoa = (int) $_SESSION['id_pessoa'];
 $resultado = mysqli_query($conexao, "SELECT `imagem`, `nome` FROM `pessoa` WHERE id_pessoa=$id_pessoa");
 $pessoa = mysqli_fetch_array($resultado);
 $nome = $pessoa['nome'];
@@ -28,7 +28,7 @@ if (!isset($_SESSION['usuario'])) {
     exit;
 }
 $conexao = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
-$id_pessoa = $_SESSION['id_pessoa'];
+$id_pessoa = (int) $_SESSION['id_pessoa'];
 $resultado = mysqli_query($conexao, "SELECT * FROM funcionario WHERE id_pessoa=$id_pessoa");
 if (!is_null($resultado)) {
     $id_cargo = mysqli_fetch_array($resultado);
