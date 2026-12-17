@@ -14,10 +14,15 @@ if (!isset($_SESSION['usuario'])) {
     session_regenerate_id();
 }
 
-// require_once "../permissao/permissao.php";
-// permissao($_SESSION['id_pessoa'], 103);
-
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'dao' . DIRECTORY_SEPARATOR . 'MiddlewareDAO.php';
+
+$middleware = new MiddlewareDAO();
+if (!$middleware->verificarPermissao($_SESSION['id_pessoa'], 'AgendaControle', ['AgendaControle' => [10, 101, 102, 103]])) {
+    header('Location: ' . WWW . 'html/home.php?msg_c=' . urlencode('Você não tem as permissões necessárias para essa página.'));
+    exit();
+}
+
 require_once "../personalizacao_display.php";
 ?>
 <!doctype html>

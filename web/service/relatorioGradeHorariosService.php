@@ -15,7 +15,7 @@ if (!isset($_SESSION['usuario'], $_SESSION['id_pessoa'])) {
 // Mesma regra de acesso da AgendaControle no control.php, que fornece os dados da agenda para a tela.
 require_once $baseDir . DIRECTORY_SEPARATOR . 'dao' . DIRECTORY_SEPARATOR . 'MiddlewareDAO.php';
 $middleware = new MiddlewareDAO();
-if (!$middleware->verificarPermissao($_SESSION['id_pessoa'], 'AgendaControle', ['AgendaControle' => [10, 101, 102, 103, 5]])) {
+if (!$middleware->verificarPermissao($_SESSION['id_pessoa'], 'AgendaControle', ['AgendaControle' => [10, 101, 102, 103]])) {
     http_response_code(403);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['erro' => 'Acesso não autorizado']);
