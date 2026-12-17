@@ -20,10 +20,11 @@ INSERT INTO `selecao_paragrafo` (`id_selecao`, `nome_campo`, `paragrafo`, `origi
 (2, 'Subtitulo', 'Web Gerenciador Institucional', 1),
 (3, 'Conheça', 'O WEGIA é um software livre licenciado pela GNU/GPL v3.', 1),
 (4, 'Objetivo', 'Promover uma boa administração ao fornecer serviços de ajuda e controle de estoques, gerenciamento de funcionários e pessoal, visando um maior proveito de recursos.\r\n\r\nEntre com suas credenciais padrão de administrador para configurar o sistema:\r\n\r\nusuário: admin\r\nsenha: wegia', 1),
-(5, 'Rodapé', 'WeGIA - Desenvolvido pelo Cefet/RJ UnED Nova Friburgo', 1),
+(5, 'Rodapé', 'WeGIA - Desenvolvido pela UFCIRJ Campus Nova Friburgo', 1),
 (6, 'ContribuiçãoMSG', 'Contribua você também!', 1),
 (7, 'agradecimento_doador', 'Mensagem de Agradecimento ao DOADOR', 1),
-(8, 'CNPJ', 'Insira aqui o CNPJ da sua instituição', 1);
+(8, 'CNPJ', 'Insira aqui o CNPJ da sua instituição', 1),
+(9, 'MensagemRenovacaoCarne', 'Olá, {nome}.\r\n\r\nAgradecemos por sua contribuição e por apoiar nossa instituição. Seu novo carnê de {parcelas} parcelas está disponível no link abaixo.\r\n\r\n{link}\r\n\r\nEsperamos contar com você nesta nova etapa. Muito obrigado!', 1);
 
 INSERT INTO `campo_imagem` (`id_campo`, `nome_campo`, `tipo`) VALUES 
 (1, 'Logo', 'img'), 
@@ -288,6 +289,15 @@ INSERT INTO `saude_exame_tipos` (`id_exame_tipo`, `descricao`) VALUES
 (15, 'TGP');
 
 INSERT INTO `saude_medicacao_status` (`descricao`) VALUES ('Em tratamento'), ('Concluído') , ('Substituído'), ('Cancelado');
+
+INSERT INTO `saude_medicacao_tipo_medicacao` (descricao) VALUES
+('Não Informado'), -- Para medicações registradas antes da adição da coluna id_tipo_medicacao
+('SOS'),
+('Prescrito');
+
+INSERT IGNORE INTO `saude_medicacao_tipo_uso` (`descricao`) VALUES 
+('Continuo'),
+('Temporário');
 
 INSERT INTO `saude_tabelacid` (`CID`, `descricao`) VALUES ('B34.2', 'Infecção por coronavírus de localização não especificada');
 

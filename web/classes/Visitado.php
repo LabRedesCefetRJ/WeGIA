@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'Util.php';
 
 class Visitado
 {
@@ -7,13 +8,9 @@ class Visitado
 
     public static function identificadorPessoa(?string $cpf): string
     {
-        $digitos = preg_replace('/\D/', '', (string) $cpf);
+        $cpfMascarado = Util::mascararCpf($cpf);
 
-        if (strlen($digitos) !== 11) {
-            return 'CPF não informado';
-        }
-
-        return 'CPF: ***.' . substr($digitos, 3, 3) . '.' . substr($digitos, 6, 3) . '-**';
+        return $cpfMascarado === null ? 'CPF não informado' : 'CPF: ' . $cpfMascarado;
     }
 
     public static function identificadorPet(?string $especie, ?string $raca, ?string $cor, ?string $sexo): string

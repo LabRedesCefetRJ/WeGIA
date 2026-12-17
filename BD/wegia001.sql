@@ -1215,6 +1215,7 @@ CREATE TABLE IF NOT EXISTS `wegia`.`socio` (
   `valor_periodo` DECIMAL(10,2) NULL DEFAULT NULL,
   `data_referencia` DATE NULL DEFAULT NULL,
   `auto_status_contribuicoes` TINYINT(1) NOT NULL DEFAULT 1,
+  `auto_renovation` TINYINT(1) NOT NULL DEFAULT 0,
   `deletado` TINYINT(1) NOT NULL DEFAULT 0,
   UNIQUE INDEX (`id_pessoa` ASC),
   PRIMARY KEY (`id_socio`),
@@ -1237,6 +1238,67 @@ CREATE TABLE IF NOT EXISTS `wegia`.`socio` (
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `wegia`.`socio_carnet_renewal` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_socio` INT NOT NULL,
+  `carnet_final_due_date` DATE NOT NULL,
+  `status` VARCHAR(20) NOT NULL DEFAULT 'processing',
+  `last_error` TEXT NULL,
+  `email_status` VARCHAR(24) NOT NULL DEFAULT 'not_started',
+  `email_attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+  `email_next_attempt_at` DATETIME NULL,
+  `email_last_error` TEXT NULL,
+  `email_message_id` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_socio_carnet_renewal` (`id_socio`, `carnet_final_due_date`),
+  CONSTRAINT `fk_socio_carnet_renewal_socio` FOREIGN KEY (`id_socio`) REFERENCES `wegia`.`socio` (`id_socio`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `wegia`.`socio_carnet_renewal_item` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_renewal` BIGINT NOT NULL,
+  `id_contribuicao` INT NOT NULL,
+  `installment_number` SMALLINT UNSIGNED NOT NULL,
+  `data_vencimento` DATE NOT NULL,
+  `valor` DECIMAL(10,2) NOT NULL,
+  `idempotency_key` VARCHAR(64) NOT NULL,
+  `gateway_order_id` VARCHAR(100) NULL,
+  `pdf_url` TEXT NULL,
+  `status` VARCHAR(24) NOT NULL DEFAULT 'pending',
+  `attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+  `first_attempt_at` DATETIME NULL,
+  `next_attempt_at` DATETIME NULL,
+  `last_error` TEXT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_carnet_renewal_installment` (`id_renewal`, `installment_number`),
+  UNIQUE KEY `uq_carnet_renewal_contribution` (`id_contribuicao`),
+  UNIQUE KEY `uq_carnet_renewal_idempotency` (`idempotency_key`),
+  UNIQUE KEY `uq_carnet_renewal_gateway_order` (`gateway_order_id`),
+  KEY `idx_carnet_renewal_item_queue` (`status`, `next_attempt_at`, `id`),
+  CONSTRAINT `fk_carnet_renewal_item_renewal`
+    FOREIGN KEY (`id_renewal`) REFERENCES `wegia`.`socio_carnet_renewal` (`id`)
+    ON DELETE CASCADE,
+  CONSTRAINT `fk_carnet_renewal_item_contribution`
+    FOREIGN KEY (`id_contribuicao`) REFERENCES `wegia`.`contribuicao_log` (`id`)
+) ENGINE=InnoDB;
+
+-- -----------------------------------------------------
+-- Table `wegia`.`socio_configuration`
+-- -----------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `wegia`.`socio_configuration` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `type` ENUM('video_demonstration') NOT NULL,
+  `value` VARCHAR(512) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_socio_configuration_type` (`type`)
+) ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb4;
 
 -- -----------------------------------------------------
 -- Table `wegia`.`socio_has_tag`
@@ -1300,6 +1362,7 @@ CREATE TABLE IF NOT EXISTS `wegia`.`socio_verification_code` (
   `expires_at` TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL 5 MINUTE),
   `code_used` BOOLEAN NOT NULL DEFAULT FALSE,
   `code_used_at` TIMESTAMP NULL DEFAULT NULL,
+  `attempts` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   INDEX `idx_id_socio` (`id_socio` ASC),
   CONSTRAINT `fk_socio_verification_code_socio`
@@ -2034,29 +2097,64 @@ CREATE TABLE IF NOT EXISTS `wegia`.`saude_medicacao_status` (
 ENGINE = InnoDB;
 
 -- -----------------------------------------------------
+-- Table `wegia`.`saude_medicacao_tipo_medicacao`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`saude_medicacao_tipo_medicacao` (
+    `id_tipo_medicacao` INT NOT NULL AUTO_INCREMENT,
+    `descricao` varchar(255) NOT NULL,
+    PRIMARY KEY (`id_tipo_medicacao`),
+    UNIQUE INDEX (`descricao`)
+) ENGINE = INNODB;
+
+-- -----------------------------------------------------
+-- Table `wegia`.`saude_medicacao_tipo_uso`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`saude_medicacao_tipo_uso` (
+    `id_tipo_uso` INT NOT NULL AUTO_INCREMENT,
+    `descricao` VARCHAR(255) NOT NULL,
+    PRIMARY KEY (`id_tipo_uso`),
+    UNIQUE INDEX (`descricao`)
+)ENGINE = INNODB;
+
+-- -----------------------------------------------------
 -- Table `wegia`.`saude_medicacao`
 -- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `wegia`.`saude_medicacao` (
+CREATE TABLE `saude_medicacao` (
   `id_medicacao` INT NOT NULL AUTO_INCREMENT,
   `id_atendimento` INT NOT NULL,
+  `id_tipo_medicacao` INT NOT NULL DEFAULT 0,
   `medicamento` VARCHAR(255) NOT NULL,
   `dosagem` VARCHAR(100) NULL,
   `duracao` VARCHAR(100) NULL,
+  `id_tipo_uso` INT NULL,
+  `data_termino_medicacao` DATETIME NULL,
   `saude_medicacao_status_idsaude_medicacao_status` INT NOT NULL,
   PRIMARY KEY (`id_medicacao`),
   INDEX `fk_saude_medicacao_saude_atendimento1_idx` (`id_atendimento` ASC),
   INDEX `fk_saude_medicacao_saude_medicacao_status1_idx` (`saude_medicacao_status_idsaude_medicacao_status` ASC),
-  CONSTRAINT `fk_saude_medicacao_saude_atendimento1`
-    FOREIGN KEY (`id_atendimento`)
-    REFERENCES `wegia`.`saude_atendimento` (`id_atendimento`)
-    ON DELETE NO ACTION
+  INDEX `fk_saude_medicacao_saude_medicacao_id_tipo_medicacao1_idx` (`id_tipo_medicacao` ASC),
+  INDEX `fk_saude_medicacao_saude_medicacao_id_tipo_uso1_idx` (`id_tipo_uso` ASC),
+  CONSTRAINT `fk_saude_medicacao_saude_atendimento1` 
+    FOREIGN KEY (`id_atendimento`) 
+    REFERENCES `wegia`.`saude_atendimento` (`id_atendimento`) 
+    ON DELETE NO ACTION 
     ON UPDATE NO ACTION,
-  CONSTRAINT `fk_saude_medicacao_saude_medicacao_status1`
-    FOREIGN KEY (`saude_medicacao_status_idsaude_medicacao_status`)
-    REFERENCES `wegia`.`saude_medicacao_status` (`idsaude_medicacao_status`)
-    ON DELETE NO ACTION
-    ON UPDATE NO ACTION)
-ENGINE = InnoDB;
+  CONSTRAINT `fk_saude_medicacao_saude_medicacao_status1` 
+    FOREIGN KEY (`saude_medicacao_status_idsaude_medicacao_status`) 
+    REFERENCES `wegia`.`saude_medicacao_status` (`idsaude_medicacao_status`) 
+    ON DELETE NO ACTION 
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_saude_medicacao_saude_medicacao_id_tipo_medicacao1`
+    FOREIGN KEY (`id_tipo_medicacao`) 
+    REFERENCES `wegia`.`saude_medicacao_tipo_medicacao` (`id_tipo_medicacao`) 
+    ON DELETE NO ACTION 
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_saude_medicacao_saude_medicacao_id_tipo_uso1` 
+    FOREIGN KEY (`id_tipo_uso`) 
+    REFERENCES `wegia`.`saude_medicacao_tipo_uso` (`id_tipo_uso`) 
+    ON DELETE NO ACTION 
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
 
 
 -- -----------------------------------------------------
