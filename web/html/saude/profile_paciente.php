@@ -74,7 +74,7 @@ foreach ($enfermidades as $index => $enfermidade) {
   $enfermidades[$index]['descricao'] = htmlspecialchars($enfermidade['descricao']);
 }
 
-$enfermidades = json_encode($enfermidades);
+$enfermidades = json_encode($enfermidades, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $stmtAlergias = $pdo->prepare("SELECT sf.id_enfermidade, sf.id_CID, sf.data_diagnostico, sf.status, stc.descricao FROM saude_enfermidades sf JOIN saude_tabelacid stc ON sf.id_CID = stc.id_CID WHERE stc.CID LIKE 'T78.4%' AND sf.status = 1 AND id_fichamedica=:idFichaMedica ORDER BY sf.data_diagnostico DESC, sf.id_enfermidade DESC");
 $stmtAlergias->bindValue(':idFichaMedica', $id_fichamedica, PDO::PARAM_INT);
@@ -86,7 +86,7 @@ foreach ($alergias as $index => $alergia) {
   $alergias[$index]['descricao'] = htmlspecialchars($alergia['descricao']);
 }
 
-$alergias = json_encode($alergias);
+$alergias = json_encode($alergias, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $stmtSinaisVitais = $pdo->prepare("SELECT data, saturacao, pressao_arterial, frequencia_cardiaca, frequencia_respiratoria, temperatura, hgt, observacao, p.nome, p.sobrenome FROM saude_sinais_vitais sv JOIN funcionario f ON(sv.id_funcionario = f.id_funcionario) JOIN pessoa p ON (f.id_pessoa = p.id_pessoa) WHERE sv.id_fichamedica =:idFichaMedica ORDER BY sv.data DESC, sv.id_sinais_vitais DESC");
 
@@ -103,7 +103,7 @@ foreach ($sinaisvitais as $key => $value) {
   $sinaisvitais[$key]['observacao'] = htmlspecialchars($value['observacao'] ?? '');
 }
 
-$sinaisvitais = json_encode($sinaisvitais);
+$sinaisvitais = json_encode($sinaisvitais, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $sqlDescricaoMedica = "SELECT
     a.id_atendimento AS id_atendimento,
@@ -154,9 +154,11 @@ foreach ($descricao_medica as $key => $value) {
 
   $descricao_medica[$key]['motivo_anulacao'] = isset($value['motivo_anulacao']) ? trim((string)$value['motivo_anulacao']) : '';
   $descricao_medica[$key]['anulado_por'] = isset($value['anulado_por']) ? trim((string)$value['anulado_por']) : '';
+  // A descrição é exibida como HTML: também limpa os registros gravados antes da sanitização na gravação.
+  $descricao_medica[$key]['descricao'] = Util::sanitizarHtmlRico($value['descricao'] ?? '');
 }
 
-$descricao_medica = json_encode($descricao_medica);
+$descricao_medica = json_encode($descricao_medica, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'controle' . DIRECTORY_SEPARATOR . 'AtendimentoPacienteControle.php';
 
@@ -191,7 +193,7 @@ foreach ($exibimed as $key => $value) {
   $exibimed[$key]['data_atendimento'] = $data->format('d/m/Y');
 }
 
-$exibimed = json_encode($exibimed);
+$exibimed = json_encode($exibimed, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $stmtProntuarioPublico = $pdo->prepare("SELECT descricao FROM saude_fichamedica_descricoes WHERE id_fichamedica=:idFichaMedica");
 
@@ -199,8 +201,9 @@ $stmtProntuarioPublico->bindValue(':idFichaMedica', $id_fichamedica, PDO::PARAM_
 $stmtProntuarioPublico->execute();
 
 $prontuariopublico = $stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC);
-$prontuarioPHP = $prontuariopublico;
-$prontuariopublico = json_encode($prontuariopublico);
+// O prontuário é gravado em pedaços de 1000 caracteres: junta antes de limpar o HTML.
+$prontuarioPHP = Util::sanitizarHtmlRico(implode('', array_column($prontuariopublico, 'descricao')));
+$prontuariopublico = json_encode([['descricao' => $prontuarioPHP]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
 $tabelacid_enfermidades = $mysqli->query("SELECT * FROM saude_tabelacid WHERE CID NOT LIKE 'T78.4%'");
@@ -1718,13 +1721,7 @@ try {
                     </div>
                     <textarea name="textoProntuario" class="form-control" required id="prontuario" cols="30" rows="10">
                       <?php
-                      $stringConcatenada = '';
-
-                      foreach ($prontuarioPHP as $prontuario) {
-                        $stringConcatenada .= $prontuario['descricao'];
-                      }
-
-                      echo $stringConcatenada;
+                      echo htmlspecialchars($prontuarioPHP, ENT_QUOTES, 'UTF-8');
                       ?>
                     </textarea>
                     <button id="btn-editarProntuario" class="btn btn-primary btn-edicaoProntuario" onclick="event.preventDefault(); editarProntuario();">Editar Prontuário</button>

@@ -91,7 +91,9 @@ $stmtProntuarioPublico = $pdo->prepare("SELECT descricao FROM saude_fichamedica_
 $stmtProntuarioPublico->bindValue('idFichaMedica', $id);
 $stmtProntuarioPublico->execute();
 
-$prontuariopublico = json_encode($stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC));
+// O prontuário é gravado em pedaços de 1000 caracteres e exibido como HTML: junta e limpa antes de enviar.
+$prontuarioSanitizado = Util::sanitizarHtmlRico(implode('', array_column($stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC), 'descricao')));
+$prontuariopublico = json_encode([['descricao' => $prontuarioSanitizado]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $stmtAtendido = $pdo->prepare("SELECT p.data_nascimento FROM pessoa p JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.pessoa_id_pessoa = :idPessoa");
 $stmtAtendido->bindValue('idPessoa', $idPessoaPaciente, PDO::PARAM_INT);
