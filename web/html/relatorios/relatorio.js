@@ -4,7 +4,7 @@ function changeType(tipo) {
     const entrada = tipo === 'entrada';
     const saida = tipo === 'saida';
     const relatorioProduto = produto || grupo;
-    const usaPeriodo = entrada || saida || tipo === 'requisicao' || tipo === 'itens_compra';
+    const usaPeriodo = entrada || saida || tipo === 'estoque' || tipo === 'requisicao' || tipo === 'itens_compra';
 
     const campos = {
         per: usaPeriodo,

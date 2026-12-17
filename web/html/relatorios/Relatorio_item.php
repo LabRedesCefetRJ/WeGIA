@@ -307,8 +307,68 @@ class Item
     }
 
 
+    private function divisorConsumo(array $periodo): string
+    {
+        $inicio = 'COALESCE((SELECT MIN(data) FROM saida WHERE ativo = 1), CURDATE())';
+        $fim = 'CURDATE()';
+        if (!empty($periodo['inicio'])) {
+            $inicio = ':inicioDivisor';
+            $this->paramsExternos[$inicio] = $periodo['inicio'];
+        }
+        if (!empty($periodo['fim'])) {
+            $fim = ':fimDivisor';
+            $this->paramsExternos[$fim] = $periodo['fim'];
+        }
+        $dias = "(TIMESTAMPDIFF(DAY, $inicio, $fim) + 1)";
+
+        switch ($this->getTipoMedia()) {
+            case 'mes':
+                return "GREATEST(ROUND($dias / 30), 1)";
+            case 'ano':
+                return "GREATEST(ROUND($dias / 365), 1)";
+            default:
+                return "GREATEST($dias, 1)";
+        }
+    }
+
+    private function consultaConsumo(): string
+    {
+        $filtroPeriodoConsumo = "";
+
+        if ($this->getPeriodo()['inicio']) {
+            $filtroPeriodoConsumo .= " AND saida.data >= :dataInicio";
+
+            $this->paramsExternos[':dataInicio']
+                = $this->getPeriodo()['inicio'];
+        }
+
+        if ($this->getPeriodo()['fim']) {
+            $filtroPeriodoConsumo .= " AND saida.data <= :dataFim";
+
+            $this->paramsExternos[':dataFim']
+                = $this->getPeriodo()['fim'];
+        }
+
+        return "LEFT JOIN (
+                SELECT
+                    isaida.id_produto,
+                    saida.id_almoxarifado,
+                    SUM(isaida.qtd) AS qtd_saida
+                FROM isaida
+                INNER JOIN saida
+                    ON saida.id_saida = isaida.id_saida
+                WHERE isaida.oculto = false AND saida.ativo = 1
+                $filtroPeriodoConsumo
+                GROUP BY isaida.id_produto, saida.id_almoxarifado
+            ) consumo
+                ON consumo.id_produto = e.id_produto
+                AND consumo.id_almoxarifado = e.id_almoxarifado";
+    }
+
     private function estoque()
     {
+        $consumo = $this->consultaConsumo();
+        $divisor = $this->divisorConsumo($this->getPeriodo());
         if ($this->hasValue()) {
             $params = "WHERE e.oculto = false AND e.ativo = 1 AND e.produto_ativo = 1";
             $cont = 1;
@@ -344,18 +404,6 @@ class Item
                         AND ientrada.oculto = false
                     GROUP BY ientrada.id_produto, entrada.id_almoxarifado;
 
-                    CREATE TEMPORARY TABLE IF NOT EXISTS tabela_saidas AS
-                    SELECT 
-                        isaida.id_produto,
-                        saida.id_almoxarifado,
-                        SUM(isaida.qtd) AS qtd_saida,
-                        SUM(isaida.qtd * isaida.valor_unitario) AS valor_saida
-                    FROM isaida
-                    INNER JOIN saida ON saida.id_saida = isaida.id_saida
-                    WHERE saida.ativo = 1
-                        AND isaida.oculto = false
-                    GROUP BY isaida.id_produto, saida.id_almoxarifado;
-
                     CREATE TEMPORARY TABLE IF NOT EXISTS estoque_com_preco_atualizado AS
                     SELECT
                         p.id_produto,
@@ -382,17 +430,15 @@ class Item
                     LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
                     LEFT JOIN tabela_entradas te 
                         ON te.id_produto = est.id_produto
-                        AND te.id_almoxarifado = est.id_almoxarifado
-                    LEFT JOIN tabela_saidas ts 
-                        ON ts.id_produto = est.id_produto
-                        AND ts.id_almoxarifado = est.id_almoxarifado;
+                        AND te.id_almoxarifado = est.id_almoxarifado;
                     "
                 );
 
             // Query principal segura
             $this->setQuery(
                 "SELECT 
-                    SUM(e.qtd) AS qtd_total, 
+                    SUM(e.qtd) AS qtd_total,
+                    ROUND(COALESCE(SUM(consumo.qtd_saida), 0) / $divisor, 2) AS media_saida,
                     e.descricao, 
                     g.descricao_grupo,
                     SUM(e.Total) AS valor_total,
@@ -402,6 +448,7 @@ class Item
                     END AS PrecoMedio,
                     e.unidade
                 FROM estoque_com_preco_atualizado e
+                $consumo
                 LEFT JOIN grupo_produto g ON g.id_grupo_produto = e.id_grupo_produto
                 $params
                 GROUP BY 
@@ -426,18 +473,6 @@ class Item
                 WHERE entrada.ativo = 1
                     AND ientrada.oculto = false
                 GROUP BY ientrada.id_produto, entrada.id_almoxarifado;
-
-                CREATE TEMPORARY TABLE IF NOT EXISTS tabela_saidas AS
-                SELECT 
-                    isaida.id_produto,
-                    saida.id_almoxarifado,
-                    SUM(isaida.qtd) AS qtd_saida,
-                    SUM(isaida.qtd * isaida.valor_unitario) AS valor_saida
-                FROM isaida
-                INNER JOIN saida ON saida.id_saida = isaida.id_saida
-                WHERE saida.ativo = 1
-                    AND isaida.oculto = false
-                GROUP BY isaida.id_produto, saida.id_almoxarifado;
 
                 CREATE TEMPORARY TABLE IF NOT EXISTS estoque_com_preco_atualizado AS
                 SELECT
@@ -465,15 +500,13 @@ class Item
                 LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
                 LEFT JOIN tabela_entradas te 
                     ON te.id_produto = est.id_produto
-                    AND te.id_almoxarifado = est.id_almoxarifado
-                LEFT JOIN tabela_saidas ts 
-                    ON ts.id_produto = est.id_produto
-                    AND ts.id_almoxarifado = est.id_almoxarifado;
+                    AND te.id_almoxarifado = est.id_almoxarifado;
                 ");
 
             $this->setQuery("
                 SELECT 
                     SUM(e.qtd) AS qtd_total,
+                    ROUND(COALESCE(SUM(consumo.qtd_saida), 0) / $divisor, 2) AS media_saida,
                     e.descricao,
                     g.descricao_grupo,
                     SUM(e.Total) AS valor_total,
@@ -483,6 +516,7 @@ class Item
                     END AS PrecoMedio,
                     e.unidade
                 FROM estoque_com_preco_atualizado e
+                $consumo
                 LEFT JOIN grupo_produto g ON g.id_grupo_produto = e.id_grupo_produto
                 WHERE e.qtd != 0 
                     AND e.oculto = false 
@@ -516,73 +550,8 @@ class Item
 	            $cont++;
             }
 
-            $filtroPeriodoConsumo = "";
-
-            if ($this->getPeriodo()['inicio']) {
-                $filtroPeriodoConsumo .= " AND saida.data >= :dataInicio";
-
-                $this->paramsExternos[':dataInicio']
-                    = $this->getPeriodo()['inicio'];
-            }
-
-            if ($this->getPeriodo()['fim']) {
-                $filtroPeriodoConsumo .= " AND saida.data <= :dataFim";
-
-                $this->paramsExternos[':dataFim']
-                    = $this->getPeriodo()['fim'];
-            }
-
-            $inicio = $this->getPeriodo()['inicio']
-                ? ':dataInicio'
-                : "COALESCE(
-                    (
-                        SELECT MIN(s2.data)
-                        FROM saida s2
-                        WHERE s2.ativo = 1
-                        
-                    ),
-                    CURDATE()
-                )";
-
-            $fim = $this->getPeriodo()['fim']
-                ? ':dataFim'
-                : 'CURDATE()';
-
-            $tipoMedia = $this->getTipoMedia();
-
-            switch ($tipoMedia) {
-                case 'mes':
-                    $divisor = "
-                        GREATEST(
-                            ROUND(
-                                (TIMESTAMPDIFF(DAY, $inicio, $fim) + 1) / 30
-                            ),
-                            1
-                        )
-                    ";
-                    break;
-
-                case 'ano':
-                    $divisor = "
-                        GREATEST(
-                            ROUND(
-                                (TIMESTAMPDIFF(DAY, $inicio, $fim) + 1) / 365
-                            ),
-                            1
-                        )
-                    ";
-                    break;
-
-                case 'dia':
-                default:
-                    $divisor = "
-                        GREATEST(
-                            TIMESTAMPDIFF(DAY, $inicio, $fim) + 1,
-                            1
-                        )
-                    ";
-                    break;
-            }
+            $consumo = $this->consultaConsumo();
+            $divisor = $this->divisorConsumo($this->getPeriodo());
 
             // Query principal segura
             $this->setQuery(
@@ -614,20 +583,7 @@ class Item
                 JOIN almoxarifado a ON a.id_almoxarifado = e.id_almoxarifado
                 JOIN produto p ON p.id_produto = e.id_produto
                 LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
-                LEFT JOIN (
-                    SELECT 
-                        isaida.id_produto,
-                        saida.id_almoxarifado,
-                        SUM(isaida.qtd) AS qtd_saida
-                    FROM isaida 
-                    INNER JOIN saida
-                        ON saida.id_saida = isaida.id_saida
-                    WHERE isaida.oculto = false AND saida.ativo = 1
-                    $filtroPeriodoConsumo
-                    GROUP BY isaida.id_produto, saida.id_almoxarifado
-                ) consumo 
-                    ON consumo.id_produto = e.id_produto
-                    AND consumo.id_almoxarifado = e.id_almoxarifado
+                $consumo
                 LEFT JOIN (
                     SELECT ientrada.id_produto,
                         entrada.id_almoxarifado,
@@ -703,10 +659,9 @@ class Item
 
                 $grupoTd = '';
                 $minimaTd = '';
-                $mediaTd = '';
+                $mediaTd = '<td>'. number_format($item['media_saida'], 2) .' /' . htmlspecialchars($this->getTipoMedia(), ENT_QUOTES, 'UTF-8') .'</td>';
                 if ($this->getRelatorio() == 'itens_compra') {
                     $minimaTd = '<td>' . htmlspecialchars($item['qtd_minima']) . '</td>';
-                    $mediaTd =  '<td>'. number_format($item['media_saida'], 2) .' /' . htmlspecialchars($this->getTipoMedia(), ENT_QUOTES, 'UTF-8') .'</td>';
                 } else {
                     $grupoTd = '<td>' . htmlspecialchars($item['descricao_grupo'] ?? 'Sem grupo', ENT_QUOTES, 'UTF-8') . '</td>';
                 }
@@ -760,14 +715,7 @@ class Item
             $tot_val += $item['valor_total'];
         }
 
-        if ($this->getRelatorio() == 'estoque') {
-            echo ('
-                <tr class="table-info">
-                    <td scope="row" colspan="5">Valor total:</td>
-                    <td>R$ ' . number_format($tot_val, 2) . '</td>
-                </tr>
-            ');
-        } else if ($this->getRelatorio() == 'saida') {
+        if ($this->getRelatorio() == 'saida') {
             echo ('
                 <tr class="table-info">
                     <td scope="row" colspan="7">Valor total:</td>

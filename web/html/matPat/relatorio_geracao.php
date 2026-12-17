@@ -227,12 +227,10 @@ function quickQuery($query, $parametro, $column)
                         $filtros['Responsável'] = $post[3]
                             ? quickQuery('SELECT nome FROM pessoa WHERE id_pessoa = :id', [':id' => $post[3]], 'nome') : 'Todos';
                     }
-                    if ($post[0] !== 'estoque') {
-                        if (!empty($post[4]['inicio']) && !empty($post[4]['fim']) && $post[4]['inicio'] > $post[4]['fim']) {
-                            exit('Aviso: A data de início é maior que a data de fim.');
-                        }
-                        $filtros['Período'] = RelatorioMatPat::periodo($post[4]['inicio'], $post[4]['fim']);
+                    if (!empty($post[4]['inicio']) && !empty($post[4]['fim']) && $post[4]['inicio'] > $post[4]['fim']) {
+                        exit('Aviso: A data de início é maior que a data de fim.');
                     }
+                    $filtros['Período'] = RelatorioMatPat::periodo($post[4]['inicio'], $post[4]['fim']);
                     $filtros['Almoxarifado'] = $post[5]
                         ? quickQuery('SELECT descricao_almoxarifado FROM almoxarifado WHERE id_almoxarifado = :id', [':id' => $post[5]], 'descricao_almoxarifado') : 'Todos';
                     if (in_array($post[0], ['estoque', 'requisicao', 'itens_compra'], true)) {
@@ -242,7 +240,7 @@ function quickQuery($query, $parametro, $column)
                     if ($post[0] === 'estoque') {
                         $filtros['Produtos fora de estoque'] = $post[6] ? 'Mostrar' : 'Ocultar';
                     }
-                    if (in_array($post[0], ['saida', 'itens_compra'], true)) {
+                    if (in_array($post[0], ['saida', 'estoque', 'itens_compra'], true)) {
                         $filtros['Média de saída'] = ['dia' => 'Por dia', 'mes' => 'Por mês', 'ano' => 'Por ano'][$tipoMedia] ?? 'Por dia';
                     }
                     if ($post[0] === 'requisicao') {
@@ -267,7 +265,7 @@ function quickQuery($query, $parametro, $column)
 								if($_POST['tipo_relatorio'] == 'itens_compra'){
 									echo ('<th scope="col" width="14%">Quantidade mínima</th>');
 								}
-								if($_POST['tipo_relatorio'] == 'saida' || $_POST['tipo_relatorio'] == 'itens_compra') {
+								if (in_array($post[0], ['saida', 'estoque', 'itens_compra'], true)) {
 									$labelMedia = [
 										'dia' => 'Média por dia',
 										'mes' => 'Média por mês',

@@ -525,7 +525,7 @@ unset($_SESSION['dados_filtros_relatorio']);
         almoxarifado.required = obrigatorio;
         almoxarifado.options[0].text = obrigatorio ? 'Selecionar almoxarifado' : 'Todas as Opções';
         document.getElementById('media-saida').style.display =
-            tipo === 'saida' || tipo === 'itens_compra' ? 'block' : 'none';
+            ['saida', 'estoque', 'itens_compra'].includes(tipo) ? 'block' : 'none';
         document.getElementById('categoria-relat').style.display =
             ['estoque', 'requisicao', 'itens_compra'].includes(tipo) ? 'block' : 'none';
         document.getElementById('modo-requisicao').style.display =
