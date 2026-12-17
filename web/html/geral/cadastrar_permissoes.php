@@ -267,6 +267,14 @@ extract($_SESSION);
 													<label class="col-md-3 control-label" for="inputSuccess">Recurso</label>
 													<div class="col-md-6">
 														<?php
+														echo "
+														<div class='checkbox'>
+															<label>
+																<input type='checkbox' id='selecionar_todos_recursos'>
+																<strong>Selecionar todos</strong>
+															</label>
+														</div>
+														";
 														while ($row = $recurso->fetch_array(MYSQLI_NUM)) {
 															echo "<div class='checkbox'> <label><input id='recurso_" . $row[0] . "' class='recurso' name='recurso[]' type='checkbox' value=" . $row[0] . ">" . $row[1] . "</label> </div>";
 														}
@@ -390,14 +398,22 @@ extract($_SESSION);
 			window.history.replaceState({}, document.title, window.location.pathname);
 		}
 	});
+	function atualizarCheckboxSelecionarTodos() {
+		const recursos = $(".recurso");
+		const total = recursos.length;
+		const selecionados = recursos.filter(":checked").length;
 
+		$("#selecionar_todos_recursos")
+			.prop("checked", total > 0 && selecionados === total)
+			.prop("indeterminate", selecionados > 0 && selecionados < total);
+	}
 	function atualizarEstadoPermissoes(recursosExistentes) {
 		$(".recurso").prop("disabled", false).prop("checked", false);
 
 		for (const recursoId of recursosExistentes) {
 			$("#recurso_" + recursoId).prop("checked", true).prop("disabled", true);
 		}
-
+		atualizarCheckboxSelecionarTodos();
 		const totalRecursos = $(".recurso").length;
 		const todasPermissoesCadastradas = totalRecursos > 0 && recursosExistentes.length >= totalRecursos;
 
@@ -455,7 +471,17 @@ extract($_SESSION);
 	}
 
 	$(document).ready(function() {
-		$("#formulario").on("submit", function(e) {
+	$("#selecionar_todos_recursos").on("change", function() {
+		$(".recurso:not(:disabled)").prop("checked", this.checked);
+
+		atualizarCheckboxSelecionarTodos();
+	});
+
+	// Atualizar a caixa geral quando um recurso individual for alterado
+	$(document).on("change", ".recurso", function() {
+		atualizarCheckboxSelecionarTodos();
+	});
+			$("#formulario").on("submit", function(e) {
 			const todasPermissoesCadastradas = $("#enviar").data("todas-permissoes") === true;
 
 			if (todasPermissoesCadastradas) {
