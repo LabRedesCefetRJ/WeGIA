@@ -1914,6 +1914,164 @@ ENGINE = InnoDB;
 
 
 -- -----------------------------------------------------
+-- Table `wegia`.`modelo_avaliacao_formulario`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`modelo_avaliacao_formulario` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `description` VARCHAR(128) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `active` BOOLEAN NOT NULL DEFAULT TRUE,
+  `id_funcionario` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_modelo_avaliacao_formulario_funcionario_idx` (`id_funcionario` ASC),
+  CONSTRAINT `fk_modelo_avaliacao_formulario_funcionario`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `wegia`.`funcionario` (`id_funcionario`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario_question`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario_question` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_modelo_avaliacao_formulario` INT(11) NOT NULL,
+  `description` TEXT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `type` ENUM('Likert', 'Optativa', 'Discursiva') NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_question_modelo_idx` (`id_modelo_avaliacao_formulario` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_question_modelo`
+    FOREIGN KEY (`id_modelo_avaliacao_formulario`)
+    REFERENCES `wegia`.`modelo_avaliacao_formulario` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `id_fichamedica` INT(11) NOT NULL,
+  `id_modelo_avaliacao_formulario` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_fichamedica_idx` (`id_fichamedica` ASC),
+  INDEX `fk_avaliacao_formulario_modelo_idx` (`id_modelo_avaliacao_formulario` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_fichamedica`
+    FOREIGN KEY (`id_fichamedica`)
+    REFERENCES `wegia`.`saude_fichamedica` (`id_fichamedica`),
+  CONSTRAINT `fk_avaliacao_formulario_modelo`
+    FOREIGN KEY (`id_modelo_avaliacao_formulario`)
+    REFERENCES `wegia`.`modelo_avaliacao_formulario` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario_discursiva_response`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario_discursiva_response` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_avaliacao_formulario_question` INT(11) NOT NULL,
+  `description` TEXT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `id_avaliacao_formulario` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_discursiva_question_idx` (`id_avaliacao_formulario_question` ASC),
+  INDEX `fk_avaliacao_formulario_discursiva_formulario_idx` (`id_avaliacao_formulario` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_discursiva_question`
+    FOREIGN KEY (`id_avaliacao_formulario_question`)
+    REFERENCES `wegia`.`avaliacao_formulario_question` (`id`),
+  CONSTRAINT `fk_avaliacao_formulario_discursiva_formulario`
+    FOREIGN KEY (`id_avaliacao_formulario`)
+    REFERENCES `wegia`.`avaliacao_formulario` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario_likert_response`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario_likert_response` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_avaliacao_formulario_question` INT(11) NOT NULL,
+  `rating` ENUM('ruim', 'regular', 'bom', 'ótimo', 'prefiro não responder') NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `id_avaliacao_formulario` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_likert_question_idx` (`id_avaliacao_formulario_question` ASC),
+  INDEX `fk_avaliacao_formulario_likert_formulario_idx` (`id_avaliacao_formulario` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_likert_question`
+    FOREIGN KEY (`id_avaliacao_formulario_question`)
+    REFERENCES `wegia`.`avaliacao_formulario_question` (`id`),
+  CONSTRAINT `fk_avaliacao_formulario_likert_formulario`
+    FOREIGN KEY (`id_avaliacao_formulario`)
+    REFERENCES `wegia`.`avaliacao_formulario` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario_optativa_response`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario_optativa_response` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_avaliacao_formulario_question` INT(11) NOT NULL,
+  `id_avaliacao_formulario` INT(11) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_optativa_question_idx` (`id_avaliacao_formulario_question` ASC),
+  INDEX `fk_avaliacao_formulario_optativa_formulario_idx` (`id_avaliacao_formulario` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_optativa_question`
+    FOREIGN KEY (`id_avaliacao_formulario_question`)
+    REFERENCES `wegia`.`avaliacao_formulario_question` (`id`),
+  CONSTRAINT `fk_avaliacao_formulario_optativa_formulario`
+    FOREIGN KEY (`id_avaliacao_formulario`)
+    REFERENCES `wegia`.`avaliacao_formulario` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario_option`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario_option` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `description` TEXT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `id_avaliacao_formulario_question` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_option_question_idx` (`id_avaliacao_formulario_question` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_option_question`
+    FOREIGN KEY (`id_avaliacao_formulario_question`)
+    REFERENCES `wegia`.`avaliacao_formulario_question` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `wegia`.`avaliacao_formulario_optativa_response_has_option`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`avaliacao_formulario_optativa_response_has_option` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_avaliacao_formulario_option` INT(11) NOT NULL,
+  `id_avaliacao_formulario_optativa_response` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_avaliacao_formulario_response_option_option_idx` (`id_avaliacao_formulario_option` ASC),
+  INDEX `fk_avaliacao_formulario_response_option_response_idx` (`id_avaliacao_formulario_optativa_response` ASC),
+  CONSTRAINT `fk_avaliacao_formulario_response_option_option`
+    FOREIGN KEY (`id_avaliacao_formulario_option`)
+    REFERENCES `wegia`.`avaliacao_formulario_option` (`id`),
+  CONSTRAINT `fk_avaliacao_formulario_response_option_response`
+    FOREIGN KEY (`id_avaliacao_formulario_optativa_response`)
+    REFERENCES `wegia`.`avaliacao_formulario_optativa_response` (`id`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
 -- Table `wegia`.`saude_fichamedica_descricoes`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wegia`.`saude_fichamedica_descricoes` (
