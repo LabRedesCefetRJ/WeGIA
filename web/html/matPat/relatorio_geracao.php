@@ -179,8 +179,8 @@ function quickQuery($query, $parametro, $column)
 
 	<!-- javascript tab management script -->
 
-	<link rel="stylesheet" href="<?= WWW ?>css/relatorio-matpat.css">
-<script src="<?= WWW ?>assets/javascripts/relatorio-matpat.js" defer></script>
+	<link rel="stylesheet" href="<?= WWW ?>css/relatorio-matpat.css?v=<?= filemtime(ROOT . '/css/relatorio-matpat.css') ?>">
+<script src="<?= WWW ?>assets/javascripts/relatorio-matpat.js?v=<?= filemtime(ROOT . '/assets/javascripts/relatorio-matpat.js') ?>" defer></script>
 </head>
 
 <body class="relatorio-matpat relatorio-pagina-paisagem">
@@ -259,8 +259,6 @@ function quickQuery($query, $parametro, $column)
 
 					<?php } else { ?>
 
-					<h4>Resultado</h4>
-
 					<table class="table table-striped">
 						<thead class="thead-dark">
 							<tr>
@@ -279,6 +277,9 @@ function quickQuery($query, $parametro, $column)
 									echo ('<th scope="col" width="14%">' . htmlspecialchars($labelMedia[$tipoMedia] ?? 'Média por dia') . '</th>');
 								}?>
 								<th scope="col">Descrição</th>
+								<?php if ($post[0] === 'estoque') { ?>
+									<th scope="col">Grupo</th>
+								<?php } ?>
 								<?php
 								if ($_POST['tipo_relatorio'] != 'estoque' && $_POST['tipo_relatorio'] != 'requisicao' && $_POST['tipo_relatorio'] != 'itens_compra') {
 									echo ('<th scope="col" width="12%">Tipo</th>');

@@ -226,7 +226,7 @@ class Item
                 $cont++;
             }
 
-            $tipoMedia = $_REQUEST['tipo_media'] ?? 'dia';
+            $tipoMedia = $this->getTipoMedia();
 
             $inicio = !empty($this->getPeriodo()['inicio'])
                 ? ':dataInicio'
@@ -360,6 +360,7 @@ class Item
                     SELECT
                         p.id_produto,
                         p.id_categoria_produto,
+                        p.id_grupo_produto,
                         p.descricao,
                         u.descricao_unidade AS unidade,
                         a.id_almoxarifado,
@@ -393,16 +394,19 @@ class Item
                 "SELECT 
                     SUM(e.qtd) AS qtd_total, 
                     e.descricao, 
+                    g.descricao_grupo,
                     SUM(e.Total) AS valor_total,
                     CASE 
                         WHEN SUM(e.qtd) != 0 THEN SUM(e.Total) / SUM(e.qtd)
                         ELSE AVG(e.PrecoMedio)
                     END AS PrecoMedio,
                     e.unidade
-                FROM estoque_com_preco_atualizado e 
+                FROM estoque_com_preco_atualizado e
+                LEFT JOIN grupo_produto g ON g.id_grupo_produto = e.id_grupo_produto
                 $params
                 GROUP BY 
                     e.id_produto,
+                    g.descricao_grupo,
                     e.descricao,
                     e.unidade
                 ORDER BY e.descricao;
@@ -439,6 +443,7 @@ class Item
                 SELECT
                     p.id_produto,
                     p.id_categoria_produto,
+                    p.id_grupo_produto,
                     p.descricao,
                     u.descricao_unidade AS unidade,
                     a.id_almoxarifado,
@@ -470,6 +475,7 @@ class Item
                 SELECT 
                     SUM(e.qtd) AS qtd_total,
                     e.descricao,
+                    g.descricao_grupo,
                     SUM(e.Total) AS valor_total,
                     CASE 
                         WHEN SUM(e.qtd) != 0 THEN SUM(e.Total) / SUM(e.qtd)
@@ -477,12 +483,14 @@ class Item
                     END AS PrecoMedio,
                     e.unidade
                 FROM estoque_com_preco_atualizado e
+                LEFT JOIN grupo_produto g ON g.id_grupo_produto = e.id_grupo_produto
                 WHERE e.qtd != 0 
                     AND e.oculto = false 
                     AND e.produto_ativo = 1 
                     AND (e.ativo IS NULL OR e.ativo = 1)
                 GROUP BY 
                     e.id_produto,
+                    g.descricao_grupo,
                     e.descricao,
                     e.unidade
                 ORDER BY e.descricao;
@@ -693,11 +701,14 @@ class Item
                     $class = 'class="table-danger"';
                 }
 
+                $grupoTd = '';
                 $minimaTd = '';
                 $mediaTd = '';
                 if ($this->getRelatorio() == 'itens_compra') {
                     $minimaTd = '<td>' . htmlspecialchars($item['qtd_minima']) . '</td>';
                     $mediaTd =  '<td>'. number_format($item['media_saida'], 2) .' /' . htmlspecialchars($this->getTipoMedia(), ENT_QUOTES, 'UTF-8') .'</td>';
+                } else {
+                    $grupoTd = '<td>' . htmlspecialchars($item['descricao_grupo'] ?? 'Sem grupo', ENT_QUOTES, 'UTF-8') . '</td>';
                 }
 
                 echo ('
@@ -705,6 +716,7 @@ class Item
                     <td scope="row" class="align-right">' . htmlspecialchars($item['qtd_total']) . '</td>
                     ' . $minimaTd  . $mediaTd . '
                     <td>' . htmlspecialchars($item['descricao'], ENT_QUOTES, 'UTF-8') . '</td>
+                    ' . $grupoTd . '
                     <td>R$ ' . number_format($item['PrecoMedio'], 2) . '</td>
                     <td>' . htmlspecialchars($item['unidade'], ENT_QUOTES, 'UTF-8') . '</td>
                     <td>R$ ' . number_format($item['valor_total'], 2) . '</td>
@@ -751,7 +763,7 @@ class Item
         if ($this->getRelatorio() == 'estoque') {
             echo ('
                 <tr class="table-info">
-                    <td scope="row" colspan="4">Valor total:</td>
+                    <td scope="row" colspan="5">Valor total:</td>
                     <td>R$ ' . number_format($tot_val, 2) . '</td>
                 </tr>
             ');

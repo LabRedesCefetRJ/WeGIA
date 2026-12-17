@@ -148,8 +148,8 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
         });
     </script>
 
-    <link rel="stylesheet" href="<?= WWW ?>css/relatorio-matpat.css">
-<script src="<?= WWW ?>assets/javascripts/relatorio-matpat.js" defer></script>
+    <link rel="stylesheet" href="<?= WWW ?>css/relatorio-matpat.css?v=<?= filemtime(ROOT . '/css/relatorio-matpat.css') ?>">
+<script src="<?= WWW ?>assets/javascripts/relatorio-matpat.js?v=<?= filemtime(ROOT . '/assets/javascripts/relatorio-matpat.js') ?>" defer></script>
 </head>
 <body class="relatorio-matpat">
     <section class="body">
