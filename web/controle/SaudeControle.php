@@ -317,7 +317,10 @@ class SaudeControle
 
             $saudeDao = new SaudeDAO();
             $descricoes = $saudeDao->listarDescricoesHistoricoPorId($idHistorico);
-            echo json_encode($descricoes);
+
+            // A tela exibe o prontuário como HTML: junta os pedaços de 1000 caracteres e limpa o HTML.
+            $descricao = Util::sanitizarHtmlRico(implode('', array_column($descricoes, 'descricao')));
+            echo json_encode($descricoes ? [['descricao' => $descricao]] : []);
         } catch (Exception $e) {
             Util::tratarException($e);
         }

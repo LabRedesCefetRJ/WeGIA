@@ -22,6 +22,17 @@
  * prioridade sobre estes.
  */
 
+// Vários scripts chamam extract($_REQUEST) em escopo global logo depois do
+// session_start(). Um parâmetro chamado "_SESSION[...]" substituía então o
+// array $_SESSION inteiro, e o PHP grava esse array de volta na sessão ao fim
+// da requisição (sessão forjada sem login + SQL injection via id_pessoa).
+// Este arquivo roda em toda página que inicia a sessão, antes desses extract().
+// Nenhum formulário legítimo usa nomes de superglobais: descarte-os sempre.
+foreach (['GLOBALS', '_SESSION', '_SERVER', '_ENV', '_FILES', '_COOKIE', '_GET', '_POST', '_REQUEST'] as $nomeSuperglobal) {
+    unset($_GET[$nomeSuperglobal], $_POST[$nomeSuperglobal], $_COOKIE[$nomeSuperglobal], $_REQUEST[$nomeSuperglobal]);
+}
+unset($nomeSuperglobal);
+
 // Configurar a sessão depois de iniciada (ou depois de enviar headers) gera
 // warning e não tem efeito: nesses casos não há o que fazer aqui.
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {

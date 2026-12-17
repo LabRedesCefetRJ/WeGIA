@@ -1,6 +1,5 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
-extract($_REQUEST);
 
 if (session_status() === PHP_SESSION_NONE)
   session_start();
@@ -41,7 +40,10 @@ if (!isset($teste)) {
   exit;
 }
 
-$teste = $pdo->query("SELECT nome, f.id_funcionario FROM pessoa p JOIN funcionario f ON(p.id_pessoa = f.id_pessoa) WHERE f.id_pessoa = " . $_SESSION['id_pessoa'])->fetchAll(PDO::FETCH_ASSOC);
+$stmtFuncionario = $pdo->prepare("SELECT nome, f.id_funcionario FROM pessoa p JOIN funcionario f ON(p.id_pessoa = f.id_pessoa) WHERE f.id_pessoa = :idPessoa");
+$stmtFuncionario->bindValue(':idPessoa', (int) $_SESSION['id_pessoa'], PDO::PARAM_INT);
+$stmtFuncionario->execute();
+$teste = $stmtFuncionario->fetchAll(PDO::FETCH_ASSOC);
 $id_funcionario = $teste[0]['nome'];
 $funcionario_id = $teste[0]['id_funcionario'];
 
