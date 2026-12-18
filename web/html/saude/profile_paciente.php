@@ -75,7 +75,7 @@ foreach ($enfermidades as $index => $enfermidade) {
   $enfermidades[$index]['descricao'] = htmlspecialchars($enfermidade['descricao']);
 }
 
-$enfermidades = json_encode($enfermidades);
+$enfermidades = json_encode($enfermidades, JSON_UNESCAPED_UNICODE);
 
 $stmtAlergias = $pdo->prepare("SELECT sf.id_enfermidade, sf.id_CID, sf.data_diagnostico, sf.status, stc.descricao FROM saude_enfermidades sf JOIN saude_tabelacid stc ON sf.id_CID = stc.id_CID WHERE stc.CID LIKE 'T78.4%' AND sf.status = 1 AND id_fichamedica=:idFichaMedica ORDER BY sf.data_diagnostico DESC, sf.id_enfermidade DESC");
 $stmtAlergias->bindValue(':idFichaMedica', $id_fichamedica, PDO::PARAM_INT);
@@ -87,7 +87,7 @@ foreach ($alergias as $index => $alergia) {
   $alergias[$index]['descricao'] = htmlspecialchars($alergia['descricao']);
 }
 
-$alergias = json_encode($alergias);
+$alergias = json_encode($alergias, JSON_UNESCAPED_UNICODE);
 
 $stmtSinaisVitais = $pdo->prepare("SELECT data, saturacao, pressao_arterial, frequencia_cardiaca, frequencia_respiratoria, temperatura, hgt, observacao, p.nome, p.sobrenome FROM saude_sinais_vitais sv JOIN funcionario f ON(sv.id_funcionario = f.id_funcionario) JOIN pessoa p ON (f.id_pessoa = p.id_pessoa) WHERE sv.id_fichamedica =:idFichaMedica ORDER BY sv.data DESC, sv.id_sinais_vitais DESC");
 
@@ -104,7 +104,7 @@ foreach ($sinaisvitais as $key => $value) {
   $sinaisvitais[$key]['observacao'] = htmlspecialchars($value['observacao'] ?? '');
 }
 
-$sinaisvitais = json_encode($sinaisvitais);
+$sinaisvitais = json_encode($sinaisvitais, JSON_UNESCAPED_UNICODE);
 
 $sqlDescricaoMedica = "SELECT
     a.id_atendimento AS id_atendimento,
@@ -157,7 +157,7 @@ foreach ($descricao_medica as $key => $value) {
   $descricao_medica[$key]['anulado_por'] = isset($value['anulado_por']) ? trim((string)$value['anulado_por']) : '';
 }
 
-$descricao_medica = json_encode($descricao_medica);
+$descricao_medica = json_encode($descricao_medica, JSON_UNESCAPED_UNICODE);
 
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'controle' . DIRECTORY_SEPARATOR . 'AtendimentoPacienteControle.php';
 
@@ -192,7 +192,7 @@ foreach ($exibimed as $key => $value) {
   $exibimed[$key]['data_atendimento'] = $data->format('d/m/Y');
 }
 
-$exibimed = json_encode($exibimed);
+$exibimed = json_encode($exibimed, JSON_UNESCAPED_UNICODE);
 
 $stmtProntuarioPublico = $pdo->prepare("SELECT descricao FROM saude_fichamedica_descricoes WHERE id_fichamedica=:idFichaMedica");
 
@@ -201,7 +201,7 @@ $stmtProntuarioPublico->execute();
 
 $prontuariopublico = $stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC);
 $prontuarioPHP = $prontuariopublico;
-$prontuariopublico = json_encode($prontuariopublico);
+$prontuariopublico = json_encode($prontuariopublico, JSON_UNESCAPED_UNICODE);
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
 $tabelacid_enfermidades = $mysqli->query("SELECT * FROM saude_tabelacid WHERE CID NOT LIKE 'T78.4%'");
@@ -277,7 +277,7 @@ try {
 
 <script>
   function ajustarLarguraEditores() {
-    ['despacho', 'prontuario'].forEach(function(id) {
+    ['despacho', 'despacho_evolucao', 'prontuario'].forEach(function(id) {
       const instancia = CKEDITOR.instances[id];
       if (instancia && instancia.container) {
         instancia.container.setStyle('width', '100%');
@@ -400,10 +400,24 @@ try {
       e.cancel();
     });
 
+
+
     editor.on('instanceReady', function() {
       ajustarLarguraEditores();
       ajustarEspacamentoConteudoEditor(editor);
     });
+
+    if (!CKEDITOR.instances.despacho_evolucao) {
+      var editorEvolucao = CKEDITOR.replace('despacho_evolucao', {
+        width: '100%',
+        resize_enabled: false,
+        toolbarCanCollapse: false
+      });
+      editorEvolucao.on('instanceReady', function() {
+        ajustarLarguraEditores();
+        ajustarEspacamentoConteudoEditor(editorEvolucao);
+      });
+    }
 
     $(document).on('shown.bs.tab', 'a[data-toggle="tab"]', function() {
       ajustarLarguraEditores();
@@ -455,6 +469,14 @@ try {
 
   #div_texto .cke_contents,
   #cke_prontuario .cke_contents {
+    min-height: 320px;
+  }
+
+  #cke_despacho_evolucao {
+    margin-bottom: 15px;
+  }
+
+  #cke_despacho_evolucao .cke_contents {
     min-height: 320px;
   }
 
@@ -696,47 +718,15 @@ try {
       gerar_alergia();
     }
 
-    const LIMITE_CARACTERES = 30;
-
-    function truncarTexto(texto, limite = LIMITE_CARACTERES) {
-      texto = String(texto || "");
-      if (texto.length <= limite) {
-        return { texto: texto, truncado: false };
-      }
-      return { texto: texto.slice(0, limite).trimEnd() + "...", truncado: true };
+    function criarCelulaDescricaoLimitada(conteudo, isHtml = false) {
+      const celula = $("<td style='vertical-align: middle;'>");
+      const descricao = $("<div class='descricao-tabela-limitada'>");
+      if (isHtml) descricao.html(conteudo || "");
+      else descricao.text(conteudo || "");
+      return celula.append(descricao);
     }
 
-    function criarCelulaTruncada(conteudoCompleto, isHtml = false) {
-      const td = $("<td style='vertical-align: middle;'>");
-      const div = $("<div>");
-      const { texto, truncado } = truncarTexto(conteudoCompleto);
-
-      if (isHtml) {
-        div.html(texto);
-      } else {
-        div.text(texto);
-      }
-
-      if (truncado) {
-        div.addClass("texto-truncado")
-          .attr("title", "Clique para ver o texto completo")
-          .on("click", function(e) {
-            e.stopPropagation();
-            $(this).toggleClass("expandido");
-            const expandido = $(this).hasClass("expandido");
-            const conteudo = expandido ? conteudoCompleto : texto;
-            if (isHtml) {
-              $(this).html(conteudo);
-            } else {
-              $(this).text(conteudo);
-            }
-          });
-      }
-
-      return td.append(div);
-    }
-
-    //descricao medica 
+    //descricao medica  
     $(function() {
       var descricao_medica = <?= $descricao_medica ?>;
       $.each(descricao_medica, function(i, item) {
@@ -752,7 +742,7 @@ try {
 
         tr.append($("<td>").text(item.medicoNome));
         tr.append($("<td>").text(item.enfermeiraNome + (item.enfermeiraSobrenome ? ' ' + item.enfermeiraSobrenome : '')));
-        tr.append(criarCelulaTruncada(item.descricao, true));
+        tr.append(criarCelulaDescricaoLimitada(item.descricao, true));
         tr.append($("<td>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento));
         tr.append(
           $("<td class='coluna-status'>")
@@ -780,6 +770,10 @@ try {
 
       aplicarFiltroHistoricoAtendimento();
     });
+
+    // registros de evolucao (aba evolucao)
+    // A listagem será implementada futuramente com DAO e controller próprios,
+    // buscando dados de tabelas específicas de evolução.
 
     function aplicarFiltroHistoricoAtendimento() {
       const filtro = document.getElementById("filtro-historico-atendimento");
@@ -906,8 +900,8 @@ try {
         $("#exibimed")
           .append($("<tr>")
             .append($("<td style='text-align: center; vertical-align: middle;'>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento))
-            .append(criarCelulaTruncada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
-            .append(criarCelulaTruncada(item.descricao))
+            .append(criarCelulaDescricaoLimitada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
+            .append(criarCelulaDescricaoLimitada(item.descricao))
             .append($("<td style='text-align: center; vertical-align: middle;'>")
               .append($("<a onclick='editarStatusMedico(" + item.id_medicacao + ")' href='#'title='Editar'><button class='btn btn-primary' id='teste'><i class='glyphicon glyphicon-pencil'></i></button></a>"))
             )
@@ -1260,22 +1254,15 @@ try {
       white-space: nowrap;
     }
 
-    /* Texto truncado com reticências */
-    .texto-truncado {
-      display: -webkit-box;
-      -webkit-line-clamp: 6;
-      line-clamp: 6;
-      -webkit-box-orient: vertical;
+    /* Limita visualmente descrições longas nas tabelas do histórico e evolução. */
+    .tabela-texto-limitado .descricao-tabela-limitada {
+      max-width: 100%;
       overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      -webkit-box-orient: vertical;
       text-overflow: ellipsis;
-      cursor: pointer;
-    }
-
-    .texto-truncado.expandido {
-      display: block;
-      -webkit-line-clamp: unset;
-      line-clamp: unset;
-      overflow: visible;
     }
 
   </style>
@@ -1381,8 +1368,10 @@ try {
                   <a href="#historico_medico" data-toggle="tab">Histórico do Paciente</a>
                 </li>
                 <li>
-                <li>
                   <a href="#atendimento_medico" data-toggle="tab">Atendimento do Paciente</a>
+                </li>
+                <li>
+                  <a href="#evolucao" data-toggle="tab">Evolução do Paciente</a>
                 </li>
                 <li>
                   <a href="#medicacoes_aplicadas" data-toggle="tab">Medicações Aplicadas</a>
@@ -2172,7 +2161,7 @@ try {
                           </div>
                         </div>
                         <div class="table-responsive" style="overflow-x: auto;">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Médico</th>
@@ -2227,7 +2216,7 @@ try {
                       <div class="form-group">
                         <hr class="dotted short">
                         <div class="table-responsive">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Data do atendimento</th>
@@ -2538,6 +2527,10 @@ try {
                   </div>
                 </div>
 
+                <?php
+                define('PROFILE_PACIENTE_EVOLUCAO_PARCIAL', true);
+                require __DIR__ . '/profile_paciente_evolucao.php';
+                ?>
                 <?php if (!empty($idAtendidoPerfil)): ?>
                 <div id="pareceres" class="tab-pane">
                   <section class="panel">
@@ -2606,6 +2599,7 @@ try {
                       <br>
 
                       <input type="hidden" name="a_enf">
+                    </div>
                   </section>
                 </div>
                 <div id="intercorrencias" class="tab-pane">
@@ -2631,6 +2625,7 @@ try {
                           </tbody>
                         </table>
                       </div>
+                    </div>
                   </section>
                 </div>
 
@@ -4100,21 +4095,21 @@ try {
         carregarDocumentosParaDownload(<?= (int)$id_fichamedica ?>);
       });
 
-
-
       var editor2 = CKEDITOR.replace('prontuario', {
         readOnly: true,
-        width: '100%'
-      });
-
-      editor2.on('required', function(e) {
-        mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
-        e.cancel();
+        width: '100%',
+        resize_enabled: false,
+        toolbarCanCollapse: false
       });
 
       editor2.on('instanceReady', function() {
         ajustarLarguraEditores();
         ajustarEspacamentoConteudoEditor(editor2);
+      });
+
+      editor2.on('required', function(e) {
+        mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
+        e.cancel();
       });
 
 

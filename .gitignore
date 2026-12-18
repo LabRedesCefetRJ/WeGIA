@@ -1,6 +1,5 @@
 web/config.php
 web/node_modules
-api/config.php
 BD/.idea/
 web/html/contribuicao/pdfs/
 web/html/socio/sistema/tabelas/
@@ -8,4 +7,3 @@ web/html/seguranca/ips_bloqueados.json
 web/node_modules/
 api/vendor/
 api/logs/*.log
-
