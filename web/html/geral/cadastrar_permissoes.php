@@ -128,12 +128,43 @@ extract($_SESSION);
 			let Funcionarios = <?= $pessoas_com_cargo ?>;
 
 			$.each(Almoxarifado, function(i, item) {
-				$("#id_almoxarifado")
-					.append($('<option value="' + item.id_almoxarifado + '"/>')
-						.text(`${item.id_almoxarifado} | ${item.descricao_almoxarifado}`)
-					)
+				let checkbox = $('<input>', {
+					type: 'checkbox',
+					name: 'id_almoxarifado[]',
+					value: item.id_almoxarifado,
+					class: 'almoxarifado-checkbox'
+				});
+
+				let label = $('<label>').append(
+					checkbox,
+					' ' + item.id_almoxarifado + ' | ' + item.descricao_almoxarifado
+				);
+
+				let div = $('<div>', {
+					class: 'checkbox'
+				}).append(label);
+
+				$("#lista_almoxarifados").append(div);
+			});
+			$("#selecionar_todos_almoxarifados").on("change", function() {
+
+				$(".almoxarifado-checkbox").prop("checked", this.checked);
+
 			});
 
+			// Atualizar o estado de "Selecionar todos"
+			$(document).on("change", ".almoxarifado-checkbox", function() {
+
+				let total = $(".almoxarifado-checkbox").length;
+				let selecionados = $(".almoxarifado-checkbox:checked").length;
+
+				$("#selecionar_todos_almoxarifados")
+					.prop("checked", total > 0 && total === selecionados);
+
+				$("#selecionar_todos_almoxarifados")
+					.prop("indeterminate", selecionados > 0 && selecionados < total);
+
+			});
 			$.each(Funcionarios, function(i, item) {
 				// Almoxarife é vinculado a funcionário: voluntários (sem id_funcionario) ficam de fora
 				if (!item.id_funcionario) {
@@ -236,6 +267,14 @@ extract($_SESSION);
 													<label class="col-md-3 control-label" for="inputSuccess">Recurso</label>
 													<div class="col-md-6">
 														<?php
+														echo "
+														<div class='checkbox'>
+															<label>
+																<input type='checkbox' id='selecionar_todos_recursos'>
+																<strong>Selecionar todos</strong>
+															</label>
+														</div>
+														";
 														while ($row = $recurso->fetch_array(MYSQLI_NUM)) {
 															echo "<div class='checkbox'> <label><input id='recurso_" . $row[0] . "' class='recurso' name='recurso[]' type='checkbox' value=" . $row[0] . ">" . $row[1] . "</label> </div>";
 														}
@@ -279,6 +318,7 @@ extract($_SESSION);
 								<div id="almoxarife" class="tab-pane" role="tabpanel">
 									<fieldset>
 										<form action="../matPat/adicionar_almoxarife.php" method="post">
+											<?= Csrf::inputField() ?>
 											<div class="form-group">
 												<label class="col-md-3 control-label" for="inputSuccess">Funcionário</label>
 												<a href="../funcionario/cadastro_funcionario.php">
@@ -297,9 +337,14 @@ extract($_SESSION);
 													<i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i>
 												</a>
 												<div class="col-md-6">
-													<select name="id_almoxarifado" id="id_almoxarifado" class="form-control input-lg mb-md">
-														<option selected disabled value="blank">Selecionar</option>
-													</select>
+													<div class="checkbox">
+														<label>
+															<input type="checkbox" id="selecionar_todos_almoxarifados">
+															<strong>Selecionar todos</strong>
+														</label>
+													</div>
+
+													<div id="lista_almoxarifados"></div>
 												</div>
 											</div>
 
@@ -353,14 +398,22 @@ extract($_SESSION);
 			window.history.replaceState({}, document.title, window.location.pathname);
 		}
 	});
+	function atualizarCheckboxSelecionarTodos() {
+		const recursos = $(".recurso");
+		const total = recursos.length;
+		const selecionados = recursos.filter(":checked").length;
 
+		$("#selecionar_todos_recursos")
+			.prop("checked", total > 0 && selecionados === total)
+			.prop("indeterminate", selecionados > 0 && selecionados < total);
+	}
 	function atualizarEstadoPermissoes(recursosExistentes) {
 		$(".recurso").prop("disabled", false).prop("checked", false);
 
 		for (const recursoId of recursosExistentes) {
 			$("#recurso_" + recursoId).prop("checked", true).prop("disabled", true);
 		}
-
+		atualizarCheckboxSelecionarTodos();
 		const totalRecursos = $(".recurso").length;
 		const todasPermissoesCadastradas = totalRecursos > 0 && recursosExistentes.length >= totalRecursos;
 
@@ -418,7 +471,17 @@ extract($_SESSION);
 	}
 
 	$(document).ready(function() {
-		$("#formulario").on("submit", function(e) {
+	$("#selecionar_todos_recursos").on("change", function() {
+		$(".recurso:not(:disabled)").prop("checked", this.checked);
+
+		atualizarCheckboxSelecionarTodos();
+	});
+
+	// Atualizar a caixa geral quando um recurso individual for alterado
+	$(document).on("change", ".recurso", function() {
+		atualizarCheckboxSelecionarTodos();
+	});
+			$("#formulario").on("submit", function(e) {
 			const todasPermissoesCadastradas = $("#enviar").data("todas-permissoes") === true;
 
 			if (todasPermissoesCadastradas) {
