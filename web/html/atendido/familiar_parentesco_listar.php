@@ -9,12 +9,12 @@ if (!isset($_SESSION["usuario"])) {
 
 // Verifica Permissão do Usuário
 require_once '../permissao/permissao.php';
-permissao($_SESSION['id_pessoa'], 11, 7);
+permissao($_SESSION['id_pessoa'], 12, 7);
 
 require_once "../../dao/Conexao.php";
 try {
     $pdo = Conexao::connect();
-    $parentesco = $pdo->query("SELECT * FROM atendido_parentesco ORDER BY parentesco ASC;");
+    $parentesco = $pdo->query("SELECT id_parentesco AS idatendido_parentesco, descricao AS parentesco FROM parentesco ORDER BY descricao ASC;");
     $parentesco = $parentesco->fetchAll(PDO::FETCH_ASSOC);
     $parentesco = json_encode($parentesco);
     echo $parentesco;

@@ -74,7 +74,7 @@ $fieldErrors = getSessionFormErrors();
   <link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
   <link rel="icon" href="<?php display_campo("Logo", 'file'); ?>" type="image/x-icon">
   <link rel="stylesheet" href="../../css/pessoas/funcionarios/cadastro_dependente.css">
-  
+
 
   <!-- Theme CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
@@ -164,7 +164,7 @@ $fieldErrors = getSessionFormErrors();
                       type="email"
                       class="form-control"
                       name="email"
-                      id="email"
+                      id="email" value="<?= htmlspecialchars($oldInput['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                       placeholder="Ex: usuario@email.com">
                   </div>
                 </div>
@@ -177,13 +177,13 @@ $fieldErrors = getSessionFormErrors();
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="nascimento">Nascimento<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
-                    <input type="date" placeholder="dd/mm/aaaa" maxlength="10" class="form-control" name="nascimento" id="nascimento" max=<?php echo date('Y-m-d'); ?> value="<?= htmlspecialchars($oldInput['nascimento'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="date" placeholder="dd/mm/aaaa" maxlength="10" class="form-control" name="nascimento" id="nascimento" required max=<?php echo date('Y-m-d'); ?> value="<?= htmlspecialchars($oldInput['nascimento'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                   </div>
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="parentesco">Parentesco<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
-                    <select name="id_parentesco" id="parentesco">
+                    <select name="id_parentesco" id="parentesco" required>
                     </select>
                     <a onclick="adicionarParentesco()" style="margin: 0 20px;" aria-label="Adicionar parentesco"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                   </div>
@@ -202,19 +202,19 @@ $fieldErrors = getSessionFormErrors();
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="rg">Número do RG</label>
                   <div class="col-md-6">
-                    <input type="text" class="form-control" name="rg" id="rg" onkeypress="return Onlynumbers(event)" placeholder="Ex: 22.222.222-2" onkeyup="mascara('##.###.###-#',this,event)">
+                    <input type="text" class="form-control" name="rg" id="rg" value="<?= htmlspecialchars($oldInput['rg'] ?? '', ENT_QUOTES, 'UTF-8') ?>" onkeypress="return Onlynumbers(event)" placeholder="Ex: 22.222.222-2" onkeyup="mascara('##.###.###-#',this,event)">
                   </div>
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="orgao_emissor">Órgão Emissor</label>
                   <div class="col-md-6">
-                    <input type="text" class="form-control" name="orgao_emissor" id="orgao_emissor" onkeypress="return Onlychars(event)">
+                    <input type="text" class="form-control" name="orgao_emissor" id="orgao_emissor" value="<?= htmlspecialchars($oldInput['orgao_emissor'] ?? '', ENT_QUOTES, 'UTF-8') ?>" onkeypress="return Onlychars(event)">
                   </div>
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="data_expedicao">Data de expedição</label>
                   <div class="col-md-6">
-                    <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_expedicao" id="data_expedicao" max=<?php echo date('Y-m-d'); ?> disabled>
+                    <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_expedicao" id="data_expedicao" value="<?= htmlspecialchars($oldInput['data_expedicao'] ?? '', ENT_QUOTES, 'UTF-8') ?>" max=<?php echo date('Y-m-d'); ?> disabled>
                     <p id="dataNascInvalida" style="display: block; color: #b30000">Selecione a data de nascimento primeiro!</p>
                   </div>
                 </div>
@@ -229,7 +229,7 @@ $fieldErrors = getSessionFormErrors();
 
             <div class="modal-footer">
               <input type="reset" class="btn btn-default">
-              <input type="submit" value="Enviar" class="btn btn-primary">
+              <input type="submit" id="enviar" value="Enviar" class="btn btn-primary">
             </div>
 
             </form>
@@ -288,7 +288,6 @@ $fieldErrors = getSessionFormErrors();
       var btn = $("#enviar");
       var cpf_cadastrado = (<?php echo $_SESSION['cpf_funcionario']; ?>);
       var cpf = (($("#cpf").val()).replaceAll(".", "")).replaceAll("-", "");
-      console.log(this);
       $.each(cpf_cadastrado, function(i, item) {
         if (item.cpf == cpf) {
           alert("Cadastro não realizado! O CPF informado já está cadastrado no sistema");
@@ -439,28 +438,6 @@ $fieldErrors = getSessionFormErrors();
       }
     }
 
-    function adicionarParentesco() {
-      url = 'dependente_parentesco_adicionar.php';
-      var descricao = window.prompt("Cadastre um novo tipo de Parentesco:");
-      if (!descricao) {
-        return
-      }
-      descricao = descricao.trim();
-      if (descricao == '') {
-        return
-      }
-      data = 'descricao=' + descricao;
-      $.ajax({
-        type: "POST",
-        url: url,
-        data: data,
-        success: function(response) {
-          gerarParentesco();
-        },
-        dataType: 'text'
-      })
-    }
-
     // Delimitando a data mínima para a data de expedição da identidade por meio da data de nascimento
     $("#nascimento").on('change', function() {
       if ($(this).val()) {
@@ -587,7 +564,10 @@ $fieldErrors = getSessionFormErrors();
   <script>
     //Carregar os parentescos no select do modal de dependentes
     document.addEventListener('DOMContentLoaded', function() {
-      gerarParentesco();
+      if ($('#nascimento').val()) {
+        $('#nascimento').trigger('change');
+      }
+      gerarParentesco(<?= json_encode($oldInput['id_parentesco'] ?? $parentescoPrevio) ?>);
     });
   </script>
 

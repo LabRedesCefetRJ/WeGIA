@@ -9,32 +9,24 @@ if (!isset($_SESSION["usuario"])) {
 
 // Verifica Permissão do Usuário
 require_once '../permissao/permissao.php';
-permissao($_SESSION['id_pessoa'], 11, 7);
+permissao($_SESSION['id_pessoa'], 12, 7);
 
 
-require_once "../../dao/Conexao.php";
-
-$id_dependente = trim($_POST["id_dependente"]);
-
-if(!$id_dependente || !is_numeric($id_dependente)){
+require_once '../../dao/FamiliarDAO.php';
+require_once '../../dao/Conexao.php';
+$id = filter_input(INPUT_POST, 'id_dependente', FILTER_VALIDATE_INT);
+if ($id < 1) {
     http_response_code(400);
-    exit('Erro, o id fornecido para um familiar não é válido.');
+    exit;
 }
 
 try {
-    $pdo = Conexao::connect();
-    $dependente = $pdo->query("SELECT *, ap.parentesco AS parentesco
-FROM atendido_familiares af
-LEFT JOIN pessoa p ON p.id_pessoa = af.pessoa_id_pessoa
-INNER JOIN filiacao fil ON fil.id_filiacao = af.id_filiacao
-INNER JOIN parentesco ap ON ap.id_parentesco = fil.id_parentesco
-WHERE af.idatendido_familiares= $id_dependente;");
-    $dependente = $dependente->fetchAll(PDO::FETCH_ASSOC)[0];
-    $dependente = json_encode($dependente);
-    http_response_code(200);
-    echo $dependente;
+    $dados = (new FamiliarDAO(Conexao::connect()))->buscarPorId($id);
+    if (!$dados) {
+        http_response_code(404);
+    }
+    echo json_encode($dados);
 } catch (PDOException $e) {
     http_response_code(500);
-    $msgErro = 'Erro ao listar familiar: ' . $e->getMessage();
-    echo json_encode(['erro' => $msgErro]);
+    echo json_encode(['erro' => 'Erro ao consultar o cadastro.']);
 }

@@ -15,7 +15,7 @@ require_once "../../dao/Conexao.php";
 
 try{
     $pdo = Conexao::connect();
-    $resultado = $pdo->query("SELECT * FROM funcionario_dependente_parentesco ORDER BY descricao ASC;");
+    $resultado = $pdo->query("SELECT * FROM parentesco ORDER BY descricao ASC;");
     $parentescos = $resultado->fetchAll(PDO::FETCH_ASSOC);
     
     foreach($parentescos as $index => $parentesco){

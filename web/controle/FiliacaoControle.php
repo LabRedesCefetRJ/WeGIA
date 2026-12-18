@@ -4,15 +4,27 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'dao' . DIRECTORY_SEPARATOR . 'FiliacaoDAO.php';
 
+require_once dirname(__DIR__) . '/html/geral/msg.php';
+
 class FiliacaoControle
 {
-    private function validarAcessoEFormulario(int $idFiliado, int $idFuncionario, FiliacaoDAO $dao): array
+    private function mensagemErro(Exception $erro): string
     {
-        if ($idFiliado < 1 || $idFuncionario < 1) {
+        if ($erro instanceof PDOException) {
+            return ($erro->errorInfo[1] ?? null) === 1062
+                ? 'Filiação ou CPF já cadastrado.'
+                : 'Não foi possível concluir a operação de filiação.';
+        }
+        return $erro->getMessage();
+    }
+
+    private function validarAcessoEFormulario(int $idFiliacao, int $idFuncionario, FiliacaoDAO $dao): array
+    {
+        if ($idFiliacao < 1 || $idFuncionario < 1) {
             throw new InvalidArgumentException('Os dados da filiação informada não são válidos.', 400);
         }
 
-        $filiacao = $dao->buscarFiliacaoAutorizada($idFiliado, $idFuncionario);
+        $filiacao = $dao->buscarFiliacaoAutorizada($idFiliacao, $idFuncionario);
         if (!$filiacao) {
             throw new InvalidArgumentException('A filiação não foi encontrada.', 404);
         }
@@ -20,9 +32,9 @@ class FiliacaoControle
         return $filiacao;
     }
 
-    private function redirecionarEdicao(int $idFiliado, int $idFuncionario, string $aba = 'informacoes-pessoais'): void
+    private function redirecionarEdicao(int $idFiliacao, int $idFuncionario, string $aba = 'informacoes-pessoais'): void
     {
-        header('Location: ../html/funcionario/filiacao_editar.php?id_filiado=' . urlencode((string)$idFiliado) . '&id_funcionario=' . urlencode((string)$idFuncionario) . '#' . $aba);
+        header('Location: ../html/funcionario/filiacao_editar.php?id_filiacao=' . urlencode((string)$idFiliacao) . '&id_funcionario=' . urlencode((string)$idFuncionario) . '#' . $aba);
         exit;
     }
 
@@ -33,15 +45,15 @@ class FiliacaoControle
             echo json_encode([]);
             return;
         }
-        
+
         $dao = new FiliacaoDAO();
         $pessoa = $dao->buscarPessoaPorCpf($cpf);
-        
+
         header('Content-Type: application/json');
         echo json_encode($pessoa ?: []);
     }
 
-    private function validarDados(int $idFuncionario, int $idParentesco, string $nome, string $email): void
+    private function validarDados(int $idFuncionario, int $idParentesco, string $nome, string $sobrenome, string $email, string $cpf, string $telefone): void
     {
         if ($idFuncionario < 1) {
             throw new InvalidArgumentException('O id do funcionário informado não é válido.', 400);
@@ -50,6 +62,13 @@ class FiliacaoControle
             throw new InvalidArgumentException('Selecione um parentesco válido.', 412);
         }
         Util::validarNomePessoaOuLancar($nome, 'nome', 412);
+        Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 412);
+        if ($cpf !== '' && !Util::validarCPF($cpf)) {
+            throw new InvalidArgumentException('CPF inválido.', 412);
+        }
+        if ($telefone !== '' && !Util::validarTelefone($telefone)) {
+            throw new InvalidArgumentException('Telefone inválido.', 412);
+        }
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new InvalidArgumentException('O e-mail informado não é válido.', 412);
         }
@@ -73,7 +92,7 @@ class FiliacaoControle
             if (!Csrf::validateToken($_POST['csrf_token'] ?? '')) {
                 throw new InvalidArgumentException('Token de segurança inválido.', 400);
             }
-            $this->validarDados((int)$idFuncionario, (int)$idParentesco, $nome, $email);
+            $this->validarDados((int)$idFuncionario, (int)$idParentesco, $nome, $sobrenome, $email, $cpf, $telefone);
 
             $dao = new FiliacaoDAO();
             $dao->cadastrarFiliacao((int)$idFuncionario, (int)$idParentesco, (int)$idFiliado, $cpf, $genero, $nome, $sobrenome, $email, $telefone);
@@ -81,7 +100,11 @@ class FiliacaoControle
             $_SESSION['msg'] = 'Filiação adicionada com sucesso!';
             $_SESSION['tipo'] = 'success';
         } catch (Exception $e) {
-            $_SESSION['msg'] = $e->getMessage();
+            setSessionFormData(array_intersect_key($_POST, array_flip([
+                'cpf', 'id_filiado', 'nome', 'sobrenome', 'id_parentesco', 'genero', 'email', 'telefone',
+            ])));
+            setSessionOpenModal('filiacaoFormModal');
+            $_SESSION['msg'] = $this->mensagemErro($e);
             $_SESSION['tipo'] = 'err';
         }
 
@@ -91,7 +114,7 @@ class FiliacaoControle
 
     public function editar(): void
     {
-        $idFiliado = filter_input(INPUT_POST, 'id_filiado', FILTER_VALIDATE_INT);
+        $idFiliacao = filter_input(INPUT_POST, 'id_filiacao', FILTER_VALIDATE_INT);
         $idFuncionario = filter_input(INPUT_POST, 'id_funcionario', FILTER_VALIDATE_INT);
         $idParentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_VALIDATE_INT);
         $cpf = trim((string)filter_input(INPUT_POST, 'cpf', FILTER_SANITIZE_SPECIAL_CHARS));
@@ -106,21 +129,21 @@ class FiliacaoControle
             if (!Csrf::validateToken($_POST['csrf_token'] ?? '')) {
                 throw new InvalidArgumentException('Token de segurança inválido.', 400);
             }
-            if (!$idFiliado || $idFiliado < 1) {
+            if (!$idFiliacao || $idFiliacao < 1) {
                 throw new InvalidArgumentException('O id da filiação informado não é válido.', 400);
             }
-            $this->validarDados((int)$idFuncionario, (int)$idParentesco, $nome, $email);
+            $this->validarDados((int)$idFuncionario, (int)$idParentesco, $nome, $sobrenome, $email, $cpf, $telefone);
 
             $dao = new FiliacaoDAO();
-            $rowCount = $dao->editar((int)$idFiliado, (int)$idFuncionario, (int)$idParentesco, $cpf, $genero, $nome, $sobrenome, $email, $telefone);
-            
-            if ($rowCount !== 1) {
+            $rowCount = $dao->editar((int)$idFiliacao, (int)$idFuncionario, (int)$idParentesco, $cpf, $genero, $nome, $sobrenome, $email, $telefone);
+
+            if ($rowCount < 1) {
                 throw new InvalidArgumentException('A filiação não foi encontrada ou não foi alterada.', 404);
             }
             $_SESSION['msg'] = 'Filiação atualizada com sucesso!';
             $_SESSION['tipo'] = 'success';
         } catch (Exception $e) {
-            $_SESSION['msg'] = $e->getMessage();
+            $_SESSION['msg'] = $this->mensagemErro($e);
             $_SESSION['tipo'] = 'err';
         }
 
@@ -130,7 +153,7 @@ class FiliacaoControle
 
     public function editarInfoPessoal(): void
     {
-        $idFiliado = (int)filter_input(INPUT_POST, 'id_filiado', FILTER_VALIDATE_INT);
+        $idFiliacao = (int)filter_input(INPUT_POST, 'id_filiacao', FILTER_VALIDATE_INT);
         $idFuncionario = (int)filter_input(INPUT_POST, 'id_funcionario', FILTER_VALIDATE_INT);
         $idParentesco = (int)filter_input(INPUT_POST, 'id_parentesco', FILTER_VALIDATE_INT);
         $nome = trim((string)filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
@@ -147,11 +170,12 @@ class FiliacaoControle
             if ($idParentesco < 1) {
                 throw new InvalidArgumentException('Selecione um parentesco válido.', 412);
             }
-            
+
             $dao = new FiliacaoDAO();
-            $this->validarAcessoEFormulario($idFiliado, $idFuncionario, $dao);
-            
+            $this->validarAcessoEFormulario($idFiliacao, $idFuncionario, $dao);
+
             Util::validarNomePessoaOuLancar($nome, 'nome', 412);
+            Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 412);
 
             if ($genero !== null && $genero !== '' && !Util::validarGenero($genero)) {
                 throw new InvalidArgumentException('O gênero informado não é válido.', 412);
@@ -169,21 +193,21 @@ class FiliacaoControle
                 }
             }
 
-            $dao->editarInfoPessoal($idFiliado, $idFuncionario, $idParentesco, $nome, $sobrenome, $genero, $email, $telefone, $dataNascimento);
-            
+            $dao->editarInfoPessoal($idFiliacao, $idFuncionario, $idParentesco, $nome, $sobrenome, $genero, $email, $telefone, $dataNascimento);
+
             $_SESSION['msg'] = 'Informações pessoais atualizadas!';
             $_SESSION['tipo'] = 'success';
         } catch (Exception $e) {
-            $_SESSION['msg'] = $e->getMessage();
+            $_SESSION['msg'] = $this->mensagemErro($e);
             $_SESSION['tipo'] = 'err';
         }
 
-        $this->redirecionarEdicao($idFiliado, $idFuncionario, 'informacoes-pessoais');
+        $this->redirecionarEdicao($idFiliacao, $idFuncionario, 'informacoes-pessoais');
     }
 
     public function editarDocumentacao(): void
     {
-        $idFiliado = (int)filter_input(INPUT_POST, 'id_filiado', FILTER_VALIDATE_INT);
+        $idFiliacao = (int)filter_input(INPUT_POST, 'id_filiacao', FILTER_VALIDATE_INT);
         $idFuncionario = (int)filter_input(INPUT_POST, 'id_funcionario', FILTER_VALIDATE_INT);
         $cpf = trim((string)filter_input(INPUT_POST, 'cpf', FILTER_SANITIZE_SPECIAL_CHARS));
         $rg = trim((string)filter_input(INPUT_POST, 'rg', FILTER_SANITIZE_SPECIAL_CHARS));
@@ -194,9 +218,9 @@ class FiliacaoControle
             if (!Csrf::validateToken($_POST['csrf_token'] ?? '')) {
                 throw new InvalidArgumentException('Token de segurança inválido.', 400);
             }
-            
+
             $dao = new FiliacaoDAO();
-            $filiacao = $this->validarAcessoEFormulario($idFiliado, $idFuncionario, $dao);
+            $filiacao = $this->validarAcessoEFormulario($idFiliacao, $idFuncionario, $dao);
 
             if ($cpf !== '' && !Util::validarCPF($cpf)) {
                 throw new InvalidArgumentException('O CPF informado não é válido.', 412);
@@ -211,21 +235,21 @@ class FiliacaoControle
                 }
             }
 
-            $dao->editarDocumentacao($idFiliado, $idFuncionario, $cpf, $rg, $orgaoEmissor, $dataExpedicao);
-            
+            $dao->editarDocumentacao($idFiliacao, $idFuncionario, $cpf, $rg, $orgaoEmissor, $dataExpedicao);
+
             $_SESSION['msg'] = 'Documentação atualizada!';
             $_SESSION['tipo'] = 'success';
         } catch (Exception $e) {
-            $_SESSION['msg'] = $e->getMessage();
+            $_SESSION['msg'] = $this->mensagemErro($e);
             $_SESSION['tipo'] = 'err';
         }
 
-        $this->redirecionarEdicao($idFiliado, $idFuncionario, 'documentacao');
+        $this->redirecionarEdicao($idFiliacao, $idFuncionario, 'documentacao');
     }
 
     public function editarEndereco(): void
     {
-        $idFiliado = (int)filter_input(INPUT_POST, 'id_filiado', FILTER_VALIDATE_INT);
+        $idFiliacao = (int)filter_input(INPUT_POST, 'id_filiacao', FILTER_VALIDATE_INT);
         $idFuncionario = (int)filter_input(INPUT_POST, 'id_funcionario', FILTER_VALIDATE_INT);
         $cep = trim((string)filter_input(INPUT_POST, 'cep', FILTER_UNSAFE_RAW));
         $estado = trim((string)filter_input(INPUT_POST, 'estado', FILTER_UNSAFE_RAW));
@@ -240,29 +264,29 @@ class FiliacaoControle
             if (!Csrf::validateToken($_POST['csrf_token'] ?? '')) {
                 throw new InvalidArgumentException('Token de segurança inválido.', 400);
             }
-            
+
             $dao = new FiliacaoDAO();
-            $this->validarAcessoEFormulario($idFiliado, $idFuncionario, $dao);
-            
+            $this->validarAcessoEFormulario($idFiliacao, $idFuncionario, $dao);
+
             if ($cep !== '' && !preg_match('/^\d{5}-?\d{3}$/', $cep)) {
                 throw new InvalidArgumentException('O CEP informado não está em um formato válido.', 412);
             }
 
-            $dao->editarEndereco($idFiliado, $idFuncionario, $cep, $estado, $cidade, $bairro, $logradouro, $numero, $complemento, $ibge);
-            
+            $dao->editarEndereco($idFiliacao, $idFuncionario, $cep, $estado, $cidade, $bairro, $logradouro, $numero, $complemento, $ibge);
+
             $_SESSION['msg'] = 'Endereço atualizado!';
             $_SESSION['tipo'] = 'success';
         } catch (Exception $e) {
-            $_SESSION['msg'] = $e->getMessage();
+            $_SESSION['msg'] = $this->mensagemErro($e);
             $_SESSION['tipo'] = 'err';
         }
 
-        $this->redirecionarEdicao($idFiliado, $idFuncionario, 'endereco');
+        $this->redirecionarEdicao($idFiliacao, $idFuncionario, 'endereco');
     }
 
     public function excluir(): void
     {
-        $idFiliado = filter_input(INPUT_POST, 'id_filiado', FILTER_VALIDATE_INT);
+        $idFiliacao = filter_input(INPUT_POST, 'id_filiacao', FILTER_VALIDATE_INT);
         $idFuncionario = filter_input(INPUT_POST, 'id_funcionario', FILTER_VALIDATE_INT);
         $redirect = '../html/funcionario/profile_funcionario.php?id_funcionario=' . urlencode((string)$idFuncionario) . '#filiacao';
 
@@ -270,24 +294,24 @@ class FiliacaoControle
             if (!Csrf::validateToken($_POST['csrf_token'] ?? '')) {
                 throw new InvalidArgumentException('Token de segurança inválido.', 400);
             }
-            if (!$idFiliado || !$idFuncionario || $idFuncionario < 1) {
+            if (!$idFiliacao || !$idFuncionario || $idFuncionario < 1) {
                 throw new InvalidArgumentException('Os dados da filiação informada não são válidos.', 400);
             }
 
             $dao = new FiliacaoDAO();
-            $rowCount = $dao->excluir((int)$idFiliado, (int)$idFuncionario);
-            
+            $rowCount = $dao->excluir((int)$idFiliacao, (int)$idFuncionario);
+
             if ($rowCount !== 1) {
                 throw new InvalidArgumentException('A filiação não foi encontrada.', 404);
             }
-            
+
             $_SESSION['msg'] = 'Filiação excluída com sucesso!';
             $_SESSION['tipo'] = 'success';
         } catch (Exception $e) {
-            $_SESSION['msg'] = $e->getMessage();
+            $_SESSION['msg'] = $this->mensagemErro($e);
             $_SESSION['tipo'] = 'err';
         }
- 
+
         header("Location: $redirect");
         exit;
     }

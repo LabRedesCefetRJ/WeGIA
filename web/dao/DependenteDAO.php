@@ -10,12 +10,17 @@ class DependenteDAO
         $this->pdo = $pdo ?: Conexao::connect();
     }
 
-    public function alterarInfoPessoal(Dependente $dependente)
+    public function alterarInfoPessoal(Dependente $dependente, int $idParentesco)
     {
+        require_once __DIR__ . '/ParentescoDAO.php';
+        if (!(new ParentescoDAO($this->pdo))->buscarParentescoPorId($idParentesco)) {
+            throw new InvalidArgumentException('Parentesco inválido.');
+        }
         $stmt = $this->pdo->prepare("UPDATE pessoa p
             JOIN funcionario_dependentes fd 
                 ON p.id_pessoa = fd.id_pessoa
-            SET p.nome = :nome,
+            SET fd.id_parentesco = :id_parentesco,
+                p.nome = :nome,
                 p.sobrenome = :sobrenome,
                 p.sexo = :sexo,
                 p.data_nascimento = :nascimento,
@@ -24,10 +29,11 @@ class DependenteDAO
             WHERE fd.id_dependente = :id_dependente;
         ");
 
+        $stmt->bindValue(':id_parentesco', $idParentesco, PDO::PARAM_INT);
         $stmt->bindValue(':nome', $dependente->getNome(), PDO::PARAM_STR);
         $stmt->bindValue(':sobrenome', $dependente->getSobrenome(), PDO::PARAM_STR);
-        $stmt->bindValue(':sexo', $dependente->getSexo(), PDO::PARAM_STR_CHAR);
-        $stmt->bindValue(':nascimento', $dependente->getDataNascimento()->format('Y-m-d'), PDO::PARAM_STR);
+        $stmt->bindValue(':sexo', $dependente->getSexo(), PDO::PARAM_STR);
+        $stmt->bindValue(':nascimento', $dependente->getDataNascimento()?->format('Y-m-d'), PDO::PARAM_STR);
         $stmt->bindValue(':email', $dependente->getEmail());
         $stmt->bindValue(':telefone', $dependente->getTelefone());
         $stmt->bindValue(':id_dependente', $dependente->getId(), PDO::PARAM_INT);
@@ -37,9 +43,6 @@ class DependenteDAO
 
     public function buscarPorId(int $id_dependente): ?array
     {
-        error_log(">>> ENTROU buscarPorId <<<");
-        error_log(">>> ID DEPENDENTE: " . $id_dependente);
-        
         $sql = "SELECT fdep.*,
                     p.cpf,
                     p.nome,
@@ -70,16 +73,8 @@ class DependenteDAO
                 LEFT JOIN pessoa p
                     ON p.id_pessoa = fdep.id_pessoa
 
-                LEFT JOIN filiacao fil
-                    ON fil.id_filiado = fdep.id_pessoa
-                    AND fil.id_pessoa = (
-                        SELECT f.id_pessoa
-                        FROM funcionario f
-                        WHERE f.id_funcionario = fdep.id_funcionario
-                    )
-
-                LEFT JOIN funcionario_dependente_parentesco pfil
-                    ON pfil.id_parentesco = fil.id_parentesco
+                LEFT JOIN parentesco pfil
+                    ON pfil.id_parentesco = fdep.id_parentesco
 
                 JOIN funcionario f
                     ON fdep.id_funcionario = f.id_funcionario

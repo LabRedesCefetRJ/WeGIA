@@ -19,12 +19,12 @@ try {
     require_once '../../dao/Conexao.php';
     $pdo = Conexao::connect();
 
-    $id = filter_input(INPUT_GET, 'id_pessoa', FILTER_SANITIZE_NUMBER_INT);
+    $id = filter_input(INPUT_GET, 'id_pessoa', FILTER_VALIDATE_INT);
     $rg = trim(filter_input(INPUT_POST, 'rg', FILTER_SANITIZE_SPECIAL_CHARS));
     $orgao_emissor = trim(filter_input(INPUT_POST, 'orgao_emissor', FILTER_SANITIZE_SPECIAL_CHARS));
     $cpf = trim(filter_input(INPUT_POST, 'cpf', FILTER_SANITIZE_SPECIAL_CHARS));
     $data_expedicao = trim(filter_input(INPUT_POST, 'data_expedicao', FILTER_UNSAFE_RAW));
-    $idatendido_familiares = filter_input(INPUT_GET, 'idatendido_familiares', FILTER_SANITIZE_NUMBER_INT);
+    $idatendido_familiares = filter_input(INPUT_GET, 'idatendido_familiares', FILTER_VALIDATE_INT);
 
     if ($data_expedicao) {
         // Buscar data de nascimento atual da pessoa
@@ -33,11 +33,11 @@ try {
         $stmt_nascimento->bindParam(':id_pessoa', $id);
         $stmt_nascimento->execute();
         $pessoa = $stmt_nascimento->fetch(PDO::FETCH_ASSOC);
-        
+
         if ($pessoa && $pessoa['data_nascimento']) {
             $data_nascimento = new DateTime($pessoa['data_nascimento']);
             $data_expedicao_obj = new DateTime($data_expedicao);
-            
+
             if ($data_expedicao_obj <= $data_nascimento) {
                 throw new InvalidArgumentException('Erro: A data de expedição do documento não pode ser anterior ou igual à data de nascimento!', 400);
             }
@@ -83,15 +83,18 @@ try {
         throw new InvalidArgumentException('O id do familiar informado é inválido.', 400);
     }
 
-    $sql = "UPDATE pessoa SET orgao_emissor=:orgao_emissor, data_expedicao=:data_expedicao, registro_geral=:registro_geral, cpf=:cpf WHERE id_pessoa = :id";
+    $sql = "UPDATE pessoa p JOIN funcionario_dependentes v ON v.id_pessoa = p.id_pessoa
+        SET orgao_emissor=:orgao_emissor, data_expedicao=:data_expedicao, registro_geral=:registro_geral, cpf=:cpf
+        WHERE p.id_pessoa = :id AND v.id_dependente = :vinculo";
 
     $pessoa = $pdo->prepare($sql);
+    $pessoa->bindValue(":vinculo", $idatendido_familiares, PDO::PARAM_INT);
     $pessoa->bindValue(":id", $id, PDO::PARAM_INT);
     $pessoa->bindValue(":orgao_emissor", $orgao_emissor, PDO::PARAM_STR);
     $pessoa->bindValue(":data_expedicao", $data_expedicao, PDO::PARAM_STR);
     $pessoa->bindValue(":cpf", $cpf, PDO::PARAM_STR);
     $pessoa->bindValue(":registro_geral", $rg, PDO::PARAM_STR);
-    
+
     if (!$pessoa->execute()) {
         throw new PDOException('Falha ao executar a consulta', 500);
     }
@@ -99,7 +102,6 @@ try {
     header("Location: profile_dependente.php?id_dependente=$idatendido_familiares");
     exit;
 } catch (Exception $e) {
-    error_log("[ERRO] {$e->getMessage()} em {$e->getFile()} na linha {$e->getLine()}");
     if ($e instanceof PDOException && $e->getCode() == 23000) {
         $_SESSION['msg'] = "Erro: Já existe uma pessoa cadastrada com o CPF informado.";
         $_SESSION['tipo'] = 'error';

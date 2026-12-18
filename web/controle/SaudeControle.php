@@ -54,12 +54,6 @@ class SaudeControle
         if ((!isset($dataExpedicao)) || (empty($dataExpedicao))) {
             $dataExpedicao = "";
         }
-        if ((!isset($nomePai)) || (empty($nomePai))) {
-            $nomePai = '';
-        }
-        if ((!isset($nomeMae)) || (empty($nomeMae))) {
-            $nomeMae = '';
-        }
         if ((!isset($tipoSanguineo)) || (empty($tipoSanguineo))) {
             $tipoSanguineo = '';
         }
@@ -100,7 +94,7 @@ class SaudeControle
             unset($_SESSION['imagem']);
         }
         
-        $saude = new Saude($cpf, $nome, $sobrenome, $sexo, $dataNascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $nomeMae, $nomePai, $tipoSanguineo, '', '', $telefone, $imagem, $cep, $estado, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
+        $saude = new Saude($cpf, $nome, $sobrenome, $sexo, $dataNascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $tipoSanguineo, '', '', $telefone, $imagem, $cep, $estado, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
 
         // $saude->setNome($nome);
         $saude->setIdPessoa($idPessoa);
@@ -221,7 +215,7 @@ class SaudeControle
             if (!$idFichamedica || $idFichamedica < 1)
                 throw new InvalidArgumentException('O id da ficha médica fornecido é inválido.', 422);
 
-            $paciente = new Saude('', '', '', '', '', '', '', '', '', '', $tipoSanguineo, '', '','', '', '', '', '', '', '', '', '', '');
+            $paciente = new Saude('', '', '', '', '', '', '', '', $tipoSanguineo, '', '','', '', '', '', '', '', '', '', '', '');
             $paciente->setId_pessoa($idFichamedica);
             $SaudeDAO = new SaudeDAO();
 

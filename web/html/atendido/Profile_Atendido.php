@@ -73,25 +73,8 @@ if (empty($_SESSION['atendido'])) {
     exit();
 }
 $atend = $_SESSION['atendido'];
-$stmtDependente = $pdo->prepare("SELECT
-      af.idatendido_familiares AS id_dependente, p.nome AS nome, p.sobrenome AS sobrenome, p.cpf AS cpf, p.telefone AS telefone, pfil.descricao AS parentesco
-      FROM atendido_familiares af
-      LEFT JOIN atendido a ON a.idatendido = af.atendido_idatendido
-      LEFT JOIN pessoa p ON p.id_pessoa = af.pessoa_id_pessoa
-      LEFT JOIN filiacao fil
-          ON fil.id_pessoa = a.pessoa_id_pessoa
-          AND fil.id_filiado = af.pessoa_id_pessoa
-      LEFT JOIN parentesco pfil
-    ON pfil.id_parentesco = fil.id_parentesco
-      WHERE af.atendido_idatendido =:idAtendido");
-
-$stmtDependente->bindParam(':idAtendido', $id);
-$stmtDependente->execute();
-
-$dependente = $stmtDependente->fetchAll(PDO::FETCH_ASSOC);
-foreach ($dependente as $key => $value) {
-    $dependente[$key]['sobrenome'] = Util::primeiroSobrenome($value['sobrenome'] ?? '');
-}
+require_once '../../dao/FamiliarDAO.php';
+$dependente = (new FamiliarDAO($pdo))->listar((int)$id);
 $dependente = json_encode($dependente);
 
 $atendidoDados = json_decode($atend, true) ?: [];
@@ -246,7 +229,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
             target: "_blank",
             title: "Entrar em contato via WhatsApp",
             style: "color: #1fb657; font-weight: bold; text-decoration: none;"
-          }).html("<i class='fab fa-whatsapp'></i> " + dependente.telefone);
+          }).append($("<i class='fab fa-whatsapp'></i>"), document.createTextNode(" " + dependente.telefone));
           colunaTelefone = $("<td>").append(linkWhats);
         }
         $("#dep-tab")
@@ -1813,12 +1796,8 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
     </script>
     <script>
       function verificaSucesso(response) {
-        if (response.errorInfo) {
-          if (response.errorInfo[1] == 1451) {
-            window.alert("O dependente possui documentos cadastrados em seu nome. Retire-os do bando de dados antes de remover o dependente.");
-          } else {
-            window.alert("Houve um erro ao retirar o dependente. Verifique se todos os documentos referentes a ele foram removidos antes de prosseguir.");
-          }
+        if (response.erro) {
+          window.alert(response.erro);
           return false;
         }
         listarDependentes(response);

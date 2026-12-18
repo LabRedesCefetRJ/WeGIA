@@ -46,17 +46,11 @@ abstract class Pessoa
 
     private $dataExpedicao;
 
-    private $nomeMae;
-
-    private $nomePai;
-
-    private $filiacao;
-    
     private $tipoSanguineo;
 
     private $cns;
 
-    public function __construct($cpf,$nome,$sobrenome,$sexo,$dataNascimento,$registroGeral,$orgaoEmissor,$dataExpedicao,$nomeMae,$nomePai,$tipoSanguineo,$senha,$email,$telefone,$imagem,$cep,$estado,$cidade,$bairro,$logradouro,$numeroEndereco,$complemento,$ibge)
+    public function __construct($cpf,$nome,$sobrenome,$sexo,$dataNascimento,$registroGeral,$orgaoEmissor,$dataExpedicao,$tipoSanguineo,$senha,$email,$telefone,$imagem,$cep,$estado,$cidade,$bairro,$logradouro,$numeroEndereco,$complemento,$ibge)
     {
         $this->cpf = $cpf;
         if ($nome !== null && trim($nome) !== '') {
@@ -77,11 +71,6 @@ abstract class Pessoa
         $this->registroGeral = $registroGeral;
         $this->orgaoEmissor = $orgaoEmissor;
         $this->dataExpedicao = $dataExpedicao;
-        $this->setNomeMae($nomeMae);
-        $this->setNomePai($nomePai);
-        $this->setFiliacao(trim(implode(' / ', array_filter([$nomePai, $nomeMae], static function ($nome) {
-            return $nome !== null && trim((string)$nome) !== '';
-        }))));
         $this->tipoSanguineo = $tipoSanguineo;
         $this->senha = $senha;
         $this->email = $email;
@@ -215,21 +204,6 @@ abstract class Pessoa
         return $this->dataExpedicao;
     }
 
-    public function getNomeMae()
-    {
-        return $this->nomeMae;
-    }
-
-    public function getNomePai()
-    {
-        return $this->nomePai;
-    }
-
-    public function getFiliacao()
-    {
-        return $this->filiacao;
-    }
-
     public function getTipoSanguineo()
     {
         return $this->tipoSanguineo;
@@ -338,26 +312,6 @@ abstract class Pessoa
     public function setDataExpedicao($dataExpedicao)
     {
         $this->dataExpedicao = $dataExpedicao;
-    }
-
-    public function setNomeMae($nomeMae)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nomeMae, 'nome da mãe', 412);
-        $this->nomeMae = $nomeMae;
-    }
-
-    public function setNomePai($nomePai)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nomePai, 'nome do pai', 412);
-        $this->nomePai = $nomePai;
-    }
-
-    public function setFiliacao($filiacao)
-    {
-        if ($filiacao !== null && strlen((string)$filiacao) > 256) {
-            throw new InvalidArgumentException('A filiação não pode ultrapassar 256 caracteres.', 412);
-        }
-        $this->filiacao = trim((string)($filiacao ?? ''));
     }
 
     public function setTipoSanguineo($tipoSanguineo)

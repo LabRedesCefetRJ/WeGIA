@@ -11,39 +11,21 @@ if (!isset($_SESSION["usuario"])) {
 require_once '../permissao/permissao.php';
 permissao($_SESSION['id_pessoa'], 11, 7);
 
-$id_dependente = trim(filter_input(INPUT_POST, 'id_dependente', FILTER_SANITIZE_NUMBER_INT));
-
-if (!$id_dependente || $id_dependente < 1) {
+require_once '../../dao/DependenteDAO.php';
+require_once '../../dao/Conexao.php';
+$id = filter_input(INPUT_POST, 'id_dependente', FILTER_VALIDATE_INT);
+if ($id < 1) {
     http_response_code(400);
-    echo json_encode(['erro' => 'O id de um dependente deve ser um inteiro positivo maior ou igual a 1.']);
-    exit();
+    exit;
 }
 
 try {
-    require_once "../../dao/Conexao.php";
-    $pdo = Conexao::connect();
-
-    $stmt = $pdo->prepare('SELECT *, par.descricao AS parentesco
-    FROM funcionario_dependentes fdep
-    LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa
-    INNER JOIN filiacao fil
-    ON fil.id_pessoa = (
-        SELECT f.id_pessoa
-        FROM funcionario f
-        WHERE f.id_funcionario = fdep.id_funcionario
-    )
-    AND fil.id_filiado = fdep.id_pessoa
-    INNER JOIN parentesco par ON par.id_parentesco = fil.id_parentesco
-    WHERE fdep.id_dependente = :idDependente');
-
-    $stmt->bindParam(':idDependente', $id_dependente);
-    $stmt->execute();
-
-    $dependente = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    echo  json_encode($dependente);
+    $dados = (new DependenteDAO(Conexao::connect()))->buscarPorId($id);
+    if (!$dados) {
+        http_response_code(404);
+    }
+    echo json_encode($dados);
 } catch (PDOException $e) {
     http_response_code(500);
-    echo json_encode(['erro' => 'Erro no servidor ao listar dependente.']);
-    exit();
+    echo json_encode(['erro' => 'Erro ao consultar o cadastro.']);
 }

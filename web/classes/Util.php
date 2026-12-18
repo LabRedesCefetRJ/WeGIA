@@ -80,6 +80,11 @@ class Util
             && preg_match("/^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u", $nome) === 1;
     }
 
+    public static function validarDescricaoParentesco(string $descricao): bool
+    {
+        return mb_strlen($descricao, 'UTF-8') <= 128 && self::validarNomePessoa($descricao);
+    }
+
     public static function validarNomePessoaOuLancar(?string $nome, string $campo = 'nome', int $codigo = 400): void
     {
         if (self::validarNomePessoa($nome)) {
@@ -1689,7 +1694,7 @@ class Util
     {
         $propriedadesPermitidas = ['color', 'background-color'];
         $declaracoesSeguras = [];
-
+                
         foreach (explode(';', $style) as $declaracao) {
             $partes = explode(':', $declaracao, 2);
 

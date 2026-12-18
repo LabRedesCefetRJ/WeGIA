@@ -8,17 +8,17 @@ class Dependente
     private string $nome;
     private string $sobrenome;
     private string $sexo;
-    private DateTime $nascimento;
+    private ?DateTime $nascimento = null;
     private ?string $email = null;
     private ?string $telefone = null;
-    private ?string $nomePai = null;
-    private ?string $nomeMae = null;
-    private ?string $filiacao = null;
 
     public function __construct(DependenteDTO $dto)
     {
         //dados obrigatórios
-        $this->setNome($dto->nome)->setSobrenome($dto->sobrenome)->setSexo($dto->sexo)->setDataNascimento($dto->nascimento);
+        $this->setNome($dto->nome)->setSobrenome($dto->sobrenome)->setSexo($dto->sexo);
+        if ($dto->nascimento !== null) {
+            $this->setDataNascimento($dto->nascimento);
+        }
 
         //dados opcionais
         if(isset($dto->id))
@@ -29,15 +29,6 @@ class Dependente
 
         if(isset($dto->telefone))
             $this->setTelefone($dto->telefone);
-
-        if(isset($dto->nomePai))
-            $this->setNomePai($dto->nomePai);
-
-        if(isset($dto->nomeMae))
-            $this->setNomeMae($dto->nomeMae);
-
-        if(isset($dto->filiacao))
-            $this->setFiliacao($dto->filiacao);
     }
 
     public function setId(int $id)
@@ -52,20 +43,6 @@ class Dependente
     public function getId()
     {
         return $this->id;
-    }
-
-    public function getFiliacao(): ?string
-    {
-        return $this->filiacao ?? trim(implode(' / ', array_filter([$this->nomePai, $this->nomeMae])));
-    }
-
-    public function setFiliacao(?string $filiacao): self
-    {
-        if ($filiacao !== null && strlen($filiacao) > 256) {
-            throw new InvalidArgumentException('A filiação não pode ultrapassar 256 caracteres.', 412);
-        }
-        $this->filiacao = trim((string)($filiacao ?? ''));
-        return $this;
     }
 
     public function setNome(string $nome)
@@ -188,37 +165,5 @@ class Dependente
 
     public function getTelefone(){
         return $this->telefone;
-    }
-
-    public function setNomePai(string $nome)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nome, 'nome do pai', 412);
-
-        if (trim($nome) !== '' && strlen($nome) < 2)
-            throw new InvalidArgumentException('Nome do pai deve ter pelo menos 2 caracteres.', 412);
-
-        $this->nomePai = $nome;
-        return $this;
-    }
-
-    public function getNomePai()
-    {
-        return $this->nomePai;
-    }
-
-    public function setNomeMae(string $nome)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nome, 'nome da mãe', 412);
-
-        if (trim($nome) !== '' && strlen($nome) < 2)
-            throw new InvalidArgumentException('Nome da mãe deve ter pelo menos 2 caracteres.', 412);
-
-        $this->nomeMae = $nome;
-        return $this;
-    }
-
-    public function getNomeMae()
-    {
-        return $this->nomeMae;
     }
 }

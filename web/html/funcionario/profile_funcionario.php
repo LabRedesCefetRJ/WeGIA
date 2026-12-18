@@ -115,8 +115,6 @@ try {
   $dependente = json_encode($relacionamentos['dependentes']);
   $filiacao = json_encode($relacionamentos['filiacoes']);
 
-  error_log("FILIACOES: " . print_r($relacionamentos['filiacoes'], true));
-  error_log("DEPENDENTES: " . print_r($relacionamentos['dependentes'], true));
 
   // Recebendo informação se o usuário tem o campo 'adm_configurado' como true (1) ou false (0)
   $stmt = $pdo->prepare('SELECT adm_configurado FROM pessoa WHERE id_pessoa=:idPessoa');
@@ -905,7 +903,7 @@ try {
       $.each(dependente, function (i, dependente) {
         $("#dep-tab")
           .append($("<tr>")
-            .append($("<td>").text(dependente.nome + " " + dependente.sobrenome))
+            .append($("<td>").text([dependente.nome, dependente.sobrenome].filter(Boolean).join(" ")))
             .append($("<td>").text(dependente.cpf))
             .append($("<td>").text(dependente.parentesco))
             .append($("<td style='display: flex; justify-content: space-evenly;'>")
@@ -926,10 +924,10 @@ try {
         const editarButton = $("<button type='button' class='btn btn-primary' title='Editar'><i class='fas fa-user-edit'></i></button>")
           .on('click', function() { editarFiliacao(item); });
         const excluirButton = $("<button type='button' class='btn btn-danger' title='Excluir'><i class='fas fa-trash-alt'></i></button>")
-          .on('click', function() { excluirFiliacao(item.id_filiado); });
+          .on('click', function() { excluirFiliacao(item.id_filiacao); });
         $("#filiacao-tab")
           .append($("<tr>")
-            .append($("<td>").text(item.nome + " " + item.sobrenome))
+            .append($("<td>").text([item.nome, item.sobrenome].filter(Boolean).join(" ")))
             .append($("<td>").text(item.parentesco || "-"))
             .append($("<td>").text({m: "Masculino", f: "Feminino", o: "Outro", n: "Prefiro não informar"}[item.genero] || "-"))
             .append($("<td class='filiacao-acoes'>").append(visualizarButton).append(editarButton).append(excluirButton))
@@ -940,17 +938,16 @@ try {
     function prepararNovaFiliacao() {
       $('#filiacaoFormModalLabel').text('Adicionar Filiação');
       $('#filiacao_metodo').val('cadastrar');
-      $('#id_filiacao').val('');
       $('#filiacao_genero').val('');
       $('#filiacao_parentesco').val('');
       $('#filiacao_cpf, #id_filiado').val('');
-      $('#filiacao_nome, #filiacao_email, #filiacao_telefone').val('');
+      $('#filiacao_nome, #filiacao_sobrenome, #filiacao_email, #filiacao_telefone').val('');
     }
 
     function buscarPessoaFiliacao(cpf) {
       const cpfLimpo = String(cpf || '').replace(/\D/g, '');
+      $('#id_filiado').val('');
       if (cpfLimpo.length !== 11) {
-        $('#id_filiado').val('');
         return;
       }
       $.getJSON('../../controle/control.php', {
@@ -958,9 +955,13 @@ try {
         metodo: 'buscarPessoa',
         cpf: cpf
       }).done(function(pessoa) {
+        if (String($('#filiacao_cpf').val()).replace(/\D/g, '') !== cpfLimpo) {
+          return;
+        }
         if (pessoa.id_pessoa) {
           $('#id_filiado').val(pessoa.id_pessoa);
           $('#filiacao_nome').val(pessoa.nome || '');
+          $('#filiacao_sobrenome').val(pessoa.sobrenome || '');
           $('#filiacao_genero').val(pessoa.sexo || '');
           $('#filiacao_email').val(pessoa.email || '');
           $('#filiacao_telefone').val(pessoa.telefone || '');
@@ -971,12 +972,12 @@ try {
     }
 
     function editarFiliacao(filiacao) {
-      const idFiliado = Number(filiacao.id_filiado);
-      if (!idFiliado) {
+      const idFiliacao = Number(filiacao.id_filiacao);
+      if (!idFiliacao) {
         return;
       }
 
-      window.location.href = 'filiacao_editar.php?id_filiado=' + encodeURIComponent(idFiliado) + '&id_funcionario=<?= (int)$idFuncionario ?>';
+      window.location.href = 'filiacao_editar.php?id_filiacao=' + encodeURIComponent(idFiliacao) + '&id_funcionario=<?= (int)$idFuncionario ?>';
     }
 
     function abrirResumoFiliacao(item, urlEdicao) {
@@ -1002,7 +1003,7 @@ try {
         item.cep ? 'CEP: ' + item.cep : ''
       ].filter(Boolean).join(' | ');
       const valores = {
-        nome: item.nome || '',
+        nome: [item.nome, item.sobrenome].filter(Boolean).join(' '),
         data_nascimento: formatarData(item.data_nascimento),
         parentesco: item.parentesco || '',
         genero: generos[item.genero] || '',
@@ -1018,18 +1019,18 @@ try {
         $(this).toggle(Boolean(valor));
       });
 
-      $('#filiacaoResumoVerMais').attr('href', urlEdicao + '&id_filiado=' + encodeURIComponent(item.id_filiado));
+      $('#filiacaoResumoVerMais').attr('href', urlEdicao + '&id_filiacao=' + encodeURIComponent(item.id_filiacao));
       $('#filiacaoResumoModal').modal('show');
     }
 
-    function excluirFiliacao(idFiliado) {
+    function excluirFiliacao(idFiliacao) {
       if (!window.confirm('Tem certeza que deseja excluir esta filiação?')) {
         return;
       }
       const form = $('<form>', { method: 'post', action: '../../controle/control.php' });
       form.append($('<input>', { type: 'hidden', name: 'nomeClasse', value: 'FiliacaoControle' }));
       form.append($('<input>', { type: 'hidden', name: 'metodo', value: 'excluir' }));
-      form.append($('<input>', { type: 'hidden', name: 'id_filiado', value: idFiliado }));
+      form.append($('<input>', { type: 'hidden', name: 'id_filiacao', value: idFiliacao }));
       form.append($('<input>', { type: 'hidden', name: 'id_funcionario', value: <?= (int)$idFuncionario ?> }));
       form.append($('<input>', { type: 'hidden', name: 'csrf_token', value: $('input[name="csrf_token"]').first().val() }));
       $('body').append(form);
@@ -2527,7 +2528,6 @@ try {
                         <input type="hidden" name="nomeClasse" value="FiliacaoControle">
                         <input type="hidden" name="metodo" id="filiacao_metodo" value="cadastrar">
                         <input type="hidden" name="id_funcionario" value="<?= (int)$idFuncionario ?>">
-                        <input type="hidden" name="id_filiacao" id="id_filiacao">
                         <input type="hidden" name="id_filiado" id="id_filiado">
                         <div class="modal-body" style="padding: 15px 40px">
                           <div class="form-group">
@@ -2647,7 +2647,7 @@ try {
                                   <div class="col-md-6" style="display: flex;">
                                     <select name="id_parentesco" id="parentesco"
                                       class="<?= !empty($fieldErrors['id_parentesco']) && $openModal === 'depFormModal' ? 'is-invalid' : '' ?>">
-                                      <option selected disabled>Selecionar...</option>                                     
+                                      <option selected disabled>Selecionar...</option>
                                     </select>
                                     <a onclick="adicionarParentesco()" style="margin: 0 20px;" aria-label="Adicionar parentesco"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                                   </div>
@@ -3216,15 +3216,15 @@ try {
     });
 
     function verificaSucesso(response) {
-      if (response.errorInfo) {
-        if (response.errorInfo[1] == 1451) {
-          window.alert("O dependente possui documentos cadastrados em seu nome. Retire-os do bando de dados antes de remover o dependente.");
-        } else {
-          window.alert("Houve um erro ao retirar o dependente. Verifique se todos os documentos referentes a ele foram removidos antes de prosseguir.");
-        }
+      if (response.erro) {
+        window.alert(response.erro);
         return false;
       }
+      if ($.fn.DataTable.isDataTable('#datatable-dependente')) {
+        $('#datatable-dependente').DataTable().destroy();
+      }
       listarDependentes(response);
+      $('#datatable-dependente').DataTable({ order: [[0, 'asc']] });
     }
 
     function removerDependente(id_dep) {
@@ -3383,23 +3383,30 @@ try {
         });
     }
 
-    <?php if ($openModal === 'depFormModal'): ?>
+    <?php if ($openModal === 'filiacaoFormModal'): ?>
+      const dadosFiliacao = <?= json_encode($oldInput, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+      for (const [campo, valor] of Object.entries(dadosFiliacao)) {
+        $('#form-filiacao').find('[name="' + campo + '"]').val(valor);
+      }
+      $('.nav-tabs a[href="#filiacao"]').tab('show');
+      $('#filiacaoFormModal').modal('show');
+    <?php elseif ($openModal === 'depFormModal'): ?>
       $('.nav-tabs a[href="#dependentes"]').tab('show');
       $('#depFormModal').modal('show');
     <?php endif; ?>
   </script>
 
-  <script>  
+  <script>
     //Carregar os parentescos no select do modal de dependentes
     document.addEventListener('DOMContentLoaded', function () {
-      gerarParentesco();
+      gerarParentesco(<?= json_encode($openModal === 'depFormModal' ? ($oldInput['id_parentesco'] ?? null) : null) ?>);
 
       const btnCadastrarParentesco = document.getElementById('enviarDependente');
       if (btnCadastrarParentesco) {
         btnCadastrarParentesco.addEventListener('click', setParentescoSelecionado);
       }
     });
-  </script>  
+  </script>
   <div align="right">
     <iframe src="https://www.wegia.org/software/footer/pessoa.html" width="200" height="60" style="border:none;" title="Rodapé"></iframe>
   </div>

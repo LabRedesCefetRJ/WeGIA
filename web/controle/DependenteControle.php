@@ -15,10 +15,15 @@ class DependenteControle
         $id_dependente = (int)($_POST['id_dependente'] ?? 0);
 
         try {
+            if ($id_dependente < 1 || empty($_POST['nome']) || empty($_POST['sobrenome'])
+                || !Util::validarGenero($_POST['sexo'] ?? null)) {
+                throw new InvalidArgumentException('Confira os dados do dependente.', 412);
+            }
             $dependente = new Dependente(new DependenteDTO($_POST));
 
             $dao = new DependenteDAO();
-            $sucesso = $dao->alterarInfoPessoal($dependente);
+            $idParentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_VALIDATE_INT);
+            $sucesso = $dao->alterarInfoPessoal($dependente, (int)$idParentesco);
 
             if ($sucesso) {
                 $_SESSION['msg'] = 'Informações pessoais atualizadas!';
@@ -81,6 +86,12 @@ class DependenteControle
             }
 
             $dao = new DependenteDAO();
+            $dependente = $dao->buscarPorId($id_dependente);
+            if (!$dependente || ($data_expedicao && (!Util::validarData($data_expedicao)
+                || $data_expedicao > date('Y-m-d')
+                || ($dependente['data_nascimento'] && $data_expedicao <= $dependente['data_nascimento'])))) {
+                throw new InvalidArgumentException('Dependente ou data de expedição inválida.', 412);
+            }
             $sucesso = $dao->alterarDocumentacao($id_dependente, $rg, $orgao_emissor, $data_expedicao, $cpf);
 
             if ($sucesso) {

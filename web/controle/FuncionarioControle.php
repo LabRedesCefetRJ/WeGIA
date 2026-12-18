@@ -401,15 +401,7 @@ class FuncionarioControle
             exit();
         }
 
-        if ((!isset($nome_pai)) || (empty($nome_pai))) {
-            $nome_pai = '';
-        }
 
-        if ((!isset($nome_mae)) || (empty($nome_mae))) {
-            $nome_mae = '';
-        }
-        Util::validarNomePessoaOpcionalOuLancar($nome_pai, 'nome do pai', 412);
-        Util::validarNomePessoaOpcionalOuLancar($nome_mae, 'nome da mãe', 412);
 
         if ((!isset($sangue)) || (empty($sangue))) {
             $sangue = '';
@@ -546,7 +538,7 @@ class FuncionarioControle
         }
 
         $senha = '';
-        $funcionario = new Funcionario($cpf, $nome, $sobrenome, $gender, $nascimento, $rg, $orgao_emissor, $data_expedicao, $nome_mae, $nome_pai, $sangue, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
+        $funcionario = new Funcionario($cpf, $nome, $sobrenome, $gender, $nascimento, $rg, $orgao_emissor, $data_expedicao, $sangue, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
         $funcionario->setData_admissao($data_admissao);
         $funcionario->setPis($pis);
         $funcionario->setCtps($ctps);
@@ -591,14 +583,6 @@ class FuncionarioControle
         if ((!isset($nascimento)) || (empty($nascimento))) {
             $nascimento = '';
         }
-        if ((!isset($nome_pai)) || (empty($nome_pai))) {
-            $nome_pai = '';
-        }
-        if ((!isset($nome_mae)) || (empty($nome_mae))) {
-            $nome_mae = '';
-        }
-        Util::validarNomePessoaOpcionalOuLancar($nome_pai, 'nome do pai', 412);
-        Util::validarNomePessoaOpcionalOuLancar($nome_mae, 'nome da mãe', 412);
         if ((!isset($sangue)) || (empty($sangue))) {
             $sangue = '';
         }
@@ -684,7 +668,7 @@ class FuncionarioControle
         }
 
         $senha = '';
-        $funcionario = $funcionario = new Funcionario($cpf, $nome, $sobrenome, $gender, $nascimento, $rg, $orgao_emissor, $data_expedicao, $nome_mae, $nome_pai, $sangue, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
+        $funcionario = new Funcionario($cpf, $nome, $sobrenome, $gender, $nascimento, $rg, $orgao_emissor, $data_expedicao, $sangue, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
         $funcionario->setData_admissao($data_admissao);
         $funcionario->setPis($pis);
         $funcionario->setCtps($ctps);
@@ -847,7 +831,7 @@ class FuncionarioControle
 
         return [
             'dependentes' => $funcionarioDAO->listarDependentes($idFuncionario),
-            'filiacoes' => $funcionarioDAO->listarFiliacoesSemDependentes($idFuncionario),
+            'filiacoes' => $funcionarioDAO->listarFiliacoes($idFuncionario),
         ];
     }
 
@@ -1302,10 +1286,6 @@ class FuncionarioControle
                 $erros[] = Util::MENSAGEM_NOME_INVALIDO;
             if (isset($sobrenome) && trim($sobrenome) !== '' && !Util::validarNomePessoa($sobrenome))
                 $erros[] = Util::MENSAGEM_SOBRENOME_INVALIDO;
-            if (isset($nome_pai))
-                Util::validarNomePessoaOpcionalOuLancar($nome_pai, 'nome do pai', 412);
-            if (isset($nome_mae))
-                Util::validarNomePessoaOpcionalOuLancar($nome_mae, 'nome da mãe', 412);
             if (!isset($gender) || !Util::validarGenero($gender))
                 $erros[] = "Gênero do funcionário é obrigatório.";
             if (!isset($nascimento) || trim($nascimento) === '')
@@ -1340,8 +1320,6 @@ class FuncionarioControle
                 '',
                 '',
                 '',
-                $nome_mae ?? '',
-                $nome_pai ?? '',
                 $sangue ?? '',
                 '',
                 $email ?? '',
@@ -1537,7 +1515,7 @@ class FuncionarioControle
                 }
             }
 
-            $funcionario = new Funcionario('', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '');
+            $funcionario = new Funcionario('', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '');
             $funcionario->setId_funcionario($id_funcionario);
             $funcionario->setId_cargo($cargo);
             $funcionario->setPis($pis);
@@ -1638,7 +1616,7 @@ class FuncionarioControle
                 unset($_SESSION['data_nasc']);
             }
 
-            $funcionario = new Funcionario('', '', '', '', '', $rg, $orgao_emissor, $data_expedicao, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '');
+            $funcionario = new Funcionario('', '', '', '', '', $rg, $orgao_emissor, $data_expedicao, '', '', '', '', '', '', '', '', '', '', '', '', '');
 
             $funcionario->setId_funcionario($id_funcionario);
 
@@ -1707,7 +1685,7 @@ class FuncionarioControle
             if (strlen($ibge) != 0 && strlen(preg_replace('/\D/', '', $ibge)) != 7)
                 throw new InvalidArgumentException('O tamanho do código do IBGE informado não está correto.', 412);
 
-            $funcionario = new Funcionario('', '', '', '', '', '', '', '', '', '', '', '', '', '', '', $cep, $uf, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
+            $funcionario = new Funcionario('', '', '', '', '', '', '', '', '', '', '', '', '', $cep, $uf, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
             $funcionario->setId_funcionario($id_funcionario);
             $funcionarioDAO = new FuncionarioDAO();
 

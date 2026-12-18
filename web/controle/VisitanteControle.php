@@ -125,7 +125,7 @@ class VisitanteControle
 
         $senha = '';
         $imgperfil = $this->extrairImagemEnviada();
-        $visitante = new Visitante($cpf, $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae ?? '', $nome_pai ?? '', $sangue ?? '', $senha, null, $telefone ?? null, $imgperfil, $cep ?? '', $uf ?? '', $cidade ?? '', $bairro ?? '', $rua ?? '', $numero_residencia ?? '', $complemento ?? '', $ibge ?? '');
+        $visitante = new Visitante($cpf, $nome, $sobrenome, $gender, $nascimento, null, null, null, $sangue ?? '', $senha, null, $telefone ?? null, $imgperfil, $cep ?? '', $uf ?? '', $cidade ?? '', $bairro ?? '', $rua ?? '', $numero_residencia ?? '', $complemento ?? '', $ibge ?? '');
 
         return $visitante;
     }

@@ -42,7 +42,6 @@ class AtendidoControle
         // Extrair GET e POST explicitamente para garantir que todas as variáveis sejam capturadas
         extract($_GET);
         extract($_POST);
-        $filiacao = trim((string)($filiacao ?? ''));
         if ((!isset($cpf) || empty($cpf)) && (!isset($semCpf) || $semCpf == '0')) {
             $msg .= "cpf do atendido não informado. Por favor, informe o cpf!";
             header('Location: ../html/atendido/Cadastro_Atendido.php?msg=' . $msg);
@@ -66,9 +65,6 @@ class AtendidoControle
         }
 
         Util::validarNomePessoaOuLancar($nome, 'nome', 412);
-        if (strlen($filiacao) > 256) {
-            throw new InvalidArgumentException('A filiação não pode ultrapassar 256 caracteres.', 412);
-        }
         if ((!isset($sexo)) || (empty($sexo))) {
             $msg .= "Sexo do atendido não informado. Por favor, informe o sexo!";
             header('Location: ../html/atendido/Cadastro_Atendido.php?msg=' . $msg);
@@ -87,12 +83,6 @@ class AtendidoControle
         }
         if ((!isset($dataExpedicao)) || (empty($dataExpedicao))) {
             $dataExpedicao = "";
-        }
-        if ((!isset($nomePai)) || (empty($nomePai))) {
-            $nomePai = '';
-        }
-        if ((!isset($nomeMae)) || (empty($nomeMae))) {
-            $nomeMae = '';
         }
         if ((!isset($tipoSanguineo)) || (empty($tipoSanguineo))) {
             $tipoSanguineo = '';
@@ -145,7 +135,7 @@ class AtendidoControle
         }
 
         $senha = 'null';
-        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $filiacao, '', $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
+        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
         $atendido->setIntTipo($intTipo);
         $atendido->setIntStatus($intStatus);
         $atendido->setCns($cns);
@@ -156,7 +146,6 @@ class AtendidoControle
     {
         extract($_GET);
         extract($_POST);
-        $filiacao = trim((string)($filiacao ?? ''));
         if ((!isset($cpf)) || (empty($cpf))) {
             $cpf = "";
         }
@@ -168,9 +157,6 @@ class AtendidoControle
         }
         Util::validarNomePessoaOuLancar($nome, 'nome', 412);
         Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 412);
-        if (strlen($filiacao) > 256) {
-            throw new InvalidArgumentException('A filiação não pode ultrapassar 256 caracteres.', 412);
-        }
         if ((!isset($sexo)) || (empty($sexo))) {
             $sexo = '';
         }
@@ -185,12 +171,6 @@ class AtendidoControle
         }
         if ((!isset($dataExpedicao)) || (empty($dataExpedicao))) {
             $dataExpedicao = "";
-        }
-        if ((!isset($nomePai)) || (empty($nomePai))) {
-            $nomePai = '';
-        }
-        if ((!isset($nomeMae)) || (empty($nomeMae))) {
-            $nomeMae = '';
         }
         if ((!isset($tipoSanguineo)) || (empty($tipoSanguineo))) {
             $tipoSanguineo = '';
@@ -243,7 +223,7 @@ class AtendidoControle
         }
 
         $senha = 'null';
-        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $filiacao, '', $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
+        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
         $atendido->setIntTipo($intTipo);
         $atendido->setIntStatus($intStatus);
         $atendido->setCns($cns);
@@ -719,13 +699,13 @@ class AtendidoControle
                 }
             }
 
-            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'filiacao', 'tipo_sanguineo'];
+            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'tipo_sanguineo'];
             $setClause = [];
             $params = [':idatendido' => $idatendido];
 
             foreach ($campos as $campo) {
                 if (isset($_POST[$campo]) && $_POST[$campo] !== '') {
-                    if (in_array($campo, ['nome', 'sobrenome', 'filiacao'], true)) {
+                    if (in_array($campo, ['nome', 'sobrenome'], true)) {
                         $nomeCampo = $campo === 'sobrenome' ? 'sobrenome' : str_replace('_', ' ', $campo);
                         Util::validarNomePessoaOuLancar($_POST[$campo], $nomeCampo, 400);
                     }
@@ -740,7 +720,7 @@ class AtendidoControle
             }
 
             // Popula objeto Atendido 
-            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', $_POST['filiacao'] ?? '', '', $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
+            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
             $atendido->setIdatendido($idatendido);
             $atendido->setCns($cns !== '' ? $cns : null);
 
@@ -834,8 +814,6 @@ class AtendidoControle
                 $orgaoEmissor ?: $dados_atuais['orgao_emissor'],
                 $dataExpedicao ?: $dados_atuais['data_expedicao'],
                 '',
-                '',
-                '',
                 'null',
                 $email,
                 $telefone,
@@ -912,7 +890,7 @@ class AtendidoControle
             if (strlen(trim((string)$cep)) !== 0 && (empty($estado) || empty($cidade) || empty($bairro) || empty($rua) || empty($ibge)))
                 throw new InvalidArgumentException('CEP inválido.', 412);
 
-            $atendido = new Atendido('', '', '', '', '', '', '', '', '', '', '', '', '', '', '', $cep, $estado, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
+            $atendido = new Atendido('', '', '', '', '', '', '', '', '', '', '', '', '', $cep, $estado, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
             $atendido->setIdatendido($idatendido);
             $atendidoDAO = new AtendidoDAO();
 

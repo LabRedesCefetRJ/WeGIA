@@ -48,7 +48,7 @@ export function exibirErroTelefone(input){
     if (alertaExistente) {
         alertaExistente.remove();
     }
-    
+
     const divAlerta = document.createElement('div');
     divAlerta.id = 'alerta-telefone';
 

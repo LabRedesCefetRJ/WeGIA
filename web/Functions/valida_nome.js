@@ -88,13 +88,7 @@ function aplicarValidacaoNome() {
         'input[id="nomeForm"]',
         'input[name="sobrenome"]',
         'input[id="sobrenomeForm"]',
-        'input[name="sobrenomeForm"]',
-        'input[name="nome_pai"]',
-        'input[id="pai"]',
-        'input[name="nome_mae"]',
-        'input[id="mae"]',
-        'input[name="nomePai"]',
-        'input[name="nomeMae"]'
+        'input[name="sobrenomeForm"]'
     ];
 
     var seletor = seletores.join(',');
@@ -111,11 +105,7 @@ function aplicarValidacaoNome() {
         if (!campo.dataset.nomeCampo) {
             campo.dataset.nomeCampo = campo.name === 'sobrenome' || campo.name === 'sobrenomeForm'
                 ? 'sobrenome'
-                : campo.name === 'nome_pai' || campo.name === 'nomePai'
-                    ? 'nome do pai'
-                    : campo.name === 'nome_mae' || campo.name === 'nomeMae'
-                        ? 'nome da mãe'
-                        : 'nome';
+                : 'nome';
         }
 
         campo.addEventListener('compositionstart', function() {

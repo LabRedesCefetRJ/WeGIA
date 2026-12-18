@@ -26,7 +26,6 @@ $sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS
 $telefone = filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS);
 $sexo = filter_input(INPUT_POST, 'sexo', FILTER_SANITIZE_SPECIAL_CHARS);
 $data_nascimento = filter_input(INPUT_POST, 'data_nascimento', FILTER_SANITIZE_SPECIAL_CHARS);
-$filiacao = filter_input(INPUT_POST, 'filiacao', FILTER_SANITIZE_SPECIAL_CHARS);
 
 try {
     if(!$id_pessoa || $id_pessoa < 1)
@@ -40,9 +39,6 @@ try {
         throw new InvalidArgumentException('O sobrenome informado não contém a quantidade mínima de caracteres necessária.', 422);
     Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 422);
 
-    if(strlen($filiacao) > 256)
-        throw new InvalidArgumentException('A filiação não pode ultrapassar 256 caracteres.', 422);
-
     if(!Util::validarGenero($sexo))
         throw new InvalidArgumentException('O gênero informado não é válido.', 422);
 
@@ -53,6 +49,8 @@ try {
     if($telefone === false)
         throw new InvalidArgumentException('O telefone informado não está dentro do formato esperado.', 400);
 
+    $pdo = Conexao::connect();
+
     // Buscar data de expedição atual da pessoa
     $sql_expedicao = "SELECT data_expedicao FROM pessoa WHERE id_pessoa = :id_pessoa";
     $stmt_expedicao = $pdo->prepare($sql_expedicao);
@@ -60,9 +58,6 @@ try {
     $stmt_expedicao->execute();
     $pessoa_doc = $stmt_expedicao->fetch(PDO::FETCH_ASSOC);
 
-    var_dump($pessoa_doc);
-    die();
-    
     if ($pessoa_doc && $pessoa_doc['data_expedicao']) {
         $data_nascimento_obj = new DateTime($data_nascimento);
         $data_expedicao_obj = new DateTime($pessoa_doc['data_expedicao']);
@@ -73,9 +68,7 @@ try {
         }
     }
 
-    $sql = "UPDATE pessoa SET nome = :nome, sobrenome = :sobrenome, telefone = :telefone, sexo = :sexo, filiacao = :filiacao, data_nascimento = :data_nascimento WHERE id_pessoa = :id_pessoa";
-
-    $pdo = Conexao::connect();
+    $sql = "UPDATE pessoa SET nome = :nome, sobrenome = :sobrenome, telefone = :telefone, sexo = :sexo, data_nascimento = :data_nascimento WHERE id_pessoa = :id_pessoa";
 
     $stmt = $pdo->prepare($sql);
     $stmt->bindParam(':id_pessoa', $id_pessoa, PDO::PARAM_INT);
@@ -84,7 +77,6 @@ try {
     $stmt->bindParam(':telefone', $telefone, PDO::PARAM_STR);
     $stmt->bindParam(':sexo', $sexo, PDO::PARAM_STR);
     $stmt->bindParam(':data_nascimento', $data_nascimento, PDO::PARAM_STR);
-    $stmt->bindParam(':filiacao', $filiacao, PDO::PARAM_STR);
 
     $stmt->execute();
     echo json_encode("Dados atualizados com sucesso");

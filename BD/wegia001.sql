@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS `wegia`.`pessoa` (
   `registro_geral` VARCHAR(120) NULL DEFAULT NULL,
   `orgao_emissor` VARCHAR(120) NULL DEFAULT NULL,
   `data_expedicao` DATE NULL DEFAULT NULL,
-  `tipo_sanguineo` VARCHAR(5) NULL DEFAULT NULL, 
+  `tipo_sanguineo` VARCHAR(5) NULL DEFAULT NULL,
   `cns` CHAR(15) NULL DEFAULT NULL,
   `nivel_acesso` TINYINT(4) NULL DEFAULT '0',
   `adm_configurado` TINYINT(4) NULL DEFAULT '0',
@@ -1468,22 +1468,11 @@ CREATE TABLE IF NOT EXISTS `wegia`.`remessa` (
 ENGINE = InnoDB;
 
 -- -----------------------------------------------------
--- Table `wegia`.`funcionario_dependente_parentesco`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `wegia`.`funcionario_dependente_parentesco` (
-  `id_parentesco` INT NOT NULL AUTO_INCREMENT,
-  `descricao` VARCHAR(100) NOT NULL,
-  PRIMARY KEY (`id_parentesco`),
-  UNIQUE INDEX `id_parentesco_UNIQUE` (`id_parentesco` ASC),
-  UNIQUE INDEX `descricao_UNIQUE` (`descricao` ASC))
-ENGINE = InnoDB;
-
--- -----------------------------------------------------
 -- Table `wegia`.`parentesco`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wegia`.`parentesco` (
   `id_parentesco` INT NOT NULL AUTO_INCREMENT,
-  `descricao` VARCHAR(100) NOT NULL,
+  `descricao` VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   PRIMARY KEY (`id_parentesco`),
   UNIQUE INDEX `parentesco_descricao_UNIQUE` (`descricao` ASC))
 ENGINE = InnoDB;
@@ -1492,10 +1481,12 @@ ENGINE = InnoDB;
 -- Table `wegia`.`filiacao`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wegia`.`filiacao` (
+  `id_filiacao` INT NOT NULL AUTO_INCREMENT,
   `id_pessoa` INT NOT NULL,
   `id_filiado` INT NOT NULL,
   `id_parentesco` INT NOT NULL,
-  PRIMARY KEY (`id_pessoa`, `id_filiado`, `id_parentesco`),
+  PRIMARY KEY (`id_filiacao`),
+  UNIQUE KEY `uq_filiacao_vinculo` (`id_pessoa`, `id_filiado`, `id_parentesco`),
   INDEX `fk_filiacao_filiado_idx` (`id_filiado`),
   INDEX `fk_filiacao_parentesco_idx` (`id_parentesco`),
   CONSTRAINT `fk_filiacao_pessoa`
@@ -1523,9 +1514,13 @@ CREATE TABLE IF NOT EXISTS `wegia`.`funcionario_dependentes` (
   `id_dependente` INT NOT NULL AUTO_INCREMENT,
   `id_funcionario` INT(11) NOT NULL,
   `id_pessoa` INT(11) NOT NULL,
+  `id_parentesco` INT NOT NULL,
   PRIMARY KEY (`id_dependente`),
   INDEX `fk_funcionario_dependente_funcionario1_idx` (`id_funcionario`),
   INDEX `fk_funcionario_dependente_pessoa1_idx` (`id_pessoa`),
+  CONSTRAINT `fk_funcionario_dependentes_parentesco`
+    FOREIGN KEY (`id_parentesco`)
+    REFERENCES `wegia`.`parentesco` (`id_parentesco`),
   CONSTRAINT `fk_funcionario_dependente_funcionario1`
     FOREIGN KEY (`id_funcionario`)
     REFERENCES `wegia`.`funcionario` (`id_funcionario`)
@@ -1634,32 +1629,26 @@ CREATE TABLE IF NOT EXISTS `wegia`.`atendido` (
 
 
 -- -----------------------------------------------------
--- Table `wegia`.`atendido_parentesco`
--- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS `wegia`.`atendido_parentesco` (
-  `idatendido_parentesco` INT NOT NULL AUTO_INCREMENT,
-  `parentesco` VARCHAR(128) NOT NULL,
-  PRIMARY KEY (`idatendido_parentesco`))
-ENGINE = InnoDB;
-
-
--- -----------------------------------------------------
 -- Table `wegia`.`atendido_familiares`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wegia`.`atendido_familiares` (
-  `idatendido_familiares` INT NOT NULL AUTO_INCREMENT,
-  `atendido_idatendido` INT NOT NULL,
-  `pessoa_id_pessoa` INT(11) NOT NULL,
-  PRIMARY KEY (`idatendido_familiares`),
-  INDEX `fk_atendido_familiares_atendido1_idx` (`atendido_idatendido` ASC),
-  INDEX `fk_atendido_familiares_pessoa1_idx` (`pessoa_id_pessoa` ASC),
+  `id_familiar` INT NOT NULL AUTO_INCREMENT,
+  `id_atendido` INT NOT NULL,
+  `id_pessoa` INT(11) NOT NULL,
+  `id_parentesco` INT NOT NULL,
+  PRIMARY KEY (`id_familiar`),
+  INDEX `fk_atendido_familiares_atendido1_idx` (`id_atendido` ASC),
+  INDEX `fk_atendido_familiares_pessoa1_idx` (`id_pessoa` ASC),
+  CONSTRAINT `fk_atendido_familiares_parentesco`
+    FOREIGN KEY (`id_parentesco`)
+    REFERENCES `wegia`.`parentesco` (`id_parentesco`),
   CONSTRAINT `fk_atendido_familiares_atendido1`
-    FOREIGN KEY (`atendido_idatendido`)
+    FOREIGN KEY (`id_atendido`)
     REFERENCES `wegia`.`atendido` (`idatendido`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION,
   CONSTRAINT `fk_atendido_familiares_pessoa1`
-    FOREIGN KEY (`pessoa_id_pessoa`)
+    FOREIGN KEY (`id_pessoa`)
     REFERENCES `wegia`.`pessoa` (`id_pessoa`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
@@ -2123,8 +2112,8 @@ CREATE TABLE `saude_medicacao` (
     FOREIGN KEY (`id_tipo_uso`) 
     REFERENCES `wegia`.`saude_medicacao_tipo_uso` (`id_tipo_uso`) 
     ON DELETE NO ACTION 
-    ON UPDATE CASCADE,
-) ENGINE=InnoDB
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
 
 
 -- -----------------------------------------------------

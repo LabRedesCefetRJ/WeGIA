@@ -205,17 +205,6 @@ INSERT INTO `funcionario_docfuncional`(`id_docfuncional`, `nome_docfuncional`) V
 (13, 'Exame Admissional'),
 (14, 'Registro Profissional');
 
-INSERT INTO `funcionario_dependente_parentesco` (`id_parentesco`, `descricao`) VALUES 
-(1, 'Companheiro(a)'),
-(2, 'Cônjuge'),
-(3, 'Enteado(a)'),
-(4, 'Ex-cônjuge'),
-(5, 'Filho(a)'),
-(6, 'Irmão(ã)'),
-(7, 'Neto(a)'),
-(8, 'Pais'),
-(9, 'Outra relação de dependência');
-
 INSERT IGNORE INTO `parentesco` (`descricao`) VALUES
 ('Avô'),
 ('Avó'),
@@ -223,7 +212,17 @@ INSERT IGNORE INTO `parentesco` (`descricao`) VALUES
 ('Mãe'),
 ('Tio'),
 ('Tia'),
-('Outro');
+('Outro'),
+('Companheiro(a)'),
+('Cônjuge'),
+('Enteado(a)'),
+('Ex-cônjuge'),
+('Filho(a)'),
+('Irmão(ã)'),
+('Neto(a)'),
+('Pais'),
+('Outra relação de dependência'),
+('Responsável');
 
 INSERT INTO `funcionario_docdependentes` (id_docdependentes,nome_docdependente) VALUES 
 (1, 'Certidão de Casamento'),
@@ -239,13 +238,6 @@ INSERT INTO `atendido_docs_atendidos` (`idatendido_docs_atendidos`, `descricao`)
 (3, 'Carteira do SUS'),
 (4, 'Certidão de Nascimento'),
 (5, 'Plano de saúde');
-
-INSERT INTO `atendido_parentesco` (`idatendido_parentesco`, `parentesco`) VALUES 
-(1, 'Pais'),
-(2, 'Filho(a)'),
-(3, 'Irmão(ã)'),
-(4, 'Neto(a)'),
-(5, 'Responsável');
 
 INSERT INTO `atendido_ocorrencia_tipos` (`idatendido_ocorrencia_tipos`, `descricao`) VALUES
 (1, 'Acolhimento'),

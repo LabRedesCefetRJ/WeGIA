@@ -18,7 +18,7 @@ class VisitanteDAO
         $this->pdo->beginTransaction();
 
         try {
-            $sqlPessoa = "INSERT INTO pessoa (nome, sobrenome, cpf, sexo, telefone, data_nascimento, imagem, cep, estado, cidade, bairro, logradouro, numero_endereco, complemento, ibge, registro_geral, orgao_emissor, data_expedicao, nome_pai, nome_mae, tipo_sanguineo) VALUES (:nome, :sobrenome, :cpf, :sexo, :telefone, :data_nascimento, :imagem, :cep, :estado, :cidade, :bairro, :logradouro, :numero_endereco, :complemento, :ibge, :registro_geral, :orgao_emissor, :data_expedicao, :nome_pai, :nome_mae, :tipo_sanguineo)";
+            $sqlPessoa = "INSERT INTO pessoa (nome, sobrenome, cpf, sexo, telefone, data_nascimento, imagem, cep, estado, cidade, bairro, logradouro, numero_endereco, complemento, ibge, registro_geral, orgao_emissor, data_expedicao, tipo_sanguineo) VALUES (:nome, :sobrenome, :cpf, :sexo, :telefone, :data_nascimento, :imagem, :cep, :estado, :cidade, :bairro, :logradouro, :numero_endereco, :complemento, :ibge, :registro_geral, :orgao_emissor, :data_expedicao, :tipo_sanguineo)";
 
             $stmtPessoa = $this->pdo->prepare($sqlPessoa);
 
@@ -38,8 +38,6 @@ class VisitanteDAO
             $rg = $visitante->getRegistroGeral();
             $orgaoEmissor = $visitante->getOrgaoEmissor();
             $dataExpedicao = $visitante->getDataExpedicao();
-            $nomePai = $visitante->getNomePai();
-            $nomeMae = $visitante->getNomeMae();
             $sangue = $visitante->getTipoSanguineo();
             $imagem = $visitante->getImagem();
             $imagem = !empty($imagem) ? base64_encode($imagem) : null;
@@ -62,8 +60,6 @@ class VisitanteDAO
             $stmtPessoa->bindParam(':registro_geral', $rg);
             $stmtPessoa->bindParam(':orgao_emissor', $orgaoEmissor);
             $stmtPessoa->bindParam(':data_expedicao', $dataExpedicao);
-            $stmtPessoa->bindParam(':nome_pai', $nomePai);
-            $stmtPessoa->bindParam(':nome_mae', $nomeMae);
             $stmtPessoa->bindParam(':tipo_sanguineo', $sangue);
 
             $stmtPessoa->execute();

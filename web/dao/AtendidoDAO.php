@@ -371,12 +371,12 @@ class AtendidoDAO
     // Editar
     public function alterar($atendido)
     {
-        $sql = 'update pessoa as p inner join atendido as a on p.id_pessoa=a.pessoa_id_pessoa set p.senha=:senha,p.nome=:nome, p.sobrenome=:sobrenome,p.cpf=:cpf,p.sexo=:sexo,p.email=:email,p.telefone=:telefone,data_nascimento=:data_nascimento,p.imagem=:imagem,p.cep=:cep,p.estado=:estado,p.cidade=:cidade,p.bairro=:bairro,p.logradouro=:logradouro,p.numero_endereco=:numero_endereco,p.complemento=:complemento,p.ibge=:ibge,p.registro_geral=:registro_geral,p.orgao_emissor=:orgao_emissor,p.data_expedicao=:data_expedicao,p.filiacao=:filiacao,p.intTipo_sanguineo=:intTipo_sanguineo,i.nome_contato_urgente=:nome_contato_urgente,i.strTelefone_contato_urgente_1=:strTelefone_contato_urgente_1,i.strTelefone_contato_urgente_2=:strTelefone_contato_urgente_2,i.strTelefone_contato_urgente_3=:strTelefone_contato_urgente_3,i.observacao=:observacao,i.certidao_nascimento=:certidao,i.curatela=:curatela,i.inss=:inss,i.loas=:loas,i.bpc=:bpc,i.funrural=:funrural,i.saf=:saf,i.sus=:sus,i.certidao_casamento=:certidao_casamento,i.ctps=:ctps,i.titulo=:titulo where a.pessoa_id_pessoa=:id_pessoa';
-
-        $sql = str_replace("'", "\'", $sql);
-        $pdo = Conexao::connect();
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
+        $stmt = $this->pdo->prepare('UPDATE pessoa p
+            JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa
+            SET p.nome = :nome, p.sobrenome = :sobrenome, p.cpf = :cpf, p.sexo = :sexo,
+                p.email = :email, p.telefone = :telefone, p.data_nascimento = :data_nascimento
+            WHERE a.idatendido = :idatendido');
+        $stmt->bindValue(':idatendido', $atendido->getIdatendido(), PDO::PARAM_INT);
         $nome = $atendido->getNome();
         $sobrenome = $atendido->getSobrenome();
         $cpf = $atendido->getCpf();
@@ -384,8 +384,6 @@ class AtendidoDAO
         $email = $atendido->getEmail();
         $telefone = $atendido->getTelefone();
         $nascimento = $atendido->getDataNascimento();
-
-        $stmt = $pdo->prepare($sql);
 
         $stmt->bindValue(':nome', $nome);
         $stmt->bindValue(':sobrenome', $sobrenome);
@@ -543,7 +541,7 @@ class AtendidoDAO
 
         $sql .= " WHERE id_pessoa = :id_pessoa";
         $params[':id_pessoa'] = $id_pessoa;
-    
+
         $stmt = $pdo->prepare($sql);
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value);

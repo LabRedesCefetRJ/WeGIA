@@ -33,55 +33,27 @@ try {
 
     $pdo = Conexao::connect();
 
-    $stmtDependente = $pdo->prepare("
-        SELECT id_funcionario, id_pessoa
-        FROM funcionario_dependentes
-        WHERE id_dependente = :idDependente
-    ");
-
-    $stmtDependente->bindValue(':idDependente', $idDependente, PDO::PARAM_INT);
-    $stmtDependente->execute();
-
-    $dependente = $stmtDependente->fetch(PDO::FETCH_ASSOC);
-
-    if (!$dependente) {
-        throw new InvalidArgumentException('Dependente não encontrado.');
+    require_once '../../dao/FuncionarioDAO.php';
+    $stmt = $pdo->prepare('DELETE FROM funcionario_dependentes
+        WHERE id_dependente = ? AND id_funcionario = ?
+        AND NOT EXISTS (SELECT 1 FROM funcionario_dependentes_docs d
+            WHERE d.id_dependente = funcionario_dependentes.id_dependente)');
+    $stmt->execute([$idDependente, $idFuncionario]);
+    if (!$stmt->rowCount()) {
+        $docs = $pdo->prepare('SELECT 1 FROM funcionario_dependentes_docs d
+            JOIN funcionario_dependentes v ON v.id_dependente = d.id_dependente
+            WHERE v.id_dependente = ? AND v.id_funcionario = ? LIMIT 1');
+        $docs->execute([$idDependente, $idFuncionario]);
+        throw new InvalidArgumentException($docs->fetchColumn()
+            ? 'O dependente possui documentos vinculados e não pode ser removido.'
+            : 'Dependente não encontrado para este funcionário.');
     }
-
-    $idPessoaDependente = (int) $dependente['id_pessoa'];
-    $idFuncionarioDependente = (int) $dependente['id_funcionario'];
-
-    $stmtDelete = $pdo->prepare("
-        DELETE FROM funcionario_dependentes
-        WHERE id_dependente = :idDependente
-    ");
-
-    $stmtDelete->bindValue(':idDependente', $idDependente, PDO::PARAM_INT);
-    $stmtDelete->execute();
-
-    $stmtResponse = $pdo->prepare("SELECT 
-        fdep.id_dependente AS id_dependente,
-        p.nome AS nome,
-        p.cpf AS cpf,
-        par.descricao AS parentesco
-        FROM funcionario_dependentes fdep
-        LEFT JOIN funcionario f
-            ON f.id_funcionario = fdep.id_funcionario
-        LEFT JOIN pessoa p
-            ON p.id_pessoa = fdep.id_pessoa
-        INNER JOIN filiacao fil
-            ON fil.id_filiado = fdep.id_pessoa
-            AND fil.id_pessoa = f.id_pessoa
-        INNER JOIN parentesco par
-            ON par.id_parentesco = fil.id_parentesco
-        WHERE fdep.id_funcionario = :idFuncionario");
-
-    $stmtResponse->bindValue(':idFuncionario', $idFuncionario, PDO::PARAM_INT);
-
-    $stmtResponse->execute();
-    
-    echo json_encode($stmtResponse->fetchAll(PDO::FETCH_ASSOC));
-} catch (Exception $e) {
-    require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
-    Util::tratarException($e);
+    echo json_encode((new FuncionarioDAO($pdo))->listarDependentes($idFuncionario));
+} catch (InvalidArgumentException $e) {
+    echo json_encode(['erro' => $e->getMessage()]);
+} catch (PDOException $e) {
+    // A FK impede a remoção mesmo se um anexo for cadastrado simultaneamente.
+    echo json_encode(['erro' => ($e->errorInfo[1] ?? null) === 1451
+        ? 'O dependente possui documentos vinculados e não pode ser removido.'
+        : 'Erro ao remover o dependente.']);
 }

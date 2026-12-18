@@ -6,6 +6,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+if (!isset($_SESSION['usuario'])) {
+    header('Location: ../../index.php');
+    exit;
+}
 require_once "../../dao/Conexao.php";
 $pdo = Conexao::connect();
 
@@ -38,54 +42,22 @@ $cpf1->listarCPF();
 
 require_once "../geral/msg.php";
 
-$id_dependente = filter_input(INPUT_GET, 'id_dependente', FILTER_SANITIZE_NUMBER_INT);
+$id_dependente = filter_input(INPUT_GET, 'id_dependente', FILTER_VALIDATE_INT);
 
 if ($id_dependente) {
-    $stmt = $pdo->prepare("
-        SELECT *, par.descricao AS parentesco
-        FROM atendido_familiares af
-        LEFT JOIN pessoa p ON p.id_pessoa = af.pessoa_id_pessoa
-        INNER JOIN filiacao fil ON fil.id_filiacao = af.id_filiacao
-        INNER JOIN parentesco par ON par.id_parentesco = fil.id_parentesco
-        WHERE af.idatendido_familiares = :id_dependente
-    ");
-
-    $stmt->bindParam(':id_dependente', $id_dependente, PDO::PARAM_INT);
-    $stmt->execute();
-
-    $dependente = $stmt->fetch(PDO::FETCH_ASSOC);
-
+    require_once '../../dao/FamiliarDAO.php';
+    $dependente = (new FamiliarDAO($pdo))->buscarPorId($id_dependente);
     if ($dependente) {
-        $stmtNome = $pdo->prepare("
-            SELECT p.nome FROM atendido a 
-            LEFT JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa 
-            WHERE a.idatendido = :idatendido
-        ");
-        $stmtNome->bindParam(':idatendido', $dependente["atendido_idatendido"], PDO::PARAM_INT);
-        $stmtNome->execute();
-        $nomeAtendido = $stmtNome->fetch(PDO::FETCH_ASSOC);
-        $dependente["nome_atendido"] = $nomeAtendido ? $nomeAtendido["nome"] : null;
-
-        $stmtSobrenome = $pdo->prepare("
-            SELECT p.sobrenome FROM atendido a 
-            LEFT JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa 
-            WHERE a.idatendido = :idatendido
-        ");
-        $stmtSobrenome->bindParam(':idatendido', $dependente["atendido_idatendido"], PDO::PARAM_INT);
-        $stmtSobrenome->execute();
-        $sobrenomeAtendido = $stmtSobrenome->fetch(PDO::FETCH_ASSOC);
-        $dependente["sobrenome_atendido"] = $sobrenomeAtendido ? $sobrenomeAtendido["sobrenome"] : null;
-
         $id_pessoa = $dependente["id_pessoa"];
-        $idatendido_familiares = $dependente["idatendido_familiares"];
+        $idatendido_familiares = $dependente["id_familiar"];
         $JSON_dependente = json_encode($dependente);
     } else {
-        echo "Dependente não encontrado.";
-        exit(400);
+        http_response_code(404);
+        exit('Familiar não encontrado.');
     }
 } else {
-    echo "ID do dependente inválido ou não fornecido.";
-    exit(400);
+    http_response_code(400);
+    exit('ID do familiar inválido.');
 }
 
 
@@ -171,7 +143,6 @@ if ($id_dependente) {
 
     <script>
         var dependente = <?= $JSON_dependente; ?>;
-        console.log(dependente);
         var url = "familiar_listar_um.php",
             data = "id_dependente=<?= $id_dependente ?>";
         var formState = [],
@@ -195,7 +166,7 @@ if ($id_dependente) {
                     $("#email").val(dep.email);
                     $("#telefoneForm").val(dep.telefone);
                     $("#nascimentoForm").val(dep.data_nascimento);
-                    $("#filiacao").val(dep.filiacao);
+                    $("#parentesco").val(dep.id_parentesco);
                     if (dep.sexo) {
                         $("select[name=gender]").val(dep.sexo);
                     }
@@ -318,34 +289,6 @@ if ($id_dependente) {
             return true;
         }
 
-        function submitForm(idForm) {
-            var data = getFormPostParams(idForm);
-            var url;
-            switch (idForm) {
-                case "formInfoPessoal":
-                    url = "./pessoa/editar_info_pessoal.php";
-                    break;
-                case "formEndereco":
-                    url = "./pessoa/editar_endereco.php"; 
-                    break;
-                case "formDocumentacao":
-                    url = "./pessoa/editar_documentacao.php";
-                    break;
-                default:
-                    console.warn("Não existe nenhuma URL registrada para o formulário com o seguinte id: " + idForm);
-                    return false;
-                    break;
-            }
-            if (!data) {
-                window.alert("Preencha todos os campos obrigatórios antes de prosseguir!");
-                return false;
-            }
-            post(url, "id_pessoa=<?php echo $id_pessoa; ?>&" + data, function(response) {
-                getInfoDependente(idForm);
-                alert("Endereço alterado com sucesso!");
-            });
-        }
-
         var id_dependente = <?= $id_dependente ?? null; ?>;
 
         $(function() {
@@ -354,16 +297,6 @@ if ($id_dependente) {
             if (id_dependente) {
                 getInfoDependente();
             }
-
-            post("./funcionario/dependente_documento.php", "id_dependente=" + dependente.id_dependente, function(response) {
-                listarDocDependente(response)
-
-                $('#datatable-documentos').DataTable({
-                    "order": [
-                        [0, "asc"]
-                    ]
-                });
-            });
 
         });
     </script>
@@ -495,47 +428,6 @@ if ($id_dependente) {
             })
         }
 
-        function listarDocDependente(doc) {
-            $("#doc-tab").empty();
-            $.each(doc, function(i, item) {
-                $("#doc-tab")
-                    .append($("<tr>")
-                        .append($("<td>").text(item.descricao))
-                        .append($("<td>").text(item.data))
-                        .append($("<td style='display: flex; justify-content: space-evenly;'>")
-                            .append($("<a href='./funcionario/dependente_docdependente.php?action=download&id_doc=" + item.id_doc + "' title='Visualizar ou Baixar'><button class='btn btn-primary'><i class='fas fa-download'></i></button></a>"))
-                            .append($("<a href='#' onclick='excluir_docdependente(" + item.id_doc + ")' title='Excluir'><button class='btn btn-danger'><i class='fas fa-trash-alt'></i></button></a>"))
-                        )
-                    )
-            });
-        }
-
-        function excluir_docdependente(id_doc) {
-            post('./funcionario/dependente_docdependente.php', "action=excluir&id_doc=" + id_doc + "&id_dependente=" + dependente.id_dependente, listarDocDependente);
-        }
-
-        function gerarDocFuncional(response) {
-            var documento = response;
-            $('#tipoDocumento').empty();
-            $('#tipoDocumento').append('<option selected disabled>Selecionar...</option>');
-            $.each(documento, function(i, item) {
-                $('#tipoDocumento').append('<option value="' + item.id_docdependente + '">' + item.nome_docdependente + '</option>');
-            });
-        }
-
-        function adicionarDocDependente() {
-            url = './funcionario/dependente_docdependente.php';
-            var nome_docdependente = window.prompt("Cadastre um novo tipo de Documento:");
-            if (!nome_docdependente) {
-                return
-            }
-            nome_docdependente = nome_docdependente.trim();
-            if (nome_docdependente == '') {
-                return
-            }
-            data = "action=adicionar&nome=" + nome_docdependente;
-            post(url, data, gerarDocFuncional);
-        }
     </script>
     <script>
         function goBack() {
@@ -603,7 +495,7 @@ if ($id_dependente) {
 
                 <div class="panel">
                     <div class="panel-body">
-                        <h3>Familiar de: <?= $dependente["nome_atendido"] . " " . $dependente["sobrenome_atendido"]; ?></h3>
+                        <h3>Familiar de: <?= htmlspecialchars(trim($dependente["nome_atendido"] . " " . $dependente["sobrenome_atendido"]), ENT_QUOTES, "UTF-8") ?></h3>
                         <div class="tabs">
 
                             <ul class="nav nav-tabs tabs-primary">
@@ -613,9 +505,6 @@ if ($id_dependente) {
                                 <li>
                                     <a href="#documentacao" data-toggle="tab">Documentação</a>
                                 </li>
-                                <!-- <li>
-                                    <a href="#arquivo" data-toggle="tab">Arquivo</a>
-                                </li> -->
                                 <li>
                                     <a href="#endereco" data-toggle="tab">Endereço</a>
                                 </li>
@@ -670,93 +559,29 @@ if ($id_dependente) {
                                                 </div>
                                             </div>
                                             <div class="form-group">
-                                                <label class="col-md-3 control-label" for="filiacao">Filiação</label>
+                                                <label class="col-md-3 control-label" for="parentesco">Parentesco</label>
                                                 <div class="col-md-8">
-                                                    <input type="text" class="form-control" name="filiacao" id="filiacao" maxlength="256" onkeypress="return Onlychars(event)">
+                                                    <select class="form-control" name="id_parentesco" id="parentesco" required disabled>
+                                                        <?php
+                                                        require_once '../../dao/ParentescoDAO.php';
+                                                        foreach ((new ParentescoDAO($pdo))->listarParentescos() as $tipo): ?>
+                                                            <option value="<?= (int)$tipo['id_parentesco'] ?>" <?= $tipo['id_parentesco'] == $dependente['id_parentesco'] ? 'selected' : '' ?>>
+                                                                <?= htmlspecialchars($tipo['descricao'], ENT_QUOTES, 'UTF-8') ?>
+                                                            </option>
+                                                        <?php endforeach; ?>
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="form-group center">
                                                 <button type="button" class="btn btn-primary" id="botaoEditar_formInfoPessoal" onclick="switchForm('formInfoPessoal')">Editar</button>
-                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formInfoPessoal" onclick="submitForm('formInfoPessoal')">
+                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formInfoPessoal">
                                             </div>
                                         </fieldset>
                                     </form>
                                 </div>
 
 
-                                <!-- Aba de arquivos do dependente -->
-
-                                <!-- <div id="arquivo" class="tab-pane" role="tabpanel">
-                                    <h4>Arquivo</h4>
-                                    <fieldset>
-                                        <div class="panel-body">
-                                            <table class="table table-bordered table-striped mb-none" id="datatable-documentos">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Documento</th>
-                                                        <th>Data</th>
-                                                        <th>Ação</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody id="doc-tab">
-
-                                                </tbody>
-                                            </table>
-                                            <br>
-                                            Button trigger modal 
-                                            <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#docFormModal">
-                                                Adicionar arquivo
-                                            </button>
-
-                                            <div class="modal fade" id="docFormModal" tabindex="-1" role="dialog" aria-labelledby="docFormModalLabel" aria-hidden="true">
-                                                <div class="modal-dialog" role="document">
-                                                    <div class="modal-content">
-                                                        <div class="modal-header" style="display: flex;justify-content: space-between;">
-                                                            <h5 class="modal-title" id="exampleModalLabel">Adicionar Documento</h5>
-                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                                <span aria-hidden="true">&times;</span>
-                                                            </button>
-                                                        </div>
-                                                        <form action='./funcionario/docdependente_upload.php' method='post' enctype='multipart/form-data' id='funcionarioDocForm'>
-                                                            <div class="modal-body" style="padding: 15px 40px">
-                                                                <div class="form-group" style="display: grid;">
-                                                                    <label class="my-1 mr-2" for="id_docdependente">Tipo de Documento</label><br>
-                                                                    <div style="display: flex;">
-                                                                        <select name="id_docdependente" class="custom-select my-1 mr-sm-2" id="tipoDocumento" required>
-                                                                            <option selected disabled>Selecionar...</option>
-                                                                            <?php
-                                                                            foreach ($pdo->query("SELECT * FROM funcionario_docdependentes ORDER BY nome_docdependente ASC;")->fetchAll(PDO::FETCH_ASSOC) as $item) {
-                                                                                echo ("
-                                                                                <option value='" . $item["id_docdependentes"] . "' >" . $item["nome_docdependente"] . "</option>
-                                                                                ");
-                                                                            }
-                                                                            ?>
-                                                                        </select>
-                                                                        <a onclick="adicionarDocDependente()" style="margin: 0 20px;"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="form-group">
-                                                                    <label for="arquivoDocumento">Arquivo do Documento</label>
-                                                                    <input name="arquivo" type="file" class="form-control-file" id="arquivoDocumento" accept="png;jpeg;jpg;pdf;docx;doc;odp" required>
-                                                                </div>
-
-                                                                <input type="number" name="id_dependente" value="<?php //$_GET['id_dependente']; 
-                                                                                                                    ?>" style='display: none;'>
-
-                                                            </div>
-                                                            <div class="modal-footer">
-                                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                                                                <input type="submit" value="Enviar" class="btn btn-primary">
-                                                            </div>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </fieldset>
-                                </div> -->
-
-                                <!-- Aba de documentação do dependente -->
+                                <!-- Aba de documentação do familiar -->
 
                                 <div id="documentacao" class="tab-pane" role="tabpanel">
                                     <h4>Documentação</h4>
@@ -795,13 +620,13 @@ if ($id_dependente) {
                                             <br />
                                             <div class="form-group center">
                                                 <button type="button" class="btn btn-primary" id="botaoEditar_formDocumentacao" onclick="switchForm('formDocumentacao')">Editar</button>
-                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formDocumentacao" onclick="submitForm('formDocumentacao')">
+                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formDocumentacao">
                                             </div>
                                         </fieldset>
                                     </form>
                                 </div>
 
-                                <!-- Aba de endereço do dependente -->
+                                <!-- Aba de endereço do familiar -->
 
                                 <div id="endereco" class="tab-pane" role="tabpanel">
                                     <h4>Endereço</h4>
@@ -862,7 +687,7 @@ if ($id_dependente) {
                                             </div>
                                             <div class="form-group center">
                                                 <button type="button" class="btn btn-primary" id="botaoEditar_formEndereco" onclick="switchForm('formEndereco')">Editar</button>
-                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formEndereco" onclick="submitForm('formEndereco')">
+                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formEndereco">
                                             </div>
                                         </fieldset>
                                     </form>
