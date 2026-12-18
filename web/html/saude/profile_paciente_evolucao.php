@@ -86,7 +86,7 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                       </select>
                     </div>
                     <div class="table-responsive" style="overflow-x: auto;">
-                      <table class="table table-bordered table-striped mb-none" id="tabela-evolucao">
+                      <table class="table table-bordered table-striped mb-none tabela-texto-limitado" id="tabela-evolucao">
                         <thead>
                           <tr style="font-size:15px;">
                             <th>Data do registro</th>
@@ -192,7 +192,7 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                       color: #777;
                       line-height: 1.6;
                     }
-                    /* Descrição: rótulo em cima e texto ocupando toda a largura */
+                    /* Descrição: rótulo em cima; a descrição permanece limitada no cartão. */
                     #tabela-evolucao td[data-rotulo="Descrição"] { display: block; text-align: left; }
                     #tabela-evolucao td[data-rotulo="Descrição"]::before { display: block; margin-bottom: 4px; }
                     #tabela-evolucao td[data-rotulo="Descrição"] p:last-child { margin-bottom: 0; }
@@ -257,6 +257,15 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                     elemento.replaceChildren(descricaoSanitizada(valor));
                   }
 
+                  // Na tabela, a descrição é truncada visualmente por CSS (texto completo
+                  // fica no DOM); o conteúdo completo também é exibido no modal de detalhes.
+                  function preencherDescricaoTabela(elemento, valor) {
+                    const div = document.createElement('div');
+                    div.className = 'descricao-tabela-limitada';
+                    div.append(...descricaoSanitizada(valor).childNodes);
+                    elemento.replaceChildren(div);
+                  }
+
                   function popularEspecialidades(select, especialidades, textoInicial) {
                     select.replaceChildren();
                     const inicial = document.createElement('option');
@@ -319,8 +328,9 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                         celula.setAttribute('data-rotulo', rotulo);
                         celula.style.verticalAlign = 'middle';
                         if (valor === null) {
-                          // Descrição: renderiza o HTML do CKEditor (negrito, itálico etc.) de forma sanitizada
-                          preencherDescricaoHtml(celula, item.descricao);
+                          // Descrição: exibida truncada na tabela; o HTML completo (negrito, itálico etc.)
+                          // só é renderizado no modal de detalhes, aberto ao clicar na linha.
+                          preencherDescricaoTabela(celula, item.descricao);
                         } else {
                           celula.textContent = valor;
                         }

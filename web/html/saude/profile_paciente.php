@@ -718,47 +718,15 @@ try {
       gerar_alergia();
     }
 
-    const LIMITE_CARACTERES = 30;
-
-    function truncarTexto(texto, limite = LIMITE_CARACTERES) {
-      texto = String(texto || "");
-      if (texto.length <= limite) {
-        return { texto: texto, truncado: false };
-      }
-      return { texto: texto.slice(0, limite).trimEnd() + "...", truncado: true };
+    function criarCelulaDescricaoLimitada(conteudo, isHtml = false) {
+      const celula = $("<td style='vertical-align: middle;'>");
+      const descricao = $("<div class='descricao-tabela-limitada'>");
+      if (isHtml) descricao.html(conteudo || "");
+      else descricao.text(conteudo || "");
+      return celula.append(descricao);
     }
 
-    function criarCelulaTruncada(conteudoCompleto, isHtml = false) {
-      const td = $("<td style='vertical-align: middle;'>");
-      const div = $("<div>");
-      const { texto, truncado } = truncarTexto(conteudoCompleto);
-
-      if (isHtml) {
-        div.html(texto);
-      } else {
-        div.text(texto);
-      }
-
-      if (truncado) {
-        div.addClass("texto-truncado")
-          .attr("title", "Clique para ver o texto completo")
-          .on("click", function(e) {
-            e.stopPropagation();
-            $(this).toggleClass("expandido");
-            const expandido = $(this).hasClass("expandido");
-            const conteudo = expandido ? conteudoCompleto : texto;
-            if (isHtml) {
-              $(this).html(conteudo);
-            } else {
-              $(this).text(conteudo);
-            }
-          });
-      }
-
-      return td.append(div);
-    }
-
-    //descricao medica 
+    //descricao medica  
     $(function() {
       var descricao_medica = <?= $descricao_medica ?>;
       $.each(descricao_medica, function(i, item) {
@@ -774,7 +742,7 @@ try {
 
         tr.append($("<td>").text(item.medicoNome));
         tr.append($("<td>").text(item.enfermeiraNome + (item.enfermeiraSobrenome ? ' ' + item.enfermeiraSobrenome : '')));
-        tr.append(criarCelulaTruncada(item.descricao, true));
+        tr.append(criarCelulaDescricaoLimitada(item.descricao, true));
         tr.append($("<td>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento));
         tr.append(
           $("<td class='coluna-status'>")
@@ -932,8 +900,8 @@ try {
         $("#exibimed")
           .append($("<tr>")
             .append($("<td style='text-align: center; vertical-align: middle;'>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento))
-            .append(criarCelulaTruncada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
-            .append(criarCelulaTruncada(item.descricao))
+            .append(criarCelulaDescricaoLimitada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
+            .append(criarCelulaDescricaoLimitada(item.descricao))
             .append($("<td style='text-align: center; vertical-align: middle;'>")
               .append($("<a onclick='editarStatusMedico(" + item.id_medicacao + ")' href='#'title='Editar'><button class='btn btn-primary' id='teste'><i class='glyphicon glyphicon-pencil'></i></button></a>"))
             )
@@ -1286,22 +1254,15 @@ try {
       white-space: nowrap;
     }
 
-    /* Texto truncado com reticências */
-    .texto-truncado {
-      display: -webkit-box;
-      -webkit-line-clamp: 6;
-      line-clamp: 6;
-      -webkit-box-orient: vertical;
+    /* Limita visualmente descrições longas nas tabelas do histórico e evolução. */
+    .tabela-texto-limitado .descricao-tabela-limitada {
+      max-width: 100%;
       overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      -webkit-box-orient: vertical;
       text-overflow: ellipsis;
-      cursor: pointer;
-    }
-
-    .texto-truncado.expandido {
-      display: block;
-      -webkit-line-clamp: unset;
-      line-clamp: unset;
-      overflow: visible;
     }
 
   </style>
@@ -2200,7 +2161,7 @@ try {
                           </div>
                         </div>
                         <div class="table-responsive" style="overflow-x: auto;">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Médico</th>
@@ -2255,7 +2216,7 @@ try {
                       <div class="form-group">
                         <hr class="dotted short">
                         <div class="table-responsive">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Data do atendimento</th>
