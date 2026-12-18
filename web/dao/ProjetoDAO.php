@@ -188,63 +188,72 @@ class ProjetoDAO
         }
     }
 
-    public function adicionarTipoProjeto($descricao)
+    // ================== LISTAS DE APOIO (CatalogoProjeto: status, tipo, local, status do atendido, função) ==================
+    // Tabelas e colunas vêm só da configuração fixa de CatalogoProjeto, nunca da requisição.
+
+    /** Itens da lista com a quantidade de registros que usam cada um, em ordem alfabética. */
+    public function listarItensComUso(array $lista): array
     {
-        try {
-            if (empty($descricao)) {
-                throw new Exception("Tipo não informado.");
-            }
-            $stmt = $this->pdo->prepare("INSERT INTO projeto_tipo (descricao) VALUES (:descricao)");
-            $stmt->bindValue(':descricao', $descricao);
-            $stmt->execute();
-            return true;
-        } catch (Exception $e) {
-            throw new Exception("Erro ao adicionar tipo: " . $e->getMessage());
-        }
+        $sql = "SELECT i.{$lista['id']} AS id, i.{$lista['coluna']} AS descricao, COUNT(u.{$lista['uso']['coluna']}) AS qtd_uso
+                  FROM {$lista['tabela']} i
+                  LEFT JOIN {$lista['uso']['tabela']} u ON u.{$lista['uso']['coluna']} = i.{$lista['id']}
+                 GROUP BY i.{$lista['id']}, i.{$lista['coluna']}
+                 ORDER BY i.{$lista['coluna']}";
+        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function adicionarLocalProjeto($nome)
+    public function itemExiste(array $lista, int $id): bool
     {
-        try {
-            if (empty($nome)) {
-                throw new Exception("Local não informado.");
-            }
-            $stmt = $this->pdo->prepare("INSERT INTO projeto_local (nome) VALUES (:nome)");
-            $stmt->bindValue(':nome', $nome);
-            $stmt->execute();
-            return true;
-        } catch (Exception $e) {
-            throw new Exception("Erro ao adicionar local: " . $e->getMessage());
-        }
-    }
-
-    public function adicionarStatusProjeto($descricao)
-    {
-        try {
-            if (empty($descricao)) {
-                throw new Exception("Status não informado.");
-            }
-            $stmt = $this->pdo->prepare("INSERT INTO projeto_status (descricao) VALUES (:descricao)");
-            $stmt->bindValue(':descricao', $descricao);
-            $stmt->execute();
-            return true;
-        } catch (Exception $e) {
-            throw new Exception("Erro ao adicionar status: " . $e->getMessage());
-        }
-    }
-
-    public function statusEmUso($id_status)
-    {
-        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM projeto WHERE id_status = :id_status");
-        $stmt->bindValue(':id_status', $id_status, PDO::PARAM_INT);
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM {$lista['tabela']} WHERE {$lista['id']} = :id");
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public function removerStatusProjeto($id_status)
+    /** Se já há um item com o mesmo texto (sem diferenciar maiúsculas), opcionalmente ignorando um id. */
+    public function itemComDescricaoExiste(array $lista, string $descricao, ?int $ignorarId = null): bool
     {
-        $stmt = $this->pdo->prepare("DELETE FROM projeto_status WHERE id_status = :id_status");
-        $stmt->bindValue(':id_status', $id_status, PDO::PARAM_INT);
+        $sql = "SELECT COUNT(*) FROM {$lista['tabela']} WHERE {$lista['coluna']} = :descricao";
+        if ($ignorarId !== null) {
+            $sql .= " AND {$lista['id']} <> :ignorar";
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':descricao', $descricao);
+        if ($ignorarId !== null) {
+            $stmt->bindValue(':ignorar', $ignorarId, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function itemEmUso(array $lista, int $id): bool
+    {
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM {$lista['uso']['tabela']} WHERE {$lista['uso']['coluna']} = :id");
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function adicionarItem(array $lista, string $descricao): int
+    {
+        $stmt = $this->pdo->prepare("INSERT INTO {$lista['tabela']} ({$lista['coluna']}) VALUES (:descricao)");
+        $stmt->bindValue(':descricao', $descricao);
+        $stmt->execute();
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function renomearItem(array $lista, int $id, string $descricao): void
+    {
+        $stmt = $this->pdo->prepare("UPDATE {$lista['tabela']} SET {$lista['coluna']} = :descricao WHERE {$lista['id']} = :id");
+        $stmt->bindValue(':descricao', $descricao);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    public function removerItem(array $lista, int $id): bool
+    {
+        $stmt = $this->pdo->prepare("DELETE FROM {$lista['tabela']} WHERE {$lista['id']} = :id");
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->rowCount() > 0;
     }
@@ -429,24 +438,6 @@ class ProjetoDAO
             return $stmt->execute();
         } catch (Exception $e) {
             throw new Exception("Erro ao remover membro: " . $e->getMessage());
-        }
-    }
-
-    public function adicionarFuncaoProjeto($descricao)
-    {
-        try {
-            if (empty($descricao)) {
-                throw new Exception("Descrição não informada.");
-            }
-
-            $sql = "INSERT INTO projeto_funcao (descricao) VALUES (:descricao)";
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->bindValue(':descricao', $descricao);
-            $stmt->execute();
-
-            return true;
-        } catch (Exception $e) {
-            throw new Exception("Erro ao adicionar função: " . $e->getMessage());
         }
     }
 
@@ -636,24 +627,6 @@ class ProjetoDAO
             return $stmt->execute();
         } catch (Exception $e) {
             throw new Exception("Erro ao atualizar status: " . $e->getMessage());
-        }
-    }
-
-    public function adicionarStatusAtendidoProjeto($descricao)
-    {
-        try {
-            if (empty($descricao)) {
-                throw new Exception("Descrição do status não informada.");
-            }
-
-            $sql = "INSERT INTO projeto_atendido_status (descricao) VALUES (:descricao)";
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->bindValue(':descricao', $descricao);
-            $stmt->execute();
-
-            return true;
-        } catch (Exception $e) {
-            throw new Exception("Erro ao adicionar status: " . $e->getMessage());
         }
     }
 

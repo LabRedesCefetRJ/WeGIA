@@ -135,7 +135,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                         <label class="col-md-3 control-label">Projeto</label>
                         <div class="col-md-8">
                           <input type="text" class="form-control campo-readonly"
-                            value="<?= htmlspecialchars($projeto['nome']) ?>"
+                            value="<?= htmlspecialchars(Util::decodificarEntidades($projeto['nome'])) ?>"
                             readonly>
                         </div>
                       </div>
@@ -149,11 +149,11 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                               <?php foreach ($funcoes as $funcao): ?>
                                 <option value="<?= $funcao['id_funcao'] ?>"
                                   <?= ($funcao['id_funcao'] == $membro['id_funcao']) ? 'selected' : '' ?>>
-                                  <?= htmlspecialchars($funcao['descricao']) ?>
+                                  <?= htmlspecialchars(Util::decodificarEntidades($funcao['descricao'])) ?>
                                 </option>
                               <?php endforeach; ?>
                             </select>
-                            <a onclick="adicionarNovaFuncaoExecutante()" style="cursor:pointer; margin-left: 8px; display: flex; align-items: center;">
+                            <a onclick="WegiaCadastroRapido.itemProjeto('funcao', {select: '#id_funcao'})" title="Cadastrar função" style="cursor:pointer; margin-left: 8px; display: flex; align-items: center;">
                               <i class="fas fa-plus" style="font-size: 20px; color: #007bff;"></i>
                             </a>
                           </div>
@@ -182,6 +182,8 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
+  <script src="../../Functions/wegia_ajax.js"></script>
+  <script src="../../Functions/cadastro_rapido.js"></script>
   <script src="../../Functions/projetos_executante_editar.js"></script>
 
   <script type="text/javascript">

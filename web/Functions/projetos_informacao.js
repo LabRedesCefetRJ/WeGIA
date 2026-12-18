@@ -12,7 +12,9 @@ function preencherTabela(listaProjetos) {
   }
   
   $.each(listaProjetos, function(i, projeto) {
-    var descricao = projeto.descricao || 'Sem descrição';
+    // Os textos vêm gravados com entidades HTML (ex.: "&#10;" no lugar da quebra de linha)
+    var texto = WegiaTexto.decodificar;
+    var descricao = texto(projeto.descricao) || 'Sem descrição';
     if (descricao.length > 80) {
       descricao = descricao.substring(0, 80) + '...';
     }
@@ -25,11 +27,11 @@ function preencherTabela(listaProjetos) {
       });
 
     var tr = $('<tr>')
-      .append($('<td>').text(projeto.nome))
-      .append($('<td>').text(projeto.tipo))
-      .append($('<td>').text(projeto.local))
-      .append($('<td>').text(projeto.status))
-      .append($('<td>').text(descricao))
+      .append($('<td>').text(texto(projeto.nome)))
+      .append($('<td>').text(texto(projeto.tipo)))
+      .append($('<td>').text(texto(projeto.local)))
+      .append($('<td>').text(texto(projeto.status)))
+      .append($('<td style="white-space:pre-line">').text(descricao))
       .append($('<td class="text-center">').append(btnEditar));
     
     tbody.append(tr);
@@ -59,8 +61,21 @@ function excluirStatus() {
     return;
   }
 
-  alert('Atenção: só é possível excluir status que não estejam sendo utilizados por nenhum projeto.');
+  var nomeStatus = $('#filtro_status option:selected').text();
 
+  WegiaConfirmacao.perguntar({
+    titulo: 'Excluir status',
+    mensagem: 'Deseja excluir o status "' + nomeStatus + '"?',
+    detalhe: 'Só é possível excluir status que não estejam sendo utilizados por nenhum projeto.',
+    textoConfirmar: 'Excluir'
+  }).then(function(confirmou) {
+    if (confirmou) {
+      enviarExclusaoStatus(idStatus);
+    }
+  });
+}
+
+function enviarExclusaoStatus(idStatus) {
   $.ajax({
     url: '../../controle/control.php',
     type: 'POST',
@@ -76,11 +91,11 @@ function excluirStatus() {
         alert('Status excluído com sucesso.');
         location.reload();
       } else {
-        alert('Erro: ' + (response.message || 'Tente novamente.'));
+        WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
       }
     },
-    error: function() {
-      alert('Erro ao conectar com o servidor.');
+    error: function(xhr) {
+      WegiaAjax.alertarErro(xhr);
     }
   });
 }

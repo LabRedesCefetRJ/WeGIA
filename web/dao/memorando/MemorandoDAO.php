@@ -14,6 +14,7 @@ if (file_exists($config_path)) {
 require_once ROOT . "/dao/Conexao.php";
 require_once ROOT . "/classes/memorando/Memorando.php";
 require_once ROOT . "/dao/memorando/UsuarioDAO.php";
+require_once ROOT . "/classes/Util.php";
 
 class MemorandoDAO
 {
@@ -39,7 +40,7 @@ class MemorandoDAO
 				$Memorandos = $resultado;
 
 				foreach ($Memorandos as $key => $value) {
-					$Memorandos[$key]['titulo'] = htmlspecialchars($value['titulo']);
+					$Memorandos[$key]['titulo'] = htmlspecialchars(Util::decodificarEntidades($value['titulo']), ENT_QUOTES, 'UTF-8');
 				}
 			}
 		} catch (PDOException $e) {
@@ -100,7 +101,7 @@ class MemorandoDAO
 				$Memorandos = $resultado;
 
 				foreach ($Memorandos as $key => $value) {
-					$Memorandos[$key]['titulo'] = htmlspecialchars($value['titulo']);
+					$Memorandos[$key]['titulo'] = htmlspecialchars(Util::decodificarEntidades($value['titulo']), ENT_QUOTES, 'UTF-8');
 				}
 			}
 		} catch (PDOException $e) {

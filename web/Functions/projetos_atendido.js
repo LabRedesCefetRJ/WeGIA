@@ -16,7 +16,7 @@ function carregarStatusAtendidos() {
                 var select = $('#filtro_status_atendido');
                 select.empty();
                 $.each(response.data, function(i, status) {
-                    select.append('<option value="' + status.id_status + '">' + escapeHtml(status.descricao) + '</option>');
+                    select.append('<option value="' + status.id_status + '">' + escapeHtml(WegiaTexto.decodificar(status.descricao)) + '</option>');
                 });
                 select.append('<option value="">Todos</option>');
                 select.val('1');
@@ -55,13 +55,12 @@ function adicionarAtendidoProjeto() {
                 $('#novo_atendido').select2('data', null);
                 recarregarListaAtendidos();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         }
     });
@@ -85,12 +84,11 @@ function removerAtendidoProjeto(id) {
             if (response.success) {
                 recarregarListaAtendidos();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }
@@ -154,7 +152,7 @@ function aplicarFiltroAtendidos() {
         tabelaAtendidos.row.add([
             escapeHtml(nomeCompleto),
             escapeHtml(cpf),
-            escapeHtml(status),
+            escapeHtml(WegiaTexto.decodificar(status)),
             acoes
         ]).nodes().to$().attr('id', 'atendido-' + atendidoId);
     });

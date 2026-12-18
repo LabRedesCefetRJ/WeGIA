@@ -140,15 +140,11 @@ class SaudeControle
         $regex = '#^(\.\./html/saude/(aplicar_medicamento|sinais_vitais|cadastrar_intercorrencias|profile_paciente)\.php(\?id_fichamedica=\d+)?)$#';
 
         try {
-            $cache = new Cache();
-            $infSaude = $cache->read($id);
-
-            if (!$infSaude) {
-                $SaudeDAO = new SaudeDAO();
-                $infSaude = $SaudeDAO->listar($id);
-                $cache->save($id, $infSaude, '1 seconds');
-            }
-            $_SESSION['id_fichamedica'] = $infSaude;
+            // Sem cache: a chave era só o id, compartilhada entre usuários e com
+            // o atendido e a ocorrência (issue #1601). As páginas de saúde também
+            // buscam do banco ao carregar.
+            $SaudeDAO = new SaudeDAO();
+            $_SESSION['id_fichamedica'] = $SaudeDAO->listar($id);
 
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;

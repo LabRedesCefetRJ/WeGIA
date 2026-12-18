@@ -1,7 +1,7 @@
 <?php
-require_once '../classes/Cargo.php';
-require_once 'Conexao.php';
-require_once '../Functions/funcoes.php';
+require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Cargo.php';
+require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'Conexao.php';
+require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTORY_SEPARATOR . 'funcoes.php';
 
 class CargoDAO
 {
@@ -16,16 +16,99 @@ class CargoDAO
         }
     }
 
-    public function incluir(Cargo $cargo)
+    /**
+     * Insere o cargo e retorna o id gerado. Erros de banco sobem como
+     * PDOException (antes eram impressos na resposta com HTTP 200).
+     */
+    public function incluir(Cargo $cargo): int
     {
-        try {
-            $sql = 'INSERT cargo(cargo) VALUES(:cargo)';
-            $stmt = $this->pdo->prepare($sql);
-            $cargo = $cargo->getCargo();
-            $stmt->bindParam(':cargo', $cargo);
+        $sql = 'INSERT cargo(cargo) VALUES(:cargo)';
+        $stmt = $this->pdo->prepare($sql);
+        $descricao = $cargo->getCargo();
+        $stmt->bindParam(':cargo', $descricao);
+        $stmt->execute();
+        return (int)$this->pdo->lastInsertId();
+    }
+
+    public function existeDescricao(string $descricao, int $ignorarId = 0): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM cargo WHERE LOWER(TRIM(cargo)) = LOWER(TRIM(:cargo)) AND id_cargo <> :id');
+        $stmt->bindValue(':cargo', $descricao);
+        $stmt->bindValue(':id', $ignorarId, PDO::PARAM_INT);
+        $stmt->execute();
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    public function buscarPorId(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT id_cargo, cargo FROM cargo WHERE id_cargo = :id');
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $resultado ?: null;
+    }
+
+    public function atualizar(int $id, string $descricao): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE cargo SET cargo = :cargo WHERE id_cargo = :id');
+        $stmt->bindValue(':cargo', $descricao);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        return $stmt->execute();
+    }
+
+    /**
+     * Cargos com a quantidade de funcionários, voluntários e permissões de cada um.
+     */
+    public function listarComUso(): array
+    {
+        $sql = 'SELECT c.id_cargo, c.cargo,
+                       (SELECT COUNT(*) FROM funcionario f WHERE f.id_cargo = c.id_cargo) AS qtd_funcionarios,
+                       (SELECT COUNT(*) FROM voluntario v WHERE v.id_cargo = c.id_cargo) AS qtd_voluntarios,
+                       (SELECT COUNT(*) FROM permissao p WHERE p.id_cargo = c.id_cargo) AS qtd_permissoes
+                FROM cargo c ORDER BY c.id_cargo';
+        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Quantos funcionários e voluntários estão no cargo.
+     */
+    public function contarUsos(int $id): int
+    {
+        $total = 0;
+        foreach (['funcionario', 'voluntario'] as $tabela) {
+            $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM $tabela WHERE id_cargo = :id");
+            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
-        } catch (PDOException $e) {
-            echo 'Error: <b>  na tabela cargo = ' . $sql . '</b> <br /><br />' . $e->getMessage();
+            $total += (int)$stmt->fetchColumn();
+        }
+        return $total;
+    }
+
+    /**
+     * Exclui o cargo e as permissões dele (a FK de permissao é RESTRICT) numa
+     * transação, só se ninguém estiver no cargo. Atenção: a FK de funcionario
+     * é ON DELETE CASCADE, então excluir um cargo em uso apagaria funcionários.
+     *
+     * @return bool false se o cargo estiver em uso (nada é excluído)
+     */
+    public function excluirSemUso(int $id): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            if ($this->contarUsos($id) > 0) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            foreach (['DELETE FROM permissao WHERE id_cargo = :id', 'DELETE FROM cargo WHERE id_cargo = :id'] as $sql) {
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+                $stmt->execute();
+            }
+            $this->pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
         }
     }
     public function listarUm($id_cargo)

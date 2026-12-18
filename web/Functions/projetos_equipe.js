@@ -16,7 +16,7 @@ function carregarFuncoesFiltro() {
                 var select = $('#filtro_funcao_equipe');
                 select.empty().append('<option value="">Todos os Cargos</option>');
                 $.each(response.data, function(i, funcao) {
-                    select.append('<option value="' + funcao.id_funcao + '">' + escapeHtml(funcao.descricao) + '</option>');
+                    select.append('<option value="' + funcao.id_funcao + '">' + escapeHtml(WegiaTexto.decodificar(funcao.descricao)) + '</option>');
                 });
                 // Aplica o filtro inicial (todos)
                 aplicarFiltroEquipe();
@@ -39,46 +39,11 @@ function carregarFuncoesSelect() {
                 var select = $('#nova_funcao');
                 select.empty().append('<option selected disabled>Selecionar Função</option>');
                 $.each(response.data, function(i, funcao) {
-                    select.append('<option value="' + funcao.id_funcao + '">' + escapeHtml(funcao.descricao) + '</option>');
+                    select.append('<option value="' + funcao.id_funcao + '">' + escapeHtml(WegiaTexto.decodificar(funcao.descricao)) + '</option>');
                 });
             }
         },
         error: function(xhr) { console.error('Erro ao carregar funções:', xhr.responseText); }
-    });
-}
-
-function adicionarNovaFuncao() {
-    var novaFuncao = window.prompt("Cadastre uma nova função/cargo para o projeto:");
-    if (!novaFuncao) return;
-    novaFuncao = novaFuncao.trim();
-    if (novaFuncao === '') {
-        alert("O nome da função não pode estar vazio.");
-        return;
-    }
-
-    $.ajax({
-        url: '../../controle/control.php',
-        type: 'POST',
-        data: {
-            metodo: 'adicionarFuncaoProjeto',
-            nomeClasse: 'ProjetoControle',
-            descricao: novaFuncao,
-            csrf_token: $('#csrf_token').val()
-        },
-        dataType: 'json',
-        success: function(response) {
-            if (response.success) {
-                carregarFuncoesSelect();
-                carregarFuncoesFiltro();
-                alert('Função cadastrada com sucesso!');
-            } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
-            }
-        },
-        error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
-        }
     });
 }
 
@@ -112,13 +77,12 @@ function adicionarMembroEquipe() {
                 $('#nova_funcao').prop('selectedIndex', 0);
                 recarregarListaEquipe();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         }
     });
@@ -142,12 +106,11 @@ function removerMembroEquipe(id) {
             if (response.success) {
                 recarregarListaEquipe();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }
@@ -216,7 +179,7 @@ function aplicarFiltroEquipe() {
         tabelaEquipe.row.add([
             escapeHtml(nomeCompleto),
             escapeHtml(cpf),
-            escapeHtml(funcao),
+            escapeHtml(WegiaTexto.decodificar(funcao)),
             acoes
         ]).nodes().to$().attr('id', 'equipe-' + membroId);
     });

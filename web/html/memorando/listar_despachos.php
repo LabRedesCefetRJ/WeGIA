@@ -600,7 +600,9 @@ require_once ROOT . "/html/personalizacao_display.php";
 										$pdo = Conexao::connect();
 										$memorandosDespachados->listarTodosId($id_memorando);
 										$memorando = $_SESSION['memorandoId'][0];
-										$titulo = $memorando['titulo'];
+										require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
+										// O título é gravado com FILTER_SANITIZE_SPECIAL_CHARS: decodifica e escapa uma vez só.
+										$titulo = htmlspecialchars(Util::decodificarEntidades($memorando['titulo']), ENT_QUOTES, 'UTF-8');
 										$id_status_memorando = $memorando['id_status_memorando'];
 										$id_pessoa = $memorando['id_pessoa'];
 										$statusMemorandoControle = new StatusMemorandoControle();
