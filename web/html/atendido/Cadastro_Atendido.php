@@ -320,19 +320,16 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 										</div>
 									</div>
 										<div class="form-group">
-											<label class="col-md-3 control-label">
-												Sobrenome
-												<?php if (!$semCpf): ?>
-													<sup class="obrig">*</sup>
-												<?php endif; ?>
+											<label class="col-md-3 control-label" for="sobrenome">
+												Sobrenome<sup class="obrig">*</sup>
 											</label>
 											<div class="col-md-6">
-											<input type="text" class="form-control" name="sobrenome" id="sobrenome" onkeypress="return Onlychars(event)"
-												<?php if (!$semCpf) echo 'required'; ?>
-												value="<?= htmlspecialchars($oldInput['sobrenome'] ?? $sobrenome ?? '', ENT_QUOTES, 'UTF-8') ?>">
-											<?php if (!empty($fieldErrors['sobrenome'])): ?>
-												<p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['sobrenome'], ENT_QUOTES, 'UTF-8') ?></p>
-											<?php endif; ?>
+												<input type="text" class="form-control" name="sobrenome" id="sobrenome" onkeypress="return Onlychars(event)"
+													required	
+													value="<?= htmlspecialchars($oldInput['sobrenome'] ?? $sobrenome ?? '', ENT_QUOTES, 'UTF-8') ?>">
+												<?php if (!empty($fieldErrors['sobrenome'])): ?>
+													<p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['sobrenome'], ENT_QUOTES, 'UTF-8') ?></p>
+												<?php endif; ?>
 											</div>
 										</div>
 									<div class="form-group">
@@ -424,7 +421,12 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 							<h4 class="mb-xlg doch4">Documentação</h4>
 							<div class="form-group">
-								<label class="col-md-3 control-label" for="cpf">Número do CPF<sup class="obrig">*</sup></label>
+								<label class="col-md-3 control-label" for="cpf">
+									Número do CPF
+									<?php if (!$semCpf): ?>
+										<sup class="obrig">*</sup>
+									<?php endif; ?>
+								</label>
 								<div class="col-md-4">
 									<input type="text" class="form-control<?= !empty($fieldErrors['cpf']) ? ' is-invalid' : '' ?>" id="cpf" name="cpf" placeholder="Ex: 222.222.222-22" maxlength="14" onblur="validarCPF(this.value)" onkeypress="return Onlynumbers(event)" onkeyup="mascara('###.###.###-##',this,event)" value="<?= htmlspecialchars($oldInput['cpf'] ?? $cpf ?? '', ENT_QUOTES, 'UTF-8') ?>" disabled>
 								</div>

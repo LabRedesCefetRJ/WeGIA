@@ -674,6 +674,12 @@ class AtendidoControle
             $pdo = Conexao::connect();
 
             // Validação de data de nascimento vs expedição
+            $data_nascimento = trim($_POST['data_nascimento'] ?? '');
+
+            if ($data_nascimento === '') {
+                $data_nascimento = null;
+            }
+
             if (!empty($data_nascimento)) {
                 $sql_expedicao = "SELECT p.data_expedicao FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
                 $stmt_expedicao = $pdo->prepare($sql_expedicao);
@@ -693,35 +699,45 @@ class AtendidoControle
 
             // Validação de CPF
             $cpf = trim($_POST['cpf'] ?? '');
-            if (!empty($cpf)) {
-                $sql_cpf_atual = "SELECT p.cpf FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
-                $stmt_cpf = $pdo->prepare($sql_cpf_atual);
-                $stmt_cpf->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
-                $stmt_cpf->execute();
-                $cpfAtual = $stmt_cpf->fetchColumn();
 
-                if ($cpfAtual === null || $cpfAtual === '') {
+            if ($cpf === '' || $cpf === 'Não informado') {
+                $cpf = null;
+            }
+
+            $sql_cpf_atual = "SELECT p.cpf FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
+            $stmt_cpf = $pdo->prepare($sql_cpf_atual);
+            $stmt_cpf->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
+            $stmt_cpf->execute();
+            $cpfAtual = $stmt_cpf->fetchColumn();
+
+            if ($cpfAtual === false) {
+                throw new InvalidArgumentException("Atendido não encontrado!");
+            }
+
+            if ($cpfAtual === null || $cpfAtual === '' || $cpfAtual === 'Não informado') {
+                if ($cpf !== null) {
                     if (!Util::validarCPF($cpf)) {
                         throw new InvalidArgumentException("CPF inválido!");
                     }
 
                     $stmt_unico = $pdo->prepare("SELECT COUNT(*) FROM pessoa WHERE cpf = ? AND id_pessoa != (SELECT pessoa_id_pessoa FROM atendido WHERE idatendido = ?)");
                     $stmt_unico->execute([$cpf, $idatendido]);
+
                     if ($stmt_unico->fetchColumn() > 0) {
                         throw new InvalidArgumentException("CPF já cadastrado em outro atendido!");
                     }
-                } else {
-                    $cpf = $cpfAtual; // Mantém o atual se já existir
                 }
+            } else {
+                $cpf = $cpfAtual;
             }
 
-            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'nome_mae', 'nome_pai', 'tipo_sanguineo'];
+            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'tipo_sanguineo'];
             $setClause = [];
             $params = [':idatendido' => $idatendido];
 
             foreach ($campos as $campo) {
                 if (isset($_POST[$campo]) && $_POST[$campo] !== '') {
-                    if (in_array($campo, ['nome', 'sobrenome', 'nome_mae', 'nome_pai'], true)) {
+                    if (in_array($campo, ['nome', 'sobrenome'], true)) {
                         $nomeCampo = $campo === 'sobrenome' ? 'sobrenome' : str_replace('_', ' ', $campo);
                         Util::validarNomePessoaOuLancar($_POST[$campo], $nomeCampo, 400);
                     }
@@ -736,7 +752,7 @@ class AtendidoControle
             }
 
             // Popula objeto Atendido 
-            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', $nome_mae, $nome_pai, $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
+            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', null, null, $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
             $atendido->setIdatendido($idatendido);
             $atendido->setCns($cns !== '' ? $cns : null);
 

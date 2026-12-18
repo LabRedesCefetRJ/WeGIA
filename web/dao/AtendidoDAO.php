@@ -522,8 +522,6 @@ class AtendidoDAO
             email = :email,
             telefone = :telefone,
             data_nascimento = :data_nascimento,
-            nome_pai = :nome_pai,
-            nome_mae = :nome_mae,
             tipo_sanguineo = :tipo_sanguineo,
             cns = :cns";
 
@@ -534,13 +532,11 @@ class AtendidoDAO
             ':email' => $atendido->getEmail(),
             ':telefone' => $atendido->getTelefone(),
             ':data_nascimento' => $atendido->getDataNascimento(),
-            ':nome_pai' => $atendido->getNomePai(),
-            ':nome_mae' => $atendido->getNomeMae(),
             ':tipo_sanguineo' => $atendido->getTipoSanguineo(),
             ':cns' => ($cns !== '' ? $cns : null)
         ];
 
-        if ($cpfAtual === null || $cpfAtual === '') {
+        if ($cpfAtual === null || $cpfAtual === '' || $cpfAtual === 'Não informado') {
             $sql .= ", cpf = :cpf";
             $params[':cpf'] = $atendido->getCpf();
         }
@@ -550,7 +546,7 @@ class AtendidoDAO
 
         $stmt = $pdo->prepare($sql);
         foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value);
+            $stmt->bindValue($key, $value, $value === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         }
 
         $stmt->execute();
