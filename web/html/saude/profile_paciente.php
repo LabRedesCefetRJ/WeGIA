@@ -707,7 +707,7 @@ try {
       return { texto: texto.slice(0, limite).trimEnd() + "...", truncado: true };
     }
 
-    function criarCelulaTruncada(conteudoCompleto, isHtml = false) {
+    function criarCelulaTruncada(conteudoCompleto, isHtml = false, aoClicar = null, expandirAoClicar = true) {
       const td = $("<td style='vertical-align: middle;'>");
       const div = $("<div>");
       const { texto, truncado } = truncarTexto(conteudoCompleto);
@@ -718,23 +718,62 @@ try {
         div.text(texto);
       }
 
-      if (truncado) {
-        div.addClass("texto-truncado")
-          .attr("title", "Clique para ver o texto completo")
-          .on("click", function(e) {
+      if (truncado || aoClicar || !expandirAoClicar) {
+        if (truncado) div.addClass("texto-truncado");
+        if (aoClicar) {
+          div.attr("title", "Clique para ver os detalhes");
+          div.attr({ role: "button", tabindex: "0" }).css("cursor", "pointer");
+          div.on("click", function(e) {
+            e.stopPropagation();
+            aoClicar();
+          }).on("keydown", function(e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.stopPropagation();
+              aoClicar();
+            }
+          });
+        } else if (expandirAoClicar) {
+          div.attr("title", "Clique para ver o texto completo");
+          div.on("click", function(e) {
             e.stopPropagation();
             $(this).toggleClass("expandido");
             const expandido = $(this).hasClass("expandido");
             const conteudo = expandido ? conteudoCompleto : texto;
-            if (isHtml) {
-              $(this).html(conteudo);
-            } else {
-              $(this).text(conteudo);
-            }
+            if (isHtml) $(this).html(conteudo);
+            else $(this).text(conteudo);
           });
+        }
       }
 
       return td.append(div);
+    }
+
+    function descricaoSanitizadaParaModal(valor) {
+      const documento = new DOMParser().parseFromString(String(valor || ""), "text/html");
+      documento.querySelectorAll("script, style, iframe, object, embed, link, meta").forEach(elemento => elemento.remove());
+      documento.querySelectorAll("*").forEach(elemento => {
+        Array.from(elemento.attributes).forEach(atributo => {
+          if (/^on/i.test(atributo.name) || atributo.name.toLowerCase() === "style" || /^(href|src|xlink:href)$/i.test(atributo.name) && /^\s*javascript:/i.test(atributo.value)) {
+            elemento.removeAttribute(atributo.name);
+          }
+        });
+      });
+      const fragmento = document.createDocumentFragment();
+      fragmento.append(...documento.body.childNodes);
+      return fragmento;
+    }
+
+    function abrirDetalhesAtendimento(item, statusTexto, motivoAnulacao, anuladoPor) {
+      document.getElementById("detalhe-atendimento-medico").textContent = item.medicoNome || "";
+      document.getElementById("detalhe-atendimento-registro").textContent = item.enfermeiraNome + (item.enfermeiraSobrenome ? " " + item.enfermeiraSobrenome : "");
+      document.getElementById("detalhe-atendimento-data").textContent = item.data_atendimento || "";
+      document.getElementById("detalhe-atendimento-status").textContent = statusTexto;
+      document.getElementById("detalhe-atendimento-anulacao").classList.toggle("hidden", Number(item.anulado) !== 1);
+      document.getElementById("detalhe-atendimento-motivo").textContent = motivoAnulacao;
+      document.getElementById("detalhe-atendimento-anulador").textContent = anuladoPor;
+      document.getElementById("detalhe-atendimento-descricao").replaceChildren(descricaoSanitizadaParaModal(item.descricao));
+      $("#modal-detalhes-atendimento").modal("show");
     }
 
     //descricao medica 
@@ -749,21 +788,33 @@ try {
         const anuladoPor = atendimentoAnulado && item.anulado_por ? item.anulado_por : 'Não informado';
 
         const tr = $("<tr>");
-        tr.attr("data-status", atendimentoAnulado ? "anulado" : "ativo");
+        tr.attr({ "data-status": atendimentoAnulado ? "anulado" : "ativo", tabindex: "0" }).addClass("historico-atendimento-detalhes");
+        const abrirModalDetalhes = function() {
+          abrirDetalhesAtendimento(item, statusTexto, motivoAnulacao, anuladoPor);
+        };
+        tr.on("click", function(event) {
+          if ($(event.target).closest("button, a, input, select, textarea, [role='button']").length) return;
+          abrirModalDetalhes();
+        }).on("keydown", function(event) {
+          if ((event.key === "Enter" || event.key === " ") && !$(event.target).closest("button, a, input, select, textarea, [role='button']").length) {
+            event.preventDefault();
+            abrirModalDetalhes();
+          }
+        });
 
-        tr.append($("<td>").text(item.medicoNome));
-        tr.append($("<td>").text(item.enfermeiraNome + (item.enfermeiraSobrenome ? ' ' + item.enfermeiraSobrenome : '')));
-        tr.append(criarCelulaTruncada(item.descricao, true));
-        tr.append($("<td>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento));
+        tr.append($("<td>").attr("data-rotulo", "Médico").text(item.medicoNome));
+        tr.append($("<td>").attr("data-rotulo", "Registro").text(item.enfermeiraNome + (item.enfermeiraSobrenome ? ' ' + item.enfermeiraSobrenome : '')));
+        tr.append(criarCelulaTruncada(item.descricao, true, null, false).attr("data-rotulo", "Descrições"));
+        tr.append($("<td>").attr("data-rotulo", "Data do atendimento").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento));
         tr.append(
-          $("<td class='coluna-status'>")
+          $("<td class='coluna-status'>").attr("data-rotulo", "Status")
             .text(statusTexto)
             .attr("title", atendimentoAnulado && item.motivo_anulacao ? ("Motivo: " + item.motivo_anulacao) : "")
         );
-        tr.append($("<td class='coluna-anulacao hidden coluna-motivo-anulacao'>").text(motivoAnulacao));
-        tr.append($("<td class='coluna-anulacao hidden coluna-anulado-por'>").text(anuladoPor));
+        tr.append($("<td class='coluna-anulacao hidden coluna-motivo-anulacao'>").attr("data-rotulo", "Motivo").text(motivoAnulacao));
+        tr.append($("<td class='coluna-anulacao hidden coluna-anulado-por'>").attr("data-rotulo", "Anulador").text(anuladoPor));
 
-        const tdAcao = $("<td class='coluna-acao' style='text-align: center; vertical-align: middle;'>");
+        const tdAcao = $("<td class='coluna-acao' data-rotulo='Ação' style='text-align: center; vertical-align: middle;'>");
         if (!atendimentoAnulado) {
           tdAcao.append(
             $("<a href='#' title='Anular atendimento'>")
@@ -906,10 +957,10 @@ try {
       $.each(exibimed, function(i, item) {
         $("#exibimed")
           .append($("<tr>")
-            .append($("<td style='text-align: center; vertical-align: middle;'>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento))
-            .append(criarCelulaTruncada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
-            .append(criarCelulaTruncada(item.descricao))
-            .append($("<td style='text-align: center; vertical-align: middle;'>")
+            .append($("<td style='text-align: center; vertical-align: middle;'>").attr("data-rotulo", "Data do atendimento").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento))
+            .append(criarCelulaTruncada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + ".").attr("data-rotulo", "Medicações"))
+            .append(criarCelulaTruncada(item.descricao).attr("data-rotulo", "Status"))
+            .append($("<td style='text-align: center; vertical-align: middle;' data-rotulo='Ação'>")
               .append($("<a onclick='editarStatusMedico(" + item.id_medicacao + ")' href='#'title='Editar'><button class='btn btn-primary' id='teste'><i class='glyphicon glyphicon-pencil'></i></button></a>"))
             )
           )
@@ -1278,6 +1329,70 @@ try {
       line-clamp: unset;
       overflow: visible;
     }
+
+    @media (max-width: 767px) {
+      #historico_medico .tabela-cards-mobile,
+      #historico_medico .tabela-cards-mobile tbody,
+      #historico_medico .tabela-cards-mobile tr {
+        display: block;
+        width: 100%;
+      }
+
+      #historico_medico .tabela-cards-mobile thead { display: none; }
+
+      #historico_medico .tabela-cards-mobile tr {
+        margin-bottom: 14px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        background: #fff;
+        overflow: hidden;
+      }
+
+      #historico_medico .tabela-cards-mobile td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid #eee;
+        padding: 8px 12px;
+        text-align: right;
+      }
+
+      #historico_medico .tabela-cards-mobile td::before {
+        content: attr(data-rotulo);
+        flex: 0 0 38%;
+        text-align: left;
+        font-weight: bold;
+        font-size: 11px;
+        text-transform: uppercase;
+        color: #777;
+        line-height: 1.6;
+      }
+
+      #historico_medico .tabela-cards-mobile td.coluna-acao,
+      #historico_medico #exibimed td:last-child {
+        justify-content: flex-end;
+        gap: 8px;
+        border-bottom: none;
+        background: #fafafa;
+        padding: 8px 12px;
+      }
+
+      #historico_medico .tabela-cards-mobile td.coluna-acao::before,
+      #historico_medico #exibimed td:last-child::before { display: none; }
+
+      #historico_medico #de-tab td:nth-child(3) { display: block; text-align: left; }
+      #historico_medico #de-tab td:nth-child(3)::before { display: block; margin-bottom: 4px; }
+      #historico_medico #exibimed td:nth-child(2),
+      #historico_medico #exibimed td:nth-child(3) { display: block; text-align: left; }
+      #historico_medico #exibimed td:nth-child(2)::before,
+      #historico_medico #exibimed td:nth-child(3)::before { display: block; margin-bottom: 4px; }
+    }
+
+    #de-tab tr.historico-atendimento-detalhes { cursor: pointer; }
+    #de-tab tr.historico-atendimento-detalhes:focus { outline: 2px solid #337ab7; outline-offset: -2px; }
 
   </style>
 
@@ -2168,7 +2283,7 @@ try {
                           </div>
                         </div>
                         <div class="table-responsive" style="overflow-x: auto;">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-cards-mobile">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Médico</th>
@@ -2187,6 +2302,27 @@ try {
                           </table>
                         </div>
                         <p id="historico-sem-resultados" class="text-muted hidden" style="margin-top: 10px;">Nenhum atendimento encontrado para o filtro selecionado.</p>
+                        <div class="modal fade" id="modal-detalhes-atendimento" tabindex="-1" role="dialog" aria-labelledby="modalDetalhesAtendimentoLabel" aria-hidden="true">
+                          <div class="modal-dialog" role="document">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
+                                <h4 class="modal-title" id="modalDetalhesAtendimentoLabel">Detalhes do atendimento</h4>
+                              </div>
+                              <div class="modal-body">
+                                <p><strong>Médico:</strong> <span id="detalhe-atendimento-medico"></span></p>
+                                <p><strong>Registro:</strong> <span id="detalhe-atendimento-registro"></span></p>
+                                <p><strong>Data do atendimento:</strong> <span id="detalhe-atendimento-data"></span></p>
+                                <p><strong>Status:</strong> <span id="detalhe-atendimento-status"></span></p>
+                                <div id="detalhe-atendimento-anulacao" class="hidden">
+                                  <p><strong>Motivo da anulação:</strong> <span id="detalhe-atendimento-motivo"></span></p>
+                                  <p><strong>Anulador:</strong> <span id="detalhe-atendimento-anulador"></span></p>
+                                </div>
+                                <div><strong>Descrição:</strong><div id="detalhe-atendimento-descricao" class="well" style="white-space: pre-wrap; margin-top: 8px;"></div></div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                         <div class="modal fade" id="modal-anular-atendimento" tabindex="-1" role="dialog" aria-labelledby="modalAnularAtendimentoLabel" aria-hidden="true">
                           <div class="modal-dialog" role="document">
                             <div class="modal-content">
@@ -2223,7 +2359,7 @@ try {
                       <div class="form-group">
                         <hr class="dotted short">
                         <div class="table-responsive">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-cards-mobile">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Data do atendimento</th>
