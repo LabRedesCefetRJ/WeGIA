@@ -8,4 +8,3 @@ web/html/seguranca/ips_bloqueados.json
 web/node_modules/
 api/vendor/
 api/logs/*.log
-
