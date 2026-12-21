@@ -4,6 +4,11 @@ require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'PaymentServiceException.
 
 class Util
 {
+    /** Valores aceitos para o gênero de uma pessoa (m/f são mantidos por compatibilidade). */
+    public static function validarGenero(?string $genero): bool
+    {
+        return in_array($genero, ['m', 'f', 'o', 'n'], true);
+    }
     public const MENSAGEM_NOME_INVALIDO = 'O nome informado deve conter letras e não pode ser composto apenas por caracteres especiais.';
     public const MENSAGEM_SOBRENOME_INVALIDO = 'O sobrenome informado deve conter letras e não pode ser composto apenas por caracteres especiais.';
 
@@ -72,7 +77,12 @@ class Util
         }
 
         return preg_match('/\p{L}/u', $nome) === 1
-            && preg_match("/^[\p{L}\p{M}]+(?:[ .'\-][\p{L}\p{M}]+)*$/u", $nome) === 1;
+            && preg_match("/^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u", $nome) === 1;
+    }
+
+    public static function validarDescricaoParentesco(string $descricao): bool
+    {
+        return mb_strlen($descricao, 'UTF-8') <= 128 && self::validarNomePessoa($descricao);
     }
 
     public static function validarNomePessoaOuLancar(?string $nome, string $campo = 'nome', int $codigo = 400): void
@@ -1859,7 +1869,7 @@ class Util
     {
         $propriedadesPermitidas = ['color', 'background-color'];
         $declaracoesSeguras = [];
-
+                
         foreach (explode(';', $style) as $declaracao) {
             $partes = explode(':', $declaracao, 2);
 
@@ -1902,5 +1912,6 @@ class Util
         }
 
         return false;
+
     }
 }

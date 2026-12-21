@@ -16,7 +16,6 @@ if (!isset($_SESSION['usuario'])) {
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
 permissao($_SESSION['id_pessoa'], 11, 3);
 
-include_once("conexao.php");
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
@@ -74,6 +73,8 @@ $fieldErrors = getSessionFormErrors();
   <link rel="stylesheet" href="../../assets/vendor/magnific-popup/magnific-popup.css" />
   <link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
   <link rel="icon" href="<?php display_campo("Logo", 'file'); ?>" type="image/x-icon">
+  <link rel="stylesheet" href="../../css/pessoas/funcionarios/cadastro_dependente.css">
+
 
   <!-- Theme CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
@@ -84,6 +85,7 @@ $fieldErrors = getSessionFormErrors();
   <!-- Theme Custom CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
+  <script type="module" src="../../Functions/pessoas/funcionario/cadastro_dependente.js" defer></script>
 
 </head>
 
@@ -122,7 +124,7 @@ $fieldErrors = getSessionFormErrors();
           </ul>
           <div class="tab-content">
             <div id="overview" class="tab-pane active">
-              <form class="form-horizontal" method="POST" action="./dependente_cadastrar_pessoa_nova.php">
+              <form class="form-horizontal" method="POST" action="./dependente_cadastrar_pessoa_nova.php" id="form-cadastro-dependente">
                 <h4 class="mb-xlg">Informações Pessoais</h4>
                 <h5 class="obrig">Campos Obrigatórios(*)</h5>
                 <div class="form-group">
@@ -144,23 +146,28 @@ $fieldErrors = getSessionFormErrors();
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="col-md-3 control-label">Sexo<sup class="obrig">*</sup></label>
-                  <div class="col-md-8">
-                    <label><input type="radio" name="sexo" id="radioM" value="m" style="margin-top: 10px; margin-left: 15px;" onclick="return exibir_reservista()" required aria-label="Masculino" <?= ($oldInput['sexo'] ?? '') === 'm' ? 'checked' : '' ?>><i class="fa fa-male" style="font-size: 20px;"></i></label>
-                    <label><input type="radio" name="sexo" id="radioF" value="f" style="margin-top: 10px; margin-left: 15px;" onclick="return esconder_reservista()" aria-label="Feminino" <?= ($oldInput['sexo'] ?? '') === 'f' ? 'checked' : '' ?>><i class="fa fa-female" style="font-size: 20px;"></i> </label>
+                  <label class="col-md-3 control-label" for="genero">Gênero<sup class="obrig">*</sup></label>
+                  <div class="col-md-6">
+                    <select class="form-control" name="sexo" id="genero" required onchange="return this.value === 'm' ? exibir_reservista() : esconder_reservista()">
+                      <option value="" selected disabled>Selecionar</option>
+                      <option value="m" <?= ($oldInput['sexo'] ?? '') === 'm' ? 'selected' : '' ?>>Masculino</option>
+                      <option value="f" <?= ($oldInput['sexo'] ?? '') === 'f' ? 'selected' : '' ?>>Feminino</option>
+                      <option value="o" <?= ($oldInput['sexo'] ?? '') === 'o' ? 'selected' : '' ?>>Outro</option>
+                      <option value="n" <?= ($oldInput['sexo'] ?? '') === 'n' ? 'selected' : '' ?>>Prefiro não informar</option>
+                    </select>
                   </div>
                 </div>
                 <div class="form-group">
-									<label class="col-md-3 control-label" for="email">E-mail</label>
-									<div class="col-md-6">
-										<input 
-											type="email"
-											class="form-control"
-											name="email"
-											id="email"
-											placeholder="Ex: usuario@email.com" >
-									</div>
-								</div>
+                  <label class="col-md-3 control-label" for="email">E-mail</label>
+                  <div class="col-md-6">
+                    <input
+                      type="email"
+                      class="form-control"
+                      name="email"
+                      id="email" value="<?= htmlspecialchars($oldInput['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                      placeholder="Ex: usuario@email.com">
+                  </div>
+                </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="telefone">Telefone<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
@@ -170,23 +177,13 @@ $fieldErrors = getSessionFormErrors();
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="nascimento">Nascimento<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
-                    <input type="date" placeholder="dd/mm/aaaa" maxlength="10" class="form-control" name="nascimento" id="nascimento" max=<?php echo date('Y-m-d'); ?> value="<?= htmlspecialchars($oldInput['nascimento'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="date" placeholder="dd/mm/aaaa" maxlength="10" class="form-control" name="nascimento" id="nascimento" required max=<?php echo date('Y-m-d'); ?> value="<?= htmlspecialchars($oldInput['nascimento'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                   </div>
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="parentesco">Parentesco<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
-                    <select name="id_parentesco" id="parentesco">
-                      <?php
-                      foreach ($pdo->query("SELECT * FROM funcionario_dependente_parentesco ORDER BY descricao ASC;")->fetchAll(PDO::FETCH_ASSOC) as $item) {
-                        $parentescoSelecionado = $oldInput['id_parentesco'] ?? $parentescoPrevio;
-                        if ($item["id_parentesco"] == $parentescoSelecionado) {
-                          echo ("<option value='" . $item["id_parentesco"] . "' selected>" . htmlspecialchars($item["descricao"]) . "</option>");
-                        } else {
-                          echo ("<option value='" . $item["id_parentesco"] . "' >" . htmlspecialchars($item["descricao"]) . "</option>");
-                        }
-                      }
-                      ?>
+                    <select name="id_parentesco" id="parentesco" required>
                     </select>
                     <a onclick="adicionarParentesco()" style="margin: 0 20px;" aria-label="Adicionar parentesco"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                   </div>
@@ -205,19 +202,19 @@ $fieldErrors = getSessionFormErrors();
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="rg">Número do RG</label>
                   <div class="col-md-6">
-                    <input type="text" class="form-control" name="rg" id="rg" onkeypress="return Onlynumbers(event)" placeholder="Ex: 22.222.222-2" onkeyup="mascara('##.###.###-#',this,event)">
+                    <input type="text" class="form-control" name="rg" id="rg" value="<?= htmlspecialchars($oldInput['rg'] ?? '', ENT_QUOTES, 'UTF-8') ?>" onkeypress="return Onlynumbers(event)" placeholder="Ex: 22.222.222-2" onkeyup="mascara('##.###.###-#',this,event)">
                   </div>
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="orgao_emissor">Órgão Emissor</label>
                   <div class="col-md-6">
-                    <input type="text" class="form-control" name="orgao_emissor" id="orgao_emissor" onkeypress="return Onlychars(event)">
+                    <input type="text" class="form-control" name="orgao_emissor" id="orgao_emissor" value="<?= htmlspecialchars($oldInput['orgao_emissor'] ?? '', ENT_QUOTES, 'UTF-8') ?>" onkeypress="return Onlychars(event)">
                   </div>
                 </div>
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="data_expedicao">Data de expedição</label>
                   <div class="col-md-6">
-                    <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_expedicao" id="data_expedicao" max=<?php echo date('Y-m-d'); ?> disabled>
+                    <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_expedicao" id="data_expedicao" value="<?= htmlspecialchars($oldInput['data_expedicao'] ?? '', ENT_QUOTES, 'UTF-8') ?>" max=<?php echo date('Y-m-d'); ?> disabled>
                     <p id="dataNascInvalida" style="display: block; color: #b30000">Selecione a data de nascimento primeiro!</p>
                   </div>
                 </div>
@@ -232,7 +229,7 @@ $fieldErrors = getSessionFormErrors();
 
             <div class="modal-footer">
               <input type="reset" class="btn btn-default">
-              <input type="submit" value="Enviar" class="btn btn-primary">
+              <input type="submit" id="enviar" value="Enviar" class="btn btn-primary">
             </div>
 
             </form>
@@ -291,7 +288,6 @@ $fieldErrors = getSessionFormErrors();
       var btn = $("#enviar");
       var cpf_cadastrado = (<?php echo $_SESSION['cpf_funcionario']; ?>);
       var cpf = (($("#cpf").val()).replaceAll(".", "")).replaceAll("-", "");
-      console.log(this);
       $.each(cpf_cadastrado, function(i, item) {
         if (item.cpf == cpf) {
           alert("Cadastro não realizado! O CPF informado já está cadastrado no sistema");
@@ -442,28 +438,6 @@ $fieldErrors = getSessionFormErrors();
       }
     }
 
-    function adicionarParentesco() {
-      url = 'dependente_parentesco_adicionar.php';
-      var descricao = window.prompt("Cadastre um novo tipo de Parentesco:");
-      if (!descricao) {
-        return
-      }
-      descricao = descricao.trim();
-      if (descricao == '') {
-        return
-      }
-      data = 'descricao=' + descricao;
-      $.ajax({
-        type: "POST",
-        url: url,
-        data: data,
-        success: function(response) {
-          gerarParentesco();
-        },
-        dataType: 'text'
-      })
-    }
-
     // Delimitando a data mínima para a data de expedição da identidade por meio da data de nascimento
     $("#nascimento").on('change', function() {
       if ($(this).val()) {
@@ -506,7 +480,7 @@ $fieldErrors = getSessionFormErrors();
 
           $("#orgao_emissor").attr("required", true);
           if ($("#nascimento").val()) {
-          $("#data_expedicao").prop("disabled", false);
+            $("#data_expedicao").prop("disabled", false);
           } else {
             $("#data_expedicao").prop("disabled", true);
           }
@@ -542,7 +516,6 @@ $fieldErrors = getSessionFormErrors();
       validarRGDependente();
 
     });
-
   </script>
   <!-- Head Libs -->
   <script src="../../assets/vendor/modernizr/modernizr.js"></script>
@@ -587,6 +560,16 @@ $fieldErrors = getSessionFormErrors();
   <script src="../../assets/vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
   <script src="../../assets/vendor/magnific-popup/magnific-popup.js"></script>
   <script src="../../assets/vendor/jquery-placeholder/jquery.placeholder.js"></script>
+
+  <script>
+    //Carregar os parentescos no select do modal de dependentes
+    document.addEventListener('DOMContentLoaded', function() {
+      if ($('#nascimento').val()) {
+        $('#nascimento').trigger('change');
+      }
+      gerarParentesco(<?= json_encode($oldInput['id_parentesco'] ?? $parentescoPrevio) ?>);
+    });
+  </script>
 
   <div align="right">
     <iframe src="https://www.wegia.org/software/footer/pessoa.html" width="200" height="60" style="border:none;" title="Rodapé"></iframe>

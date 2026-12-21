@@ -8,16 +8,17 @@ class Dependente
     private string $nome;
     private string $sobrenome;
     private string $sexo;
-    private DateTime $nascimento;
+    private ?DateTime $nascimento = null;
     private ?string $email = null;
     private ?string $telefone = null;
-    private ?string $nomePai = null;
-    private ?string $nomeMae = null;
 
     public function __construct(DependenteDTO $dto)
     {
         //dados obrigatórios
-        $this->setNome($dto->nome)->setSobrenome($dto->sobrenome)->setSexo($dto->sexo)->setDataNascimento($dto->nascimento);
+        $this->setNome($dto->nome)->setSobrenome($dto->sobrenome)->setSexo($dto->sexo);
+        if ($dto->nascimento !== null) {
+            $this->setDataNascimento($dto->nascimento);
+        }
 
         //dados opcionais
         if(isset($dto->id))
@@ -28,12 +29,6 @@ class Dependente
 
         if(isset($dto->telefone))
             $this->setTelefone($dto->telefone);
-
-        if(isset($dto->nomePai))
-            $this->setNomePai($dto->nomePai);
-
-        if(isset($dto->nomeMae))
-            $this->setNomeMae($dto->nomeMae);
     }
 
     public function setId(int $id)
@@ -84,10 +79,8 @@ class Dependente
 
     public function setSexo(string $sexo)
     {
-        $genders = ['m', 'f'];
-
-        if (!in_array($sexo, $genders))
-            throw new InvalidArgumentException('O sexo informado não é válido.', 412);
+        if (!Util::validarGenero($sexo))
+            throw new InvalidArgumentException('O gênero informado não é válido.', 412);
 
         $this->sexo = $sexo;
         return $this;
@@ -155,7 +148,7 @@ class Dependente
         $telefoneNumerico = Util::limpaTelefone($telefone);
         $tamanho = strlen($telefoneNumerico);
 
-        if ($tamanho !== 10 && $tamanho !== 11)
+        if (!Util::validarTelefone($telefone))
             throw new InvalidArgumentException('O telefone informado não está em um formato válido.', 412);
 
         $ddd = substr($telefoneNumerico, 0, 2);
@@ -172,37 +165,5 @@ class Dependente
 
     public function getTelefone(){
         return $this->telefone;
-    }
-
-    public function setNomePai(string $nome)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nome, 'nome do pai', 412);
-
-        if (trim($nome) !== '' && strlen($nome) < 2)
-            throw new InvalidArgumentException('Nome do pai deve ter pelo menos 2 caracteres.', 412);
-
-        $this->nomePai = $nome;
-        return $this;
-    }
-
-    public function getNomePai()
-    {
-        return $this->nomePai;
-    }
-
-    public function setNomeMae(string $nome)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nome, 'nome da mãe', 412);
-
-        if (trim($nome) !== '' && strlen($nome) < 2)
-            throw new InvalidArgumentException('Nome da mãe deve ter pelo menos 2 caracteres.', 412);
-
-        $this->nomeMae = $nome;
-        return $this;
-    }
-
-    public function getNomeMae()
-    {
-        return $this->nomeMae;
     }
 }

@@ -65,21 +65,8 @@ if (empty(json_decode($_SESSION['atendido'], true))) {
     exit();
 }
 $atend = $_SESSION['atendido'];
-$stmtDependente = $pdo->prepare("SELECT
-      af.idatendido_familiares AS id_dependente, p.nome AS nome, p.sobrenome AS sobrenome, p.cpf AS cpf, p.telefone AS telefone, par.parentesco AS parentesco
-      FROM atendido_familiares af
-      LEFT JOIN atendido a ON a.idatendido = af.atendido_idatendido
-      LEFT JOIN pessoa p ON p.id_pessoa = af.pessoa_id_pessoa
-      LEFT JOIN atendido_parentesco par ON par.idatendido_parentesco = af.atendido_parentesco_idatendido_parentesco
-      WHERE af.atendido_idatendido =:idAtendido");
-
-$stmtDependente->bindParam(':idAtendido', $id);
-$stmtDependente->execute();
-
-$dependente = $stmtDependente->fetchAll(PDO::FETCH_ASSOC);
-foreach ($dependente as $key => $value) {
-    $dependente[$key]['sobrenome'] = Util::primeiroSobrenome($value['sobrenome'] ?? '');
-}
+require_once '../../dao/FamiliarDAO.php';
+$dependente = (new FamiliarDAO($pdo))->listar((int)$id);
 $dependente = json_encode($dependente);
 
 $atendidoDados = json_decode($atend, true) ?: [];
@@ -91,7 +78,7 @@ require_once "../../controle/AtendidoControle.php";
 require_once "../../controle/ProcessoAceitacaoControle.php";
 
 $processoAceitacaoControle = new ProcessoAceitacaoControle($pdo);
-$descricao = $processoAceitacaoControle->getDescricaoProcesso((int)$processoAceitacao['id']);
+$descricao = $processoAceitacao ? $processoAceitacaoControle->getDescricaoProcesso((int)$processoAceitacao['id']) : '';
 $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descricao);
 ?>
 
@@ -114,6 +101,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <link rel="stylesheet" href="../../assets/vendor/magnific-popup/magnific-popup.css" />
   <link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
   <link rel="stylesheet" type="text/css" href="../../css/profile-theme.css">
+  <link rel="stylesheet" href="../../css/profile-atendido.css">
   <link rel="stylesheet" href="../../css/modal-upload-arquivo.css" />
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
@@ -123,9 +111,11 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <script src="../../assets/vendor/magnific-popup/magnific-popup.js"></script>
   <script src="../../assets/vendor/jquery-placeholder/jquery.placeholder.js"></script>
 
+
   <!-- JavaScript Functions -->
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/validacoes-cns.js"></script>
+  <script type="module" src="../../Functions/pessoas/atendido/profile_atendido.js"></script>
 
   <style type="text/css">
     .btn span.fa-check {
@@ -192,6 +182,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
       transform: translateY(0);
       pointer-events: auto;
     }
+
   </style>
   <!-- Theme CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
@@ -208,6 +199,9 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <script src="../../Functions/mascara.js"></script>
   <script src="../../Functions/onlyNumbers.js"></script>
   <script src="../../Functions/onlyChars.js"></script>
+  <!-- Css da mensagem de erro do telefone-->
+  <link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css">
+
   <script>
     function listarDependentes(dependente) {
       $("#dep-tab").empty();
@@ -227,7 +221,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
             target: "_blank",
             title: "Entrar em contato via WhatsApp",
             style: "color: #1fb657; font-weight: bold; text-decoration: none;"
-          }).html("<i class='fab fa-whatsapp'></i> " + dependente.telefone);
+          }).append($("<i class='fab fa-whatsapp'></i>"), document.createTextNode(" " + dependente.telefone));
           colunaTelefone = $("<td>").append(linkWhats);
         }
         $("#dep-tab")
@@ -295,16 +289,21 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
             $("#imagem").attr("src", "../../img/semfoto.png");
           }
           if (item.sexo == "m") {
-            $("#sexo").html("Sexo: <i class='fa fa-male'></i>");
-            $("#radioM").prop('checked', true);
+            $("#sexo").html("Gênero: Masculino");
           } else if (item.sexo == "f") {
-            $("#sexo").html("Sexo: <i class='fa fa-female'></i>");
-            $("#radioF").prop('checked', true);
+            $("#sexo").html("Gênero: Feminino");
+          } else if (item.sexo == "o") {
+            $("#sexo").text("Gênero: Outro");
+          } else if (item.sexo == "n") {
+            $("#sexo").text("Gênero: Prefiro não informar");
+          } else {
+            $("#sexo").text("Gênero: Não informado");
           }
+          $("#genero").val(item.sexo || '');
 
           $("#email").val(item.email || '');
           $("#telefone").text("Telefone:" + item.telefone);
-          $("#telefone").val(item.telefone);
+          $("#telefone").val(item.telefone).trigger('telefoneCarregado');
           $("#cns").val(item.cns || '');
 
 
@@ -373,8 +372,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
     function editar_informacoes_pessoais() {
       $("#nome").prop('disabled', false);
       $("#sobrenome").prop('disabled', false);
-      $("#radioM").prop('disabled', false);
-      $("#radioF").prop('disabled', false);
+      $("#genero").prop('disabled', false);
       $("#email").prop('disabled', false);
       $("#telefone").prop('disabled', false);
       $("#cns").prop('disabled', false);
@@ -401,8 +399,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
 
       $("#nome").prop('disabled', true);
       $("#sobrenome").prop('disabled', true);
-      $("#radioM").prop('disabled', true);
-      $("#radioF").prop('disabled', true);
+      $("#genero").prop('disabled', true);
       $("#email").prop('disabled', true);
       $("#telefone").prop('disabled', true);
       $("#cns").prop('disabled', true);
@@ -719,7 +716,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
 
 </head>
 
-<body>
+<body class="profile-atendido-page">
   <section class="body">
     <div id="header"></div>
     <!-- end: header -->
@@ -746,7 +743,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
         <!-- start: page -->
         <?php sessionMsg(); ?>
         <div class="row">
-          <div class="col-md-4 col-lg-3">
+          <div class="col-md-4 col-lg-3 profile-sidebar">
             <section class="panel">
               <div class="panel-body">
                 <?php
@@ -823,7 +820,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
             <?php endif; ?>     
             </section>
           </div>
-          <div class="col-md-8 col-lg-6">
+          <div class="col-md-8 col-lg-8 profile-content">
             <div class="tabs">
               <ul class="nav nav-tabs tabs-primary">
                 <li class="active">
@@ -850,7 +847,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
               </ul>
               <div class="tab-content">
                     <div id="overview" class="tab-pane active">
-                    <form class="form-horizontal" method="post" action="../../controle/control.php">
+                    <form id="form-atendido" class="form-horizontal" method="post" action="../../controle/control.php">
                       <?= Csrf::inputField() ?>
                       <input type="hidden" name="nomeClasse" value="AtendidoControle">
                       <input type="hidden" name="metodo" value="alterarInfPessoal">
@@ -869,10 +866,15 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
                           </div>
                         </div>
                         <div class="form-group">
-                          <label class="col-md-3 control-label" for="profileLastName">Sexo</label>
+                          <label class="col-md-3 control-label" for="genero">Gênero</label>
                           <div class="col-md-8">
-                            <label><input type="radio" name="sexo" id="radioM" disabled value="m" style="margin-top: 10px; margin-left: 15px;"> <i class="fa fa-male" style="font-size: 20px;"> </i></label>
-                            <label><input type="radio" name="sexo" id="radioF" disabled value="f" style="margin-top: 10px; margin-left: 15px;"> <i class="fa fa-female" style="font-size: 20px;"> </i> </label>
+                            <select class="form-control" name="sexo" id="genero" disabled>
+                              <option value="">Não informado</option>
+                              <option value="m">Masculino</option>
+                              <option value="f">Feminino</option>
+                              <option value="o">Outro</option>
+                              <option value="n">Prefiro não informar</option>
+                            </select>
                           </div>
                         </div>
                         <div class="form-group">
@@ -1077,6 +1079,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
                         <h2 class="panel-title">Composição Familiar</h2>
                       </header>
                       <div class="panel-body">
+                        <div class="profile-table-scroll">
                         <table class="table table-bordered table-striped mb-none" id="datatable-dependente">
                           <thead>
                             <tr>
@@ -1090,6 +1093,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
 
                           </tbody>
                         </table>
+                        </div>
                         <br>
                         <!-- Button trigger modal -->
                         <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#depFormModal">
@@ -1130,7 +1134,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
                                         <?php
                                         $parentescosAtendido = [];
                                         try {
-                                          $stmtParentescosAtendido = $pdo->prepare("SELECT * FROM atendido_parentesco ORDER BY parentesco ASC");
+                                          $stmtParentescosAtendido = $pdo->prepare("SELECT id_parentesco, descricao AS parentesco FROM parentesco ORDER BY descricao ASC");
                                           $stmtParentescosAtendido->execute();
                                           $parentescosAtendido = $stmtParentescosAtendido->fetchAll(PDO::FETCH_ASSOC);
                                         } catch (PDOException $e) {
@@ -1138,9 +1142,9 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
                                         }
 
                                         foreach ($parentescosAtendido as $item) {
-                                          $selected = $openModal === 'depFormModal' && isset($oldInput['id_parentesco']) && (string)$oldInput['id_parentesco'] === (string)$item["idatendido_parentesco"] ? ' selected' : '';
+                                          $selected = $openModal === 'depFormModal' && isset($oldInput['id_parentesco']) && (string)$oldInput['id_parentesco'] === (string)$item["id_parentesco"] ? ' selected' : '';
                                           echo ("
-                                            <option value='" . $item["idatendido_parentesco"] . "'{$selected}>" . htmlspecialchars($item["parentesco"]) . "</option>
+                                            <option value='" . $item["id_parentesco"] . "'{$selected}>" . htmlspecialchars($item["parentesco"]) . "</option>
                                             ");
                                         }
                                         ?>
@@ -1789,12 +1793,8 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
     </script>
     <script>
       function verificaSucesso(response) {
-        if (response.errorInfo) {
-          if (response.errorInfo[1] == 1451) {
-            window.alert("O dependente possui documentos cadastrados em seu nome. Retire-os do bando de dados antes de remover o dependente.");
-          } else {
-            window.alert("Houve um erro ao retirar o dependente. Verifique se todos os documentos referentes a ele foram removidos antes de prosseguir.");
-          }
+        if (response.erro) {
+          window.alert(response.erro);
           return false;
         }
         listarDependentes(response);
@@ -1992,6 +1992,10 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
     <script src="../../Functions/atendido_parentesco.js"></script>
     <script>
       $(document).ready(function() {
+        if (window.location.hash) {
+          $('.nav-tabs a[href="' + window.location.hash + '"]').tab('show');
+        }
+
         $('.editar-ocorrencia').on('click', function(e) {
           e.stopPropagation(); // não dispara o onclick da linha
           var btn = $(this);

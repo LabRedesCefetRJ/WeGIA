@@ -20,7 +20,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
 
 try {
-	$cpfDigitado = filter_var($_SESSION['cpf_digitado'], FILTER_SANITIZE_SPECIAL_CHARS);
+	$cpfDigitado = filter_var($_SESSION['cpf_digitado'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS);
 
 	if ($cpfDigitado && !Util::validarCPF($cpfDigitado)) {
 		throw new InvalidArgumentException('O CPF informado não é válido.', 400);
@@ -111,11 +111,11 @@ $fieldErrors = getSessionFormErrors();
 	<script>
 		function validarCPF(strCPF) {
 			if (strCPF && !testaCPF(strCPF)) {
-				$('#cpfInvalido').show();
-				document.getElementById("enviar").disabled = true;
+				$('#cpfFamiliarInvalido').show();
+				document.getElementById("cadastrarFamiliar").disabled = true;
 			} else {
-				$('#cpfInvalido').hide();
-				document.getElementById("enviar").disabled = false;
+				$('#cpfFamiliarInvalido').hide();
+				document.getElementById("cadastrarFamiliar").disabled = false;
 			}
 		}
 
@@ -123,11 +123,11 @@ $fieldErrors = getSessionFormErrors();
 
 			if ($("#nao_cpf").prop("checked")) {
 				document.getElementById("cpf").readOnly = true;
-				document.getElementById("enviar").disabled = false;
+				document.getElementById("cadastrarFamiliar").disabled = false;
 				document.getElementById("imgCpf").style.display = "none";
 			} else {
 				document.getElementById("cpf").readOnly = false;
-				document.getElementById("enviar").disabled = true;
+				document.getElementById("cadastrarFamiliar").disabled = true;
 				document.getElementById("imgCpf").style.display = "block";
 			}
 		}
@@ -136,11 +136,11 @@ $fieldErrors = getSessionFormErrors();
 
 			if ($("#nao_rg").prop("checked")) {
 				document.getElementById("rg").readOnly = true;
-				document.getElementById("enviar").disabled = false;
+				document.getElementById("cadastrarFamiliar").disabled = false;
 				document.getElementById("imgRg").style.display = "none";
 			} else {
 				document.getElementById("rg").readOnly = false;
-				document.getElementById("enviar").disabled = true;
+				document.getElementById("cadastrarFamiliar").disabled = true;
 				document.getElementById("imgRg").style.display = "block";
 			}
 		}
@@ -225,10 +225,15 @@ $fieldErrors = getSessionFormErrors();
 												</div>
 											</div>
 											<div class="form-group">
-												<label class="col-md-3 control-label" for="profileLastName">Sexo<sup class="obrig">*</sup></label>
+														<label class="col-md-3 control-label" for="genero">Gênero<sup class="obrig">*</sup></label>
 												<div class="col-md-8">
-													<label><input type="radio" name="sexo" id="radioM" value="m" style="margin-top: 10px; margin-left: 15px;" onclick="return exibir_reservista()" required <?= ($oldInput['sexo'] ?? '') === 'm' ? 'checked' : '' ?>><i class="fa fa-male" style="font-size: 20px;"></i></label>
-													<label><input type="radio" name="sexo" id="radioF" value="f" style="margin-top: 10px; margin-left: 15px;" onclick="return esconder_reservista()" <?= ($oldInput['sexo'] ?? '') === 'f' ? 'checked' : '' ?>><i class="fa fa-female" style="font-size: 20px;"></i> </label>
+															<select class="form-control" name="sexo" id="genero" required>
+																<option value="" disabled <?= empty($oldInput['sexo']) ? 'selected' : '' ?>>Selecionar</option>
+																<option value="m" <?= ($oldInput['sexo'] ?? '') === 'm' ? 'selected' : '' ?>>Masculino</option>
+																<option value="f" <?= ($oldInput['sexo'] ?? '') === 'f' ? 'selected' : '' ?>>Feminino</option>
+																<option value="o" <?= ($oldInput['sexo'] ?? '') === 'o' ? 'selected' : '' ?>>Outro</option>
+																<option value="n" <?= ($oldInput['sexo'] ?? '') === 'n' ? 'selected' : '' ?>>Prefiro não informar</option>
+															</select>
 												</div>
 											</div>
 											<div class="form-group">
@@ -238,7 +243,7 @@ $fieldErrors = getSessionFormErrors();
 														type="email"
 														class="form-control"
 														name="email"
-														id="email"
+														id="email" value="<?= htmlspecialchars($oldInput['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
 														placeholder="Ex: usuario@email.com" >
 												</div>
 											</div>
@@ -251,7 +256,7 @@ $fieldErrors = getSessionFormErrors();
 											<div class="form-group">
 										<label class="col-md-3 control-label" for="cns">CNS</label>
 										<div class="col-md-8">
-											<input type="text" class="form-control" maxlength="15" name="cns" id="cns" placeholder="Ex: 123456789012345" onkeypress="return Onlynumbers(event)">
+											<input type="text" class="form-control" maxlength="15" name="cns" id="cns" value="<?= htmlspecialchars($oldInput['cns'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="Ex: 123456789012345" onkeypress="return Onlynumbers(event)">
 											<small class="form-text text-muted">Cadastro Nacional de Saúde</small>
 											</div>
 										</div>
@@ -272,18 +277,8 @@ $fieldErrors = getSessionFormErrors();
 											<div class="form-group">
 												<label class="col-md-3 control-label" for="parentesco">Parentesco<sup class="obrig">*</sup></label>
 												<div class="col-md-6" style="display: flex;">
-													<select name="id_parentesco" id="parentesco" class="<?= !empty($fieldErrors['id_parentesco']) ? 'is-invalid' : '' ?>">
+													<select name="id_parentesco" id="parentesco" required class="<?= !empty($fieldErrors['id_parentesco']) ? 'is-invalid' : '' ?>">
 														<option selected disabled>Selecionar...</option>
-														<?php
-														foreach ($pdo->query("SELECT * FROM atendido_parentesco ORDER BY parentesco ASC;")->fetchAll(PDO::FETCH_ASSOC) as $item) {
-															$parentescoSelecionado = $oldInput['id_parentesco'] ?? $parentescoPrevio;
-															if ($item["idatendido_parentesco"]  == $parentescoSelecionado) {
-																echo ("<option value='" . $item["idatendido_parentesco"] . "' selected>" . htmlspecialchars($item["parentesco"]) . "</option>");
-															} else {
-																echo ("<option value='" . $item["idatendido_parentesco"] . "' >" . htmlspecialchars($item["parentesco"]) . "</option>");
-															}
-														}
-														?>
 													</select>
 													<a onclick="adicionarParentesco()" style="margin: 0 20px;"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
 												</div>
@@ -358,25 +353,6 @@ $fieldErrors = getSessionFormErrors();
 			document.getElementById("form-cadastro").append(imgForm);
 			return true;
 		});
-
-		function validarInterno() {
-			var btn = $("#enviar");
-			var cpf_cadastrado = ([{
-				"cpf": "admin",
-				"id": "1"
-			}]);
-			var cpf = (($("#cpf").val()).replaceAll(".", "")).replaceAll("-", "");
-			$.each(cpf_cadastrado, function(i, item) {
-				if (item.cpf == cpf) {
-					alert("Cadastro não realizado! O CPF informado já está cadastrado no sistema");
-					btn.attr('disabled', 'disabled');
-					return false;
-				}
-			})
-			if ($("#telefone") = null) {
-				$("#telefone") = "";
-			};
-		}
 
 		function gerarTipo() {
 			url = '../../dao/exibir_tipo_atendido.php';
@@ -453,7 +429,6 @@ $fieldErrors = getSessionFormErrors();
 
 			data = 'status=' + status;
 
-			console.log(data);
 			$.ajax({
 				type: "POST",
 				url: url,
@@ -467,6 +442,14 @@ $fieldErrors = getSessionFormErrors();
 	</script>
 
 	<script src="../../Functions/atendido_parentesco.js"></script>
+	<script>
+		document.addEventListener('DOMContentLoaded', function() {
+
+
+
+			gerarParentesco(<?= json_encode(!empty($oldInput['id_parentesco']) ? $oldInput['id_parentesco'] : $parentescoPrevio) ?>);
+		});
+	</script>
 
 	<div align="right">
 		<iframe src="https://www.wegia.org/software/footer/pessoa.html" width="200" height="60" style="border:none;"></iframe>

@@ -1,5 +1,5 @@
-function gerarParentesco() {
-    url = './atendido_parentesco_listar.php';
+function gerarParentesco(parentescoSelecionado = '') {
+    const url = './atendido_parentesco_listar.php';
     $.ajax({
         data: '',
         type: "POST",
@@ -10,15 +10,19 @@ function gerarParentesco() {
             $('#parentesco').empty();
             $('#parentesco').append('<option selected disabled>Selecionar...</option>');
             $.each(parentesco, function (i, item) {
-                $('#parentesco').append('<option value="' + item.idatendido_parentesco + '">' + item.parentesco + '</option>');
+                $('#parentesco').append(new Option(item.parentesco, item.idatendido_parentesco));
             });
+
+            if (parentescoSelecionado !== '') {
+                $('#parentesco').val(parentescoSelecionado);
+            }
         },
         dataType: 'json'
     });
 }
 
 function adicionarParentesco() {
-    url = './atendido_parentesco_adicionar.php';
+    const url = './atendido_parentesco_adicionar.php';
     var descricao = window.prompt("Cadastre um novo tipo de Parentesco:");
     if (!descricao) {
         return;
@@ -27,7 +31,7 @@ function adicionarParentesco() {
     if (descricao == '') {
         return;
     }
-    data = 'descricao=' + descricao;
+    const data = { descricao };
 
     $.ajax({
         type: "POST",
@@ -35,6 +39,15 @@ function adicionarParentesco() {
         data: data,
         success: function (response) {
             gerarParentesco();
+        },
+        error: function (xhr) {
+            let mensagem = 'Erro ao adicionar parentesco.';
+            try {
+                mensagem = JSON.parse(xhr.responseText).erro || mensagem;
+            } catch {
+                // A sessão pode ter expirado e retornado HTML.
+            }
+            window.alert(mensagem);
         },
         dataType: 'text'
     });

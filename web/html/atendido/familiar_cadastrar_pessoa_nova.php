@@ -20,7 +20,7 @@ $pdo = Conexao::connect();
 // Pessoa
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
 
-$idatendido = filter_input(INPUT_POST, 'idatendido', FILTER_SANITIZE_NUMBER_INT);
+$idatendido = filter_input(INPUT_POST, 'idatendido', FILTER_VALIDATE_INT);
 $redirectCadastro = 'cadastro_atendido_parentesco_pessoa_nova.php?idatendido=' . urlencode((string)$idatendido);
 
 function redirectNovoFamiliarError(string $message, string $field = 'global'): void
@@ -46,8 +46,8 @@ if($cpf && !$util->validarCPF($cpf)){
     redirectNovoFamiliarError('O CPF informado não é válido.', 'cpf');
 }
 
-$nome = filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS);
-$sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS);
+$nome = filter_input(INPUT_POST, 'nome', FILTER_UNSAFE_RAW);
+$sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_UNSAFE_RAW);
 $sexo = filter_input(INPUT_POST, 'sexo', FILTER_SANITIZE_SPECIAL_CHARS);
 
 try {
@@ -58,62 +58,78 @@ try {
     redirectNovoFamiliarError($e->getMessage(), getSessionFormErrors(false) ? array_key_first(getSessionFormErrors(false)) : 'global');
 }
 
-if($sexo != 'm' && $sexo != 'f'){
-    redirectNovoFamiliarError('O sexo informado não é válido no sistema.', 'sexo');
+if(!Util::validarGenero($sexo)){
+    redirectNovoFamiliarError('O gênero informado não é válido no sistema.', 'sexo');
 }
 
 $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_SPECIAL_CHARS);
 $telefone = filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS);
 $data_nascimento = filter_input(INPUT_POST, 'nascimento', FILTER_SANITIZE_SPECIAL_CHARS);
-$id_parentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_SANITIZE_SPECIAL_CHARS);
+$id_parentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_VALIDATE_INT);
 $registro_geral = filter_input(INPUT_POST, 'rg', FILTER_SANITIZE_SPECIAL_CHARS);
 $orgao_emissor = filter_input(INPUT_POST, 'orgao_emissor', FILTER_SANITIZE_SPECIAL_CHARS);
 $data_expedicao = filter_input(INPUT_POST, 'data_expedicao', FILTER_SANITIZE_SPECIAL_CHARS);
+
+$cns = trim((string)filter_input(INPUT_POST, 'cns', FILTER_UNSAFE_RAW));
+if (!Util::validaCNS($cns)) {
+    redirectNovoFamiliarError('O CNS informado não é válido.', 'cns');
+}
+$cns = preg_replace('/\D/', '', $cns) ?: null;
 
 if ($cpf === '') {
     $cpf = null;
 }
 
-define("NOVA_PESSOA", "INSERT IGNORE INTO pessoa (cpf, nome, sobrenome, sexo, email, telefone, data_nascimento, registro_geral, orgao_emissor, data_expedicao) VALUES (:cpf, :nome, :sobrenome, :sexo, :email, :telefone, :data_nascimento, :registro_geral, :orgao_emissor, :data_expedicao)");
-
-try {
-    $pessoa = $pdo->prepare(NOVA_PESSOA);
-    $pessoa->bindValue(":cpf", $cpf);
-    $pessoa->bindValue(":nome", $nome);
-    $pessoa->bindValue(":sobrenome", $sobrenome);
-    $pessoa->bindValue(":sexo", $sexo);
-    $pessoa->bindValue(":email", $email);
-    $pessoa->bindValue(":telefone", $telefone);
-    $pessoa->bindValue(":data_nascimento", $data_nascimento);
-    $pessoa->bindValue(":registro_geral", $registro_geral);
-    $pessoa->bindValue(":orgao_emissor", $orgao_emissor);
-    $pessoa->bindValue(":data_expedicao", $data_expedicao);
-    $pessoa->execute();
-    $id_pessoa = $pdo->lastInsertId();
-} catch (PDOException $th) {
-    redirectNovoFamiliarError('Erro ao inserir a pessoa no banco de dados.');
+if ($email && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    redirectNovoFamiliarError('Informe um e-mail válido.', 'email');
+}
+if ($data_nascimento && (!Util::validarData($data_nascimento) || $data_nascimento > date('Y-m-d'))) {
+    redirectNovoFamiliarError('Data de nascimento inválida.', 'nascimento');
+}
+if ($data_expedicao && (!Util::validarData($data_expedicao) || $data_expedicao > date('Y-m-d')
+    || ($data_nascimento && $data_expedicao <= $data_nascimento))) {
+    redirectNovoFamiliarError('Data de expedição inválida.', 'data_expedicao');
 }
 
-// Familiar
-
-$id_parentesco = $_POST['id_parentesco'];
-
-$id_parentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_SANITIZE_NUMBER_INT);
-
-if(!$id_parentesco || $id_parentesco < 1){
-    redirectNovoFamiliarError('O parentesco informado não é válido.', 'id_parentesco');
+if ($telefone && !Util::validarTelefone($telefone)) {
+    redirectNovoFamiliarError('O telefone informado não é válido.', 'telefone');
 }
 
-define("NOVO_FAMILIAR", "INSERT IGNORE INTO atendido_familiares (atendido_idatendido, pessoa_id_pessoa, atendido_parentesco_idatendido_parentesco ) VALUES (:idatendido, :id_pessoa, :id_parentesco);");
+require_once '../../dao/ParentescoDAO.php';
+if (!$id_parentesco || !(new ParentescoDAO($pdo))->buscarParentescoPorId($id_parentesco)) {
+    redirectNovoFamiliarError('Selecione um parentesco válido.', 'id_parentesco');
+}
 
 try {
-    $stmt = $pdo->prepare(NOVO_FAMILIAR);
-    $stmt->bindParam(":idatendido", $idatendido);
-    $stmt->bindParam(":id_pessoa", $id_pessoa);
-    $stmt->bindParam(":id_parentesco", $id_parentesco);
-    $stmt->execute();
-} catch (PDOException $th) {
-    redirectNovoFamiliarError('Erro ao adicionar o familiar ao banco de dados.');
+    $titular = $pdo->prepare('SELECT pessoa_id_pessoa FROM atendido WHERE idatendido = ?');
+    $titular->execute([$idatendido]);
+    $idTitular = $titular->fetchColumn();
+    if (!$idTitular) {
+        redirectNovoFamiliarError('O atendido informado não foi encontrado.');
+    }
+    $busca = $pdo->prepare("SELECT id_pessoa FROM pessoa
+        WHERE REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '') = ?");
+    $busca->execute([preg_replace('/\D/', '', (string)$cpf)]);
+    $id_pessoa = $cpf ? $busca->fetchColumn() : null;
+    if ($id_pessoa) {
+        redirectNovoFamiliarError('CPF já cadastrado. Utilize o cadastro de pessoa existente.', 'cpf');
+    }
+
+    $pdo->beginTransaction();
+    $pessoa = $pdo->prepare('INSERT INTO pessoa
+        (cpf, nome, sobrenome, sexo, email, telefone, data_nascimento, registro_geral, orgao_emissor, data_expedicao, cns)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $pessoa->execute([$cpf, $nome, $sobrenome, $sexo, $email, $telefone, $data_nascimento ?: null,
+        $registro_geral, $orgao_emissor, $data_expedicao ?: null, $cns]);
+    $id_pessoa = (int)$pdo->lastInsertId();
+    $vinculo = $pdo->prepare('INSERT INTO atendido_familiares (id_atendido, id_pessoa, id_parentesco) VALUES (?, ?, ?)');
+    $vinculo->execute([$idatendido, $id_pessoa, $id_parentesco]);
+    $pdo->commit();
+} catch (Throwable $erro) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    redirectNovoFamiliarError('Não foi possível cadastrar a pessoa e o vínculo.');
 }
 
 header("Location: Profile_Atendido.php?idatendido=$idatendido");

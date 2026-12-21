@@ -366,7 +366,7 @@ class RegistroVisitaControle
 
         return new Visitante(
             $cpf, $texto('nome'), $texto('sobrenome'), $texto('gender'), $texto('nascimento'),
-            null, null, null, '', '', '', '', null, null, $this->lerImagem(),
+            null, null, null, '', '', null, null, $this->lerImagem(),
             $texto('cep'), $texto('uf'), $texto('cidade'), $texto('bairro'), $texto('rua'), $numero, $texto('complemento'), $texto('ibge')
         );
     }

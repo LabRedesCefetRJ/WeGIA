@@ -16,32 +16,30 @@ require_once '../permissao/permissao.php';
 permissao($_SESSION['id_pessoa'], 11, 7);
 
 try {
-    $id = filter_input(INPUT_GET, 'id_pessoa', FILTER_SANITIZE_NUMBER_INT);
+    $id = filter_input(INPUT_GET, 'id_pessoa', FILTER_VALIDATE_INT);
     $nome = trim(filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
     $sobrenome = trim(filter_input(INPUT_POST, 'sobrenomeForm', FILTER_SANITIZE_SPECIAL_CHARS));
     $sexo = trim(filter_input(INPUT_POST, 'gender', FILTER_SANITIZE_SPECIAL_CHARS));
-    $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL); 
+    $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL);
     $telefone = trim(filter_input(INPUT_POST, 'telefone', FILTER_UNSAFE_RAW));
     $data_nascimento = trim(filter_input(INPUT_POST, 'nascimento', FILTER_UNSAFE_RAW));
-    $nome_mae = trim(filter_input(INPUT_POST, 'nome_mae', FILTER_SANITIZE_SPECIAL_CHARS));
-    $nome_pai = trim(filter_input(INPUT_POST, 'nome_pai', FILTER_SANITIZE_SPECIAL_CHARS));
     $idatendido_familiares = filter_input(INPUT_GET, 'idatendido_familiares', FILTER_VALIDATE_INT);
 
     if ($data_nascimento) {
         require_once '../../dao/Conexao.php';
         $pdo_temp = Conexao::connect();
-        
+
         // Buscar data de expedição atual da pessoa
         $sql_expedicao = "SELECT data_expedicao FROM pessoa WHERE id_pessoa = :id_pessoa";
         $stmt_expedicao = $pdo_temp->prepare($sql_expedicao);
         $stmt_expedicao->bindParam(':id_pessoa', $id);
         $stmt_expedicao->execute();
         $pessoa_doc = $stmt_expedicao->fetch(PDO::FETCH_ASSOC);
-        
+
         if ($pessoa_doc && $pessoa_doc['data_expedicao']) {
             $data_nascimento_obj = new DateTime($data_nascimento);
             $data_expedicao_obj = new DateTime($pessoa_doc['data_expedicao']);
-            
+
             if ($data_nascimento_obj >= $data_expedicao_obj) {
                 throw new InvalidArgumentException('Erro: A data de nascimento não pode ser posterior ou igual à data de expedição do documento!', 400);
             }
@@ -62,7 +60,7 @@ try {
     }
     Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 400);
 
-    if (!$sexo || ($sexo != 'm' && $sexo != 'f')) {
+    if (!Util::validarGenero($sexo)) {
         throw new InvalidArgumentException('O gênero informado não é válido.', 400);
     }
 
@@ -85,20 +83,20 @@ try {
         throw new InvalidArgumentException('A data informada não é válida.', 400);
     }
 
-    Util::validarNomePessoaOpcionalOuLancar($nome_pai, 'nome do pai', 400);
-
-    Util::validarNomePessoaOpcionalOuLancar($nome_mae, 'nome da mãe', 400);
 
     if (!$idatendido_familiares || $idatendido_familiares < 1) {
         throw new InvalidArgumentException('O id do familiar informado não é válido', 400);
     }
 
-    $sql =  "UPDATE pessoa SET nome=:nome, sobrenome=:sobrenome, sexo=:sexo, data_nascimento=:data_nascimento, email=:email, telefone=:telefone, nome_mae=:nome_mae, nome_pai=:nome_pai WHERE id_pessoa = :id";
+    $sql =  "UPDATE pessoa p JOIN funcionario_dependentes v ON v.id_pessoa = p.id_pessoa
+        SET nome=:nome, sobrenome=:sobrenome, sexo=:sexo, data_nascimento=:data_nascimento, email=:email, telefone=:telefone
+        WHERE p.id_pessoa = :id AND v.id_dependente = :vinculo";
 
     require_once '../../dao/Conexao.php';
     $pdo = Conexao::connect();
 
     $pessoa = $pdo->prepare($sql);
+    $pessoa->bindValue(":vinculo", $idatendido_familiares, PDO::PARAM_INT);
     $pessoa->bindParam(":id", $id, PDO::PARAM_INT);
     $pessoa->bindParam(":nome", $nome, PDO::PARAM_STR);
     $pessoa->bindParam(":sobrenome", $sobrenome, PDO::PARAM_STR);
@@ -106,8 +104,6 @@ try {
     $pessoa->bindParam(":email", $email, PDO::PARAM_STR);
     $pessoa->bindParam(":telefone", $telefone, PDO::PARAM_STR);
     $pessoa->bindParam(":data_nascimento", $data_nascimento, PDO::PARAM_STR);
-    $pessoa->bindParam(":nome_mae", $nome_mae, PDO::PARAM_STR);
-    $pessoa->bindParam(":nome_pai", $nome_pai, PDO::PARAM_STR);
 
     if (!$pessoa->execute()) {
         throw new PDOException('Falha ao executar a consulta', 500);
@@ -116,8 +112,7 @@ try {
     header("Location: profile_dependente.php?id_dependente=$idatendido_familiares");
     exit;
 } catch (Exception $e) {
-    error_log("[ERRO] {$e->getMessage()} em {$e->getFile()} na linha {$e->getLine()}");
-    http_response_code($e->getCode());
+    http_response_code($e instanceof PDOException ? 500 : 400);
     if ($e instanceof PDOException) {
         echo json_encode(['erro' => 'Erro no servidor ao editar as informações pessoais de um dependente.']);
     } else {

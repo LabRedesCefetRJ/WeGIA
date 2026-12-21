@@ -104,6 +104,7 @@ try {
     <link rel="stylesheet" href="../../assets/stylesheets/theme.css" />
     <link rel="stylesheet" href="../../assets/stylesheets/skins/default.css" />
     <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
+    <link rel="stylesheet" href="../../css/pessoas/voluntarios/profile_voluntario.css">
     <script src="../../assets/vendor/modernizr/modernizr.js"></script>
     <script src="../../assets/vendor/jquery/jquery.min.js"></script>
     <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
@@ -111,6 +112,7 @@ try {
     <script src="../../Functions/onlyChars.js"></script>
     <script src="../../Functions/mascara.js"></script>
     <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+    <script type="module" src="../../Functions/pessoas/voluntario/profile_voluntario.js" defer></script>
 
     <script>
         function alterardate(data) {
@@ -130,17 +132,15 @@ try {
                 $("#nomeForm").val(item.nome).prop('disabled', true);
                 $("#sobrenomeForm").val(item.sobrenome).prop('disabled', true);
                 if (item.sexo == "m") {
-                    $("#radioM").prop('checked', true).prop('disabled', true);
-                    $("#radioF").prop('checked', false).prop('disabled', true);
+                    $("select[name=gender]").val('m').prop('disabled', true);
                 } else if (item.sexo == "f") {
-                    $("#radioM").prop('checked', false).prop('disabled', true);
-                    $("#radioF").prop('checked', true).prop('disabled', true);
+                    $("select[name=gender]").val('f').prop('disabled', true);
+                } else {
+                    $("select[name=gender]").val(item.sexo).prop('disabled', true);
                 }
                 $("#telefone").val(item.telefone).prop('disabled', true);
                 $("#nascimento").val(item.data_nascimento).prop('disabled', true);
                 $("#cpf").val(item.cpf).prop('disabled', true);
-                $("#pai").val(item.nome_pai).prop('disabled', true);
-                $("#mae").val(item.nome_mae).prop('disabled', true);
                 $("#sangue").val(item.tipo_sanguineo).prop('disabled', true);
 
                 // Endereco
@@ -169,12 +169,9 @@ try {
         function editar_informacoes_pessoais() {
             $("#nomeForm").prop('disabled', false);
             $("#sobrenomeForm").prop('disabled', false);
-            $("#radioM").prop('disabled', false);
-            $("#radioF").prop('disabled', false);
+            $("select[name=gender]").prop('disabled', false);
             $("#telefone").prop('disabled', false);
             $("#nascimento").prop('disabled', false);
-            $("#pai").prop('disabled', false);
-            $("#mae").prop('disabled', false);
             $("#sangue").prop('disabled', false);
             $("#botaoEditarIP").html('Cancelar');
             $("#botaoSalvarIP").prop('disabled', false);
@@ -185,12 +182,9 @@ try {
         function cancelar_informacoes_pessoais() {
             $("#nomeForm").prop('disabled', true);
             $("#sobrenomeForm").prop('disabled', true);
-            $("#radioM").prop('disabled', true);
-            $("#radioF").prop('disabled', true);
+            $("select[name=gender]").prop('disabled', true);
             $("#telefone").prop('disabled', true);
             $("#nascimento").prop('disabled', true);
-            $("#pai").prop('disabled', true);
-            $("#mae").prop('disabled', true);
             $("#sangue").prop('disabled', true);
             $("#botaoEditarIP").html('Editar');
             $("#botaoSalvarIP").prop('disabled', true);
@@ -395,7 +389,7 @@ try {
 
                                 <!-- Aba Pessoal -->
                                 <div id="overview" class="tab-pane active">
-                                    <form class="form-horizontal" method="post" action="../../controle/control.php">
+                                    <form class="form-horizontal" method="post" action="../../controle/control.php" id="form-informacoes-voluntario">
                                         <?= Csrf::inputField() ?>
                                         <input type="hidden" name="nomeClasse" value="VoluntarioControle">
                                         <input type="hidden" name="metodo" value="alterarInfPessoal">
@@ -422,14 +416,11 @@ try {
                                                 </div>
                                             </div>
                                             <div class="form-group">
-                                                <label class="col-md-3 control-label">Sexo</label>
+                                                <label class="col-md-3 control-label">Gênero</label>
                                                 <div class="col-md-8">
-                                                    <label><input type="radio" name="gender" id="radioM" value="m"
-                                                            style="margin-top: 10px; margin-left: 15px;"> <i
-                                                            class="fa fa-male" style="font-size: 20px;"></i></label>
-                                                    <label><input type="radio" name="gender" id="radioF" value="f"
-                                                            style="margin-top: 10px; margin-left: 15px;"> <i
-                                                            class="fa fa-female" style="font-size: 20px;"></i></label>
+                                                    <select class="form-control" name="gender" id="genero">
+														<option value="" selected disabled>Selecionar</option><option value="m">Masculino</option><option value="f">Feminino</option><option value="o">Outro</option><option value="n">Prefiro não informar</option>
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="form-group">
@@ -447,20 +438,6 @@ try {
                                                     <input type="date" class="form-control" name="nascimento"
                                                         id="nascimento" min="<?= $dataNascimentoMinima ?>"
                                                         max="<?= $dataNascimentoMaxima ?>" required>
-                                                </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="col-md-3 control-label">Nome do pai</label>
-                                                <div class="col-md-8">
-                                                    <input type="text" class="form-control" name="nome_pai" id="pai"
-                                                        onkeypress="return Onlychars(event)">
-                                                </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="col-md-3 control-label">Nome da mãe</label>
-                                                <div class="col-md-8">
-                                                    <input type="text" class="form-control" name="nome_mae" id="mae"
-                                                        onkeypress="return Onlychars(event)">
                                                 </div>
                                             </div>
                                             <div class="form-group">

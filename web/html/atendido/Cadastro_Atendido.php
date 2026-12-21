@@ -4,6 +4,7 @@ require_once "../personalizacao_display.php";
 require_once "../../classes/Atendido.php";
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
 
+
 if(session_status() === PHP_SESSION_NONE)
 	session_start();
 
@@ -113,6 +114,8 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
+	<!-- Css da página de cadastro_atendido -->
+	<link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css" />
 
 	<!-- Head Libs -->
 	<script src="../../assets/vendor/modernizr/modernizr.js"></script>
@@ -201,6 +204,8 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 		// 	}) 
 		// });
 	</script>
+
+	<script type="module" src="../../Functions/pessoas/atendido/cadastro_atendido.js" defer></script>
 </head>
 
 <body>
@@ -331,10 +336,15 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 											</div>
 										</div>
 									<div class="form-group">
-										<label class="col-md-3 control-label" for="profileLastName">Sexo<sup class="obrig">*</sup></label>
+										<label class="col-md-3 control-label" for="genero">Gênero<sup class="obrig">*</sup></label>
 										<div class="col-md-6">
-											<input type="radio" name="sexo" id="radio1" value="m" style="margin-top: 10px; margin-left: 15px;" required <?= ($oldInput['sexo'] ?? '') === 'm' ? 'checked' : '' ?>><i class="fa fa-male" style="font-size: 20px;"></i>
-											<input type="radio" name="sexo" id="radio2" value="f" style="margin-top: 10px; margin-left: 15px;" <?= ($oldInput['sexo'] ?? '') === 'f' ? 'checked' : '' ?>><i class="fa fa-female" style="font-size: 20px;"></i>
+											<select class="form-control" name="sexo" id="genero" required>
+											<option value="" selected disabled>Selecionar</option>
+												<option value="m" <?= ($oldInput['sexo'] ?? '') === 'm' ? 'selected' : '' ?>>Masculino</option>
+												<option value="f" <?= ($oldInput['sexo'] ?? '') === 'f' ? 'selected' : '' ?>>Feminino</option>
+												<option value="o" <?= ($oldInput['sexo'] ?? '') === 'o' ? 'selected' : '' ?>>Outro</option>
+												<option value="n" <?= ($oldInput['sexo'] ?? '') === 'n' ? 'selected' : '' ?>>Prefiro não informar</option>
+											</select>
 										</div>
 									</div>
 							<div class="form-group">
@@ -439,7 +449,7 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 										<input type="hidden" name="nomeClasse" value="AtendidoControle">
 										<input type="hidden" name="cpf" value="<?= htmlspecialchars($oldInput['cpf'] ?? $cpf ?? '', ENT_QUOTES, 'UTF-8') ?>">
 										<input type="hidden" name="metodo" value="incluir">
-										<input id="enviar" type="submit" class="btn btn-primary" value="Enviar" onclick="validarInterno()">
+										<input id="enviar" type="submit" class="btn btn-primary" value="Enviar">
 										<input type="hidden" name="nomeClasse" value="AtendidoControle">
 										<input type="hidden" name="semCpf" value="<?php echo $semCpf ? '1' : '0'; ?>">
 										<input type="hidden" name="metodo" value="<?php echo $semCpf ? 'incluirSemCpf' : 'incluir'; ?>">
@@ -499,8 +509,6 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 				reader.readAsDataURL(input.files[0]);
 			}
-		}
-		function validarInterno() {
 		}
 
 		function gerarTipo() {

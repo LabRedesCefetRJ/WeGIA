@@ -11,34 +11,21 @@ if (!isset($_SESSION["usuario"])) {
 require_once '../permissao/permissao.php';
 permissao($_SESSION['id_pessoa'], 11, 7);
 require_once '../../dao/Conexao.php';
+require_once '../../classes/Util.php';
+
+$descricao = trim((string)filter_input(INPUT_POST, 'descricao', FILTER_UNSAFE_RAW));
+if (!Util::validarDescricaoParentesco($descricao)) {
+    http_response_code(400);
+    echo json_encode(['erro' => 'Informe um parentesco de até 128 caracteres. Use letras e, entre elas, apenas espaço, hífen, apóstrofo ou acento grave.']);
+    exit;
+}
 
 try {
-    $pdo = Conexao::connect();
-
-    $descricao = trim(filter_input(INPUT_POST, 'descricao', FILTER_SANITIZE_STRING));
-    
-    if (empty($descricao)) {
-        echo "Descrição não pode estar vazia.";
-        exit();
-    }
-
-    $stmt = $pdo->prepare("INSERT INTO funcionario_dependente_parentesco (descricao) VALUES (:descricao)");
-    $stmt->bindParam(':descricao', $descricao); 
-    $stmt->execute();
-
-    echo "Dependente adicionado com sucesso.";
+    $stmt = Conexao::connect()->prepare('INSERT INTO parentesco (descricao) VALUES (:descricao)');
+    $stmt->execute([':descricao' => $descricao]);
+    echo 'Parentesco adicionado com sucesso.';
 } catch (PDOException $e) {
-    
-    error_log($e->getMessage()); 
-    echo "Ocorreu um erro ao adicionar o dependente. Tente novamente mais tarde."; 
+    $duplicado = ($e->errorInfo[1] ?? null) === 1062;
+    http_response_code($duplicado ? 409 : 500);
+    echo json_encode(['erro' => $duplicado ? 'Parentesco já cadastrado.' : 'Erro ao adicionar parentesco.']);
 }
-
-
-if (isset($_SESSION['id_pessoa'])) {
-    permissao($_SESSION['id_pessoa'], 11, 7);
-} else {
-    echo "Permissão inválida.";
-    exit();
-}
-
-die();

@@ -19,7 +19,7 @@ require_once "../../dao/Conexao.php";
 
 try {
     $pdo = Conexao::connect();
-    $parentescos = $pdo->query("SELECT * FROM atendido_parentesco ORDER BY parentesco ASC;")->fetchAll(PDO::FETCH_ASSOC);
+    $parentescos = $pdo->query("SELECT id_parentesco AS idatendido_parentesco, descricao AS parentesco FROM parentesco ORDER BY descricao ASC")->fetchAll(PDO::FETCH_ASSOC);
 
     foreach ($parentescos as $index => $parentesco) {
         $parentescos[$index]['parentesco'] = htmlspecialchars($parentescos[$index]['parentesco']);
@@ -28,5 +28,5 @@ try {
     echo json_encode($parentescos);
 } catch (PDOException $e) {
     http_response_code(500);
-    echo json_encode(['erro' => "Erro no servidor ao buscar parentescos: {$e->getMessage()}"]);
+    echo json_encode(['erro' => "Erro no servidor ao buscar parentescos."]);
 }

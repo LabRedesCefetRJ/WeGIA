@@ -30,17 +30,39 @@ try {
         exit('O id do dependente informado não é válido.');
     }
 
-    $sql = 'SELECT *, par.descricao AS parentesco, p2.nome as nome_funcionario, p2.sobrenome as sobrenome_funcionario
-    FROM funcionario_dependentes fdep
-    LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa
-    LEFT JOIN funcionario_dependente_parentesco par ON par.id_parentesco = fdep.id_parentesco
-    JOIN funcionario f ON (fdep.id_funcionario=f.id_funcionario) JOIN pessoa p2 ON (f.id_pessoa=p2.id_pessoa)
-    WHERE fdep.id_dependente = :id_dependente';
+    $sql = 'SELECT fdep.*,
+                p.cpf, p.nome, p.sobrenome, p.sexo, p.email, p.telefone,
+                p.data_nascimento, p.cep, p.estado, p.cidade, p.bairro,
+                p.logradouro, p.numero_endereco, p.complemento, p.ibge,
+                p.registro_geral, p.orgao_emissor, p.data_expedicao,
+                par.descricao AS parentesco,
+                p2.nome AS nome_funcionario,
+                p2.sobrenome AS sobrenome_funcionario
+
+            FROM funcionario_dependentes fdep
+
+            LEFT JOIN pessoa p
+                ON p.id_pessoa = fdep.id_pessoa
+
+            JOIN funcionario f
+                ON fdep.id_funcionario = f.id_funcionario
+
+            JOIN pessoa p2
+                ON f.id_pessoa = p2.id_pessoa
+
+            INNER JOIN parentesco par
+                ON par.id_parentesco = fdep.id_parentesco
+
+            WHERE fdep.id_dependente = :id_dependente';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute([':id_dependente' => $id]);
     $dependente = $stmt->fetch(PDO::FETCH_ASSOC);
 
+    if (!$dependente) {
+        http_response_code(404);
+        exit('Dependente não encontrado.');
+    }
     $id_pessoa = $dependente["id_pessoa"];
     $id_dependente = $dependente["id_dependente"];
     $JSON_dependente = json_encode($dependente);
@@ -100,6 +122,7 @@ try {
     <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
     <!-- Head Libs -->
     <script src="../../assets/vendor/modernizr/modernizr.js"></script>
+    <link rel="stylesheet" href="../../css/pessoas/funcionarios/profile_dependente.css">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.1.1/css/all.css">
     <!-- Vendor -->
     <script src="../../assets/vendor/jquery/jquery.min.js"></script>
@@ -112,10 +135,10 @@ try {
     <!-- JavaScript Custom -->
     <script src="../geral/post.js"></script>
     <script src="../geral/formulario.js"></script>
+    <script type="module" src="../../Functions/pessoas/funcionario/profile_dependente.js" defer></script>
+
     <script>
         var dependente = <?= $JSON_dependente; ?>;
-        var url = "dependente_listar_um.php",
-            data = "id_dependente=<?= $id_dependente ?>";
         var formState = [],
             form = {
                 set: function(dep) {
@@ -129,11 +152,9 @@ try {
                     $("#email").val(dep.email);
                     $("#telefone").val(dep.telefone);
                     $("#nascimento").val(dep.data_nascimento);
-                    $("#pai").val(dep.nome_pai);
-                    $("#mae").val(dep.nome_mae);
+                    $("#parentesco").val(dep.id_parentesco);
                     if (dep.sexo) {
-                        let radio = $("input:radio[name=sexo]");
-                        radio.filter('[value=' + dep.sexo + ']').prop('checked', true);
+                        $("select[name=sexo]").val(dep.sexo);
                     }
                 },
                 formEndereco: function(dep) {
@@ -177,31 +198,12 @@ try {
                 formState[idForm] = false;
                 disableForm(idForm);
 
-                const dependenteSession = sessionStorage.getItem('dependente');
-
-                if (dependenteSession) {
-                    form.set(JSON.parse(dependenteSession));
-                }
-
+                form[idForm](dependente);
             } else {
                 formState[idForm] = true;
                 enableForm(idForm);
             }
             switchButton(idForm);
-        }
-
-        function getInfoDependente(id) {
-            if (!id) {
-                id = dependente.iddependente;
-            }
-
-            var url = "../../controle/control.php";
-            var data = "nomeClasse=DependenteControle&metodo=listarUm&id_dependente=" + id;
-
-            $.post(url, data, function(dependente) {
-                form.set(dependente);
-                sessionStorage.setItem('dependente', JSON.stringify(dependente));
-            });
         }
 
         function validarDatasNascimentoExpedicao() {
@@ -244,71 +246,12 @@ try {
             return true;
         }
 
-        function submitForm(idForm) {
-            var data = getFormPostParams(idForm);
-
-            // Validações cruzadas entre os formulários
-            if (idForm === "formDocumentacao") {
-                if (!validarDatasNascimentoExpedicao()) {
-                    return false;
-                }
-            }
-
-            if (idForm === "formInfoPessoal") {
-                if (!validarDataNascimentoContraExpedicao()) {
-                    return false;
-                }
-            }
-
-            if (idForm === "formInfoPessoal") {
-                data += "&nomeClasse=DependenteControle&metodo=editarInfoPessoal&id_dependente=" + dependente.iddependente;
-                $.post("../../controle/control.php", data, function() {
-                    getInfoDependente(idForm);
-                });
-                return true;
-            }
-
-            var url;
-            switch (idForm) {
-                case "formEndereco":
-                    var data = $("#" + idForm).serialize();
-                    data += "&nomeClasse=DependenteControle";
-                    data += "&metodo=editarEndereco";
-                    data += "&id_dependente=" + dependente.id_dependente;
-
-                    $.post("../../controle/control.php", data, function() {
-                        getInfoDependente(idForm);
-                    });
-                    return true;
-                case "formDocumentacao":
-                    var data = $("#" + idForm).serialize();
-                    data += "&nomeClasse=DependenteControle";
-                    data += "&metodo=editarDocumentacao";
-                    data += "&id_dependente=" + dependente.id_dependente;
-
-                    $.post("../../controle/control.php", data, function() {
-                        getInfoDependente(idForm);
-                    });
-                    return true;
-                default:
-                    console.warn("Não existe nenhuma URL para: " + idForm);
-                    return false;
-            }
-
-            if (!data) {
-                window.alert("Preencha todos os campos obrigatórios!");
-                return false;
-            }
-
-            post(url, "id_pessoa=" + dependente.id_pessoa + "&" + data);
-            getInfoDependente(idForm);
-        }
         var id_dependente = <?= $id_dependente ?>;
         $(function() {
             $("#header").load("../header.php");
             $(".menuu").load("../menu.php");
             if (id_dependente) {
-                getInfoDependente(id_dependente);
+                form.set(dependente);
             }
             post("./dependente_documento.php", "id_dependente=" + dependente.id_dependente, function(response) {
                 listarDocDependente(response)
@@ -519,13 +462,13 @@ try {
                                 <!-- Aba de visão geral -->
                                 <div id="overview" class="tab-pane active" role="tabpanel">
                                     <h4>Informações Pessoais</h4><br>
-                                    <form action="../../controle/control.php" method="POST" id="formInfoPessoal">
+                                    <form action="../../controle/control.php" method="POST" id="formInfoPessoal" onsubmit="return validarDataNascimentoContraExpedicao()">
                                         <input type="hidden" name="nomeClasse" value="DependenteControle">
                                         <input type="hidden" name="metodo" value="editarInfoPessoal">
                                         <input type="hidden" name="id_dependente" value="<?= (int)$id_dependente ?>">
                                         <input type="hidden" name="id_pessoa" value="<?= (int)$id_pessoa ?>">
 
-                                        <fieldset id="formInfoPessoal">
+                                        <fieldset>
                                             <div class="form-group">
                                                 <label class="col-md-3 control-label" for="nomeForm">Nome</label>
                                                 <div class="col-md-8">
@@ -539,10 +482,11 @@ try {
                                                 </div>
                                             </div>
                                             <div class="form-group">
-                                                <label class="col-md-3 control-label">Sexo</label>
+                                                <label class="col-md-3 control-label" for="genero">Gênero</label>
                                                 <div class="col-md-8">
-                                                    <label><input type="radio" name="sexo" id="radioM" value="m" style="margin-top: 10px; margin-left: 15px;" disabled aria-label="Masculino"><i class="fa fa-male" style="font-size: 20px;"></i></label>
-                                                    <label><input type="radio" name="sexo" id="radioF" value="f" style="margin-top: 10px; margin-left: 15px;" disabled aria-label="Feminino"><i class="fa fa-female" style="font-size: 20px;"></i></label>
+                                                    <select class="form-control" name="sexo" id="genero" disabled>
+                                                      <option value="">Não informado</option><option value="m">Masculino</option><option value="f">Feminino</option><option value="o">Outro</option><option value="n">Prefiro não informar</option>
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="form-group">
@@ -570,30 +514,23 @@ try {
                                                 }
                                             </script>
                                             <div class="form-group">
-                                                <label class="col-md-3 control-label" for="pai">Nome do pai</label>
+                                                <label class="col-md-3 control-label" for="parentesco">Parentesco</label>
                                                 <div class="col-md-8">
-                                                    <input type="text" class="form-control"
-                                                        name="nome_pai" id="pai"
-                                                        onkeypress="return Onlychars(event)"
-                                                        disabled>
-
-                                                </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="col-md-3 control-label" for="mae">Nome da mãe</label>
-                                                <div class="col-md-8">
-                                                    <input type="text" class="form-control"
-                                                        name="nome_mae" id="mae"
-                                                        onkeypress="return Onlychars(event)"
-                                                        disabled>
-
+                                                    <select class="form-control" name="id_parentesco" id="parentesco" required disabled>
+                                                        <?php
+                                                        require_once '../../dao/ParentescoDAO.php';
+                                                        foreach ((new ParentescoDAO($pdo))->listarParentescos() as $tipo): ?>
+                                                            <option value="<?= (int)$tipo['id_parentesco'] ?>" <?= $tipo['id_parentesco'] == $dependente['id_parentesco'] ? 'selected' : '' ?>>
+                                                                <?= htmlspecialchars($tipo['descricao'], ENT_QUOTES, 'UTF-8') ?>
+                                                            </option>
+                                                        <?php endforeach; ?>
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="form-group center">
                                                 <button type="button" class="btn btn-primary"
                                                     id="botaoEditar_formInfoPessoal"
                                                     onclick="switchForm('formInfoPessoal')">Editar</button>
-                                                </button>
                                                 <input type="submit" class="btn btn-primary"
                                                     disabled="true"
                                                     id="botaoSalvar_formInfoPessoal"
@@ -676,7 +613,10 @@ try {
                                 <!-- Aba de documentação do dependente -->
                                 <div id="documentacao" class="tab-pane" role="tabpanel">
                                     <h4>Documentação</h4>
-                                    <form method='POST' id="formDocumentacao">
+                                    <form action="../../controle/control.php" method="POST" onsubmit="return validarDatasNascimentoExpedicao()">
+                                        <input type="hidden" name="nomeClasse" value="DependenteControle">
+                                        <input type="hidden" name="metodo" value="editarDocumentacao">
+                                        <input type="hidden" name="id_dependente" value="<?= (int)$id_dependente ?>">
                                         <fieldset id="formDocumentacao">
                                             <div class="form-group">
                                                 <label class="col-md-3 control-label" for="rg">Número do RG</label>
@@ -711,7 +651,7 @@ try {
                                             <br />
                                             <div class="form-group center">
                                                 <button type="button" class="btn btn-primary" id="botaoEditar_formDocumentacao" onclick="switchForm('formDocumentacao')">Editar</button>
-                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formDocumentacao" onclick="submitForm('formDocumentacao')">
+                                                <input type="submit" class="btn btn-primary" disabled="true" value="Salvar" id="botaoSalvar_formDocumentacao">
                                             </div>
                                         </fieldset>
                                     </form>

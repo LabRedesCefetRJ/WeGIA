@@ -74,7 +74,7 @@ class InternoControle
         $senha = 'null';
         $numeroCPF = str_replace(".", '', $numeroCPF);
         $numeroCPF = str_replace("-", "", $numeroCPF);
-        $interno = new Interno($numeroCPF, $nome, $sobrenome, $sexo, $nascimento, '', '', '', '', '', '', '', $telefone, '', '', '', '', '', '', '', '', '');
+        $interno = new Interno($numeroCPF, $nome, $sobrenome, $sexo, $nascimento, '', '', '', '', '', '', $telefone, '', '', '', '', '', '', '', '', '');
 
         return $interno;
     }

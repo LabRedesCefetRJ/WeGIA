@@ -371,12 +371,12 @@ class AtendidoDAO
     // Editar
     public function alterar($atendido)
     {
-        $sql = 'update pessoa as p inner join atendido as a on p.id_pessoa=a.pessoa_id_pessoa set p.senha=:senha,p.nome=:nome, p.sobrenome=:sobrenome,p.cpf=:cpf,p.sexo=:sexo,p.email=:email,p.telefone=:telefone,data_nascimento=:data_nascimento,p.imagem=:imagem,p.cep=:cep,p.estado=:estado,p.cidade=:cidade,p.bairro=:bairro,p.logradouro=:logradouro,p.numero_endereco=:numero_endereco,p.complemento=:complemento,p.ibge=:ibge,p.registro_geral=:registro_geral,p.orgao_emissor=:orgao_emissor,p.data_expedicao=:data_expedicao,p.nome_pai=:nome_pai,p.nome_mae=:nome_mae,p.intTipo_sanguineo=:intTipo_sanguineo,i.nome_contato_urgente=:nome_contato_urgente,i.strTelefone_contato_urgente_1=:strTelefone_contato_urgente_1,i.strTelefone_contato_urgente_2=:strTelefone_contato_urgente_2,i.strTelefone_contato_urgente_3=:strTelefone_contato_urgente_3,i.observacao=:observacao,i.certidao_nascimento=:certidao,i.curatela=:curatela,i.inss=:inss,i.loas=:loas,i.bpc=:bpc,i.funrural=:funrural,i.saf=:saf,i.sus=:sus,i.certidao_casamento=:certidao_casamento,i.ctps=:ctps,i.titulo=:titulo where a.pessoa_id_pessoa=:id_pessoa';
-
-        $sql = str_replace("'", "\'", $sql);
-        $pdo = Conexao::connect();
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
+        $stmt = $this->pdo->prepare('UPDATE pessoa p
+            JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa
+            SET p.nome = :nome, p.sobrenome = :sobrenome, p.cpf = :cpf, p.sexo = :sexo,
+                p.email = :email, p.telefone = :telefone, p.data_nascimento = :data_nascimento
+            WHERE a.idatendido = :idatendido');
+        $stmt->bindValue(':idatendido', $atendido->getIdatendido(), PDO::PARAM_INT);
         $nome = $atendido->getNome();
         $sobrenome = $atendido->getSobrenome();
         $cpf = $atendido->getCpf();
@@ -384,8 +384,6 @@ class AtendidoDAO
         $email = $atendido->getEmail();
         $telefone = $atendido->getTelefone();
         $nascimento = $atendido->getDataNascimento();
-
-        $stmt = $pdo->prepare($sql);
 
         $stmt->bindValue(':nome', $nome);
         $stmt->bindValue(':sobrenome', $sobrenome);
@@ -461,7 +459,7 @@ class AtendidoDAO
     {
         $pdo = Conexao::connect();
 
-        $sql = "SELECT a.idatendido AS id, a.idatendido, a.pessoa_id_pessoa, p.imagem,p.nome,p.sobrenome,p.cpf, p.sexo, p.email, p.telefone,p.data_nascimento, p.cep,p.estado,p.cidade,p.bairro,p.logradouro,p.numero_endereco,p.complemento,p.ibge,p.registro_geral,p.orgao_emissor,p.data_expedicao,p.nome_pai,p.nome_mae,p.tipo_sanguineo,p.cns, a.atendido_status_idatendido_status FROM pessoa p LEFT JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.idatendido=:id";
+        $sql = "SELECT a.idatendido AS id, a.idatendido, a.pessoa_id_pessoa, p.imagem,p.nome,p.sobrenome,p.cpf, p.senha, p.sexo, p.email, p.telefone,p.data_nascimento, p.cep,p.estado,p.cidade,p.bairro,p.logradouro,p.numero_endereco,p.complemento,p.ibge,p.registro_geral,p.orgao_emissor,p.data_expedicao,p.tipo_sanguineo,p.cns, a.atendido_status_idatendido_status FROM pessoa p LEFT JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.idatendido=:id";
         $stmt = $pdo->prepare($sql);
         $stmt->bindParam(':id', $id);
 
@@ -469,9 +467,9 @@ class AtendidoDAO
         $pessoa = array();
         while ($linha = $stmt->fetch(PDO::FETCH_ASSOC)) {
             if ($linha['cpf'] === "Não informado") {
-                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'], 'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'nome_pai' => $linha['nome_pai'], 'nome_mae' => $linha['nome_mae'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
+                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'], 'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
             } else {
-                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'],'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'nome_pai' => $linha['nome_pai'], 'nome_mae' => $linha['nome_mae'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
+                $pessoa[] = array('id' => $linha['id'], 'idatendido' => $linha['idatendido'], 'id_pessoa' => $linha['pessoa_id_pessoa'], 'imagem' => $linha['imagem'], 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'cpf' => $linha['cpf'],'sexo' => $linha['sexo'], 'email' => $linha['email'], 'telefone' => $linha['telefone'], 'data_nascimento' => $linha['data_nascimento'], 'cep' => $linha['cep'], 'estado' => $linha['estado'], 'cidade' => $linha['cidade'], 'bairro' => $linha['bairro'], 'logradouro' => $linha['logradouro'], 'numero_endereco' => $linha['numero_endereco'], 'complemento' => $linha['complemento'], 'ibge' => $linha['ibge'], 'registro_geral' => $linha['registro_geral'], 'orgao_emissor' => $linha['orgao_emissor'], 'data_expedicao' => $linha['data_expedicao'], 'tipo_sanguineo' => $linha['tipo_sanguineo'], 'cns' => $linha['cns'], 'imgdoc' => $linha['imgdoc'] ?? null, 'descricao' => $linha['descricao'] ?? null, 'id_documento' => $linha['id_documento'] ?? null, 'status' => $linha['atendido_status_idatendido_status']);
             }
         }
 
@@ -522,8 +520,6 @@ class AtendidoDAO
             email = :email,
             telefone = :telefone,
             data_nascimento = :data_nascimento,
-            nome_pai = :nome_pai,
-            nome_mae = :nome_mae,
             tipo_sanguineo = :tipo_sanguineo,
             cns = :cns";
 
@@ -534,8 +530,6 @@ class AtendidoDAO
             ':email' => $atendido->getEmail(),
             ':telefone' => $atendido->getTelefone(),
             ':data_nascimento' => $atendido->getDataNascimento(),
-            ':nome_pai' => $atendido->getNomePai(),
-            ':nome_mae' => $atendido->getNomeMae(),
             ':tipo_sanguineo' => $atendido->getTipoSanguineo(),
             ':cns' => ($cns !== '' ? $cns : null)
         ];

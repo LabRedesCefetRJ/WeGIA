@@ -46,15 +46,11 @@ abstract class Pessoa
 
     private $dataExpedicao;
 
-    private $nomeMae;
-
-    private $nomePai;
-    
     private $tipoSanguineo;
 
     private $cns;
 
-    public function __construct($cpf,$nome,$sobrenome,$sexo,$dataNascimento,$registroGeral,$orgaoEmissor,$dataExpedicao,$nomeMae,$nomePai,$tipoSanguineo,$senha,$email,$telefone,$imagem,$cep,$estado,$cidade,$bairro,$logradouro,$numeroEndereco,$complemento,$ibge)
+    public function __construct($cpf,$nome,$sobrenome,$sexo,$dataNascimento,$registroGeral,$orgaoEmissor,$dataExpedicao,$tipoSanguineo,$senha,$email,$telefone,$imagem,$cep,$estado,$cidade,$bairro,$logradouro,$numeroEndereco,$complemento,$ibge)
     {
         $this->cpf = $cpf;
         if ($nome !== null && trim($nome) !== '') {
@@ -67,13 +63,14 @@ abstract class Pessoa
         } else {
             $this->sobrenome = $sobrenome;
         }
+        // Permite registros antigos/incompletos, mas valida qualquer gênero informado.
         $this->sexo = $sexo;
+        if ($sexo !== null && $sexo !== '')
+            $this->setSexo($sexo);
         $this->dataNascimento = $dataNascimento;
         $this->registroGeral = $registroGeral;
         $this->orgaoEmissor = $orgaoEmissor;
         $this->dataExpedicao = $dataExpedicao;
-        $this->setNomeMae($nomeMae);
-        $this->setNomePai($nomePai);
         $this->tipoSanguineo = $tipoSanguineo;
         $this->senha = $senha;
         $this->email = $email;
@@ -207,16 +204,6 @@ abstract class Pessoa
         return $this->dataExpedicao;
     }
 
-    public function getNomeMae()
-    {
-        return $this->nomeMae;
-    }
-
-    public function getNomePai()
-    {
-        return $this->nomePai;
-    }
-
     public function getTipoSanguineo()
     {
         return $this->tipoSanguineo;
@@ -251,7 +238,11 @@ abstract class Pessoa
 
     public function setSexo($sexo)
     {
+        if (!Util::validarGenero($sexo))
+            throw new InvalidArgumentException('O gênero informado não é válido.', 412);
+
         $this->sexo = $sexo;
+        return $this;
     }
 
     public function setEmail($email)
@@ -261,6 +252,9 @@ abstract class Pessoa
 
     public function setTelefone($telefone)
     {
+        if ($telefone !== null && !Util::validarTelefone($telefone)) {
+            throw new InvalidArgumentException('O telefone fornecido não é válido.', 412);
+        }
         $this->telefone = $telefone;
     }
 
@@ -318,18 +312,6 @@ abstract class Pessoa
     public function setDataExpedicao($dataExpedicao)
     {
         $this->dataExpedicao = $dataExpedicao;
-    }
-
-    public function setNomeMae($nomeMae)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nomeMae, 'nome da mãe', 412);
-        $this->nomeMae = $nomeMae;
-    }
-
-    public function setNomePai($nomePai)
-    {
-        Util::validarNomePessoaOpcionalOuLancar($nomePai, 'nome do pai', 412);
-        $this->nomePai = $nomePai;
     }
 
     public function setTipoSanguineo($tipoSanguineo)

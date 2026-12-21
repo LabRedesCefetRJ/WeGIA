@@ -65,8 +65,6 @@ class AtendidoControle
         }
 
         Util::validarNomePessoaOuLancar($nome, 'nome', 412);
-        Util::validarNomePessoaOpcionalOuLancar($nomePai ?? '', 'nome do pai', 412);
-        Util::validarNomePessoaOpcionalOuLancar($nomeMae ?? '', 'nome da mãe', 412);
         if ((!isset($sexo)) || (empty($sexo))) {
             $msg .= "Sexo do atendido não informado. Por favor, informe o sexo!";
             header('Location: ../html/atendido/Cadastro_Atendido.php?msg=' . $msg);
@@ -85,12 +83,6 @@ class AtendidoControle
         }
         if ((!isset($dataExpedicao)) || (empty($dataExpedicao))) {
             $dataExpedicao = "";
-        }
-        if ((!isset($nomePai)) || (empty($nomePai))) {
-            $nomePai = '';
-        }
-        if ((!isset($nomeMae)) || (empty($nomeMae))) {
-            $nomeMae = '';
         }
         if ((!isset($tipoSanguineo)) || (empty($tipoSanguineo))) {
             $tipoSanguineo = '';
@@ -129,7 +121,7 @@ class AtendidoControle
             $email = "";
         }
         if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = 'null';
+            $telefone = null;
         }
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
@@ -143,7 +135,7 @@ class AtendidoControle
         }
 
         $senha = 'null';
-        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $nomeMae, $nomePai, $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
+        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
         $atendido->setIntTipo($intTipo);
         $atendido->setIntStatus($intStatus);
         $atendido->setCns($cns);
@@ -165,8 +157,6 @@ class AtendidoControle
         }
         Util::validarNomePessoaOuLancar($nome, 'nome', 412);
         Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 412);
-        Util::validarNomePessoaOpcionalOuLancar($nomePai ?? '', 'nome do pai', 412);
-        Util::validarNomePessoaOpcionalOuLancar($nomeMae ?? '', 'nome da mãe', 412);
         if ((!isset($sexo)) || (empty($sexo))) {
             $sexo = '';
         }
@@ -181,12 +171,6 @@ class AtendidoControle
         }
         if ((!isset($dataExpedicao)) || (empty($dataExpedicao))) {
             $dataExpedicao = "";
-        }
-        if ((!isset($nomePai)) || (empty($nomePai))) {
-            $nomePai = '';
-        }
-        if ((!isset($nomeMae)) || (empty($nomeMae))) {
-            $nomeMae = '';
         }
         if ((!isset($tipoSanguineo)) || (empty($tipoSanguineo))) {
             $tipoSanguineo = '';
@@ -239,7 +223,7 @@ class AtendidoControle
         }
 
         $senha = 'null';
-        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $nomeMae, $nomePai, $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
+        $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $nascimento, $registroGeral, $orgaoEmissor, $dataExpedicao, $tipoSanguineo, $senha, $email, $telefone, $imgperfil, $cep, $uf, $cidade, $bairro, $logradouro, $numeroEndereco, $complemento, $ibge);
         $atendido->setIntTipo($intTipo);
         $atendido->setIntStatus($intStatus);
         $atendido->setCns($cns);
@@ -710,13 +694,13 @@ class AtendidoControle
                 }
             }
 
-            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'nome_mae', 'nome_pai', 'tipo_sanguineo'];
+            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'tipo_sanguineo'];
             $setClause = [];
             $params = [':idatendido' => $idatendido];
 
             foreach ($campos as $campo) {
                 if (isset($_POST[$campo]) && $_POST[$campo] !== '') {
-                    if (in_array($campo, ['nome', 'sobrenome', 'nome_mae', 'nome_pai'], true)) {
+                    if (in_array($campo, ['nome', 'sobrenome'], true)) {
                         $nomeCampo = $campo === 'sobrenome' ? 'sobrenome' : str_replace('_', ' ', $campo);
                         Util::validarNomePessoaOuLancar($_POST[$campo], $nomeCampo, 400);
                     }
@@ -731,13 +715,17 @@ class AtendidoControle
             }
 
             // Popula objeto Atendido 
-            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', $nome_mae, $nome_pai, $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
+            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
             $atendido->setIdatendido($idatendido);
             $atendido->setCns($cns !== '' ? $cns : null);
 
             // Chama DAO para atualizar
             $atendidoDAO->alterarInfPessoal($atendido);
+            $cache = new Cache();
+            $infAtendido = $atendidoDAO->listar($idatendido);
+            $cache->save($idatendido, $infAtendido, '15 seconds');
 
+            $_SESSION['atendido'] = $infAtendido;
             $_SESSION['msg'] = "Informações pessoais atualizadas com sucesso!";
             $_SESSION['tipo'] = "success";
             header("Location: ../html/atendido/Profile_Atendido.php?idatendido=" . $idatendido);
@@ -821,8 +809,6 @@ class AtendidoControle
                 $orgaoEmissor ?: $dados_atuais['orgao_emissor'],
                 $dataExpedicao ?: $dados_atuais['data_expedicao'],
                 '',
-                '',
-                '',
                 'null',
                 $email,
                 $telefone,
@@ -902,7 +888,7 @@ class AtendidoControle
             if (strlen(trim((string)$cep)) !== 0 && (empty($estado) || empty($cidade) || empty($bairro) || empty($rua) || empty($ibge)))
                 throw new InvalidArgumentException('CEP inválido.', 412);
 
-            $atendido = new Atendido('', '', '', '', '', '', '', '', '', '', '', '', '', '', '', $cep, $estado, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
+            $atendido = new Atendido('', '', '', '', '', '', '', '', '', '', '', '', '', $cep, $estado, $cidade, $bairro, $rua, $numero_residencia, $complemento, $ibge);
             $atendido->setIdatendido($idatendido);
             $atendidoDAO = new AtendidoDAO();
 
