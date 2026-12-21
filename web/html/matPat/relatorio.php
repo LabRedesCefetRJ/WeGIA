@@ -407,6 +407,17 @@ unset($_SESSION['dados_filtros_relatorio']);
 								</div>
 							</div>
 
+							<div class="form-group" id="media-produto">
+								<label class="col-md-3 control-label" for="mediaProduto">Média de consumo</label>
+								<div class="col-md-8">
+									<select name="tipo_media" id="mediaProduto">
+										<option value="dia">Por dia</option>
+										<option value="mes">Por mês</option>
+										<option value="ano">Por ano</option>
+									</select>
+								</div>
+							</div>
+
 							<div class="form-group" id="almoxarifado2">
 								<label class="col-md-3 control-label">Almoxarifado</label>
 								<div class="col-md-8">

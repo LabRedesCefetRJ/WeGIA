@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/MediaConsumo.php';
 require_once ROOT . "/dao/Conexao.php";
 require_once ROOT . "/classes/Util.php";
 
@@ -226,28 +227,8 @@ class Item
                 $cont++;
             }
 
-            $tipoMedia = $this->getTipoMedia();
+            $divisor = MediaConsumo::divisorSql($this->getPeriodo(), $this->getTipoMedia(), $this->paramsExternos);
 
-            $inicio = !empty($this->getPeriodo()['inicio'])
-                ? ':dataInicio'
-                : '(SELECT MIN(s2.data) FROM saida s2)';
-
-            $fim = !empty($this->getPeriodo()['fim'])
-                ? ':dataFim'
-                : 'CURDATE()';
-
-            switch ($tipoMedia) {
-                case 'mes':
-                     $divisor = "GREATEST(ROUND((TIMESTAMPDIFF(DAY, $inicio, $fim) + 1) / 30), 1)";
-                    break;
-                case 'ano':
-                    $divisor = "GREATEST(ROUND((TIMESTAMPDIFF(DAY, $inicio, $fim) + 1) / 365), 1)";
-                    break;
-                case 'dia':
-                    $divisor = "GREATEST(TIMESTAMPDIFF(DAY, $inicio, $fim) + 1, 1)";
-                    break;
-            }
- 
             $this->setQuery("
                 SELECT 
                     SUM(isaida.qtd) as qtd_total, 
@@ -307,30 +288,6 @@ class Item
     }
 
 
-    private function divisorConsumo(array $periodo): string
-    {
-        $inicio = 'COALESCE((SELECT MIN(data) FROM saida WHERE ativo = 1), CURDATE())';
-        $fim = 'CURDATE()';
-        if (!empty($periodo['inicio'])) {
-            $inicio = ':inicioDivisor';
-            $this->paramsExternos[$inicio] = $periodo['inicio'];
-        }
-        if (!empty($periodo['fim'])) {
-            $fim = ':fimDivisor';
-            $this->paramsExternos[$fim] = $periodo['fim'];
-        }
-        $dias = "(TIMESTAMPDIFF(DAY, $inicio, $fim) + 1)";
-
-        switch ($this->getTipoMedia()) {
-            case 'mes':
-                return "GREATEST(ROUND($dias / 30), 1)";
-            case 'ano':
-                return "GREATEST(ROUND($dias / 365), 1)";
-            default:
-                return "GREATEST($dias, 1)";
-        }
-    }
-
     private function consultaConsumo(): string
     {
         $filtroPeriodoConsumo = "";
@@ -368,7 +325,7 @@ class Item
     private function estoque()
     {
         $consumo = $this->consultaConsumo();
-        $divisor = $this->divisorConsumo($this->getPeriodo());
+        $divisor = MediaConsumo::divisorSql($this->getPeriodo(), $this->getTipoMedia(), $this->paramsExternos);
         if ($this->hasValue()) {
             $params = "WHERE e.oculto = false AND e.ativo = 1 AND e.produto_ativo = 1";
             $cont = 1;
@@ -551,7 +508,7 @@ class Item
             }
 
             $consumo = $this->consultaConsumo();
-            $divisor = $this->divisorConsumo($this->getPeriodo());
+            $divisor = MediaConsumo::divisorSql($this->getPeriodo(), $this->getTipoMedia(), $this->paramsExternos);
 
             // Query principal segura
             $this->setQuery(

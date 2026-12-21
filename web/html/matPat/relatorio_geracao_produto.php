@@ -31,6 +31,7 @@ function quickQuery($query, $column)
 }
 
 require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
+require_once ROOT . '/html/relatorios/MediaConsumo.php';
 
 ?>
 <!doctype html>
@@ -155,114 +156,12 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 						$idProduto = isset($_POST['produto']) ? $_POST['produto'] : null;
 						$dataInicio = isset($_POST['data_inicio']) ? $_POST['data_inicio'] : null;
 						$dataFim = isset($_POST['data_fim']) ? $_POST['data_fim'] : null;
-
-						$modeloBrasileiro = 'd/m/Y';
-						if (!empty($dataInicio))
-							$dataInicioFormatada = date_format(date_create($dataInicio), $modeloBrasileiro);
-						else
-							$dataInicioFormatada = null;
-
-						if (!empty($dataFim))
-							$dataFimFormatada = date_format(date_create($dataFim), $modeloBrasileiro);
-						else
-							$dataFimFormatada = null;
-
-						$query = "
-    						SELECT e.data
-    						FROM entrada e
-    						JOIN ientrada ie ON e.id_entrada = ie.id_entrada
-    						JOIN produto p ON ie.id_produto = p.id_produto
-    						JOIN almoxarifado a ON a.id_almoxarifado = e.id_almoxarifado
-    						WHERE p.id_produto = :id_produto
-    							AND e.id_almoxarifado = :id_almoxarifado
-    							AND p.ativo = 1
-    							AND p.oculto = false
-    							AND ie.oculto = false
-    							AND e.ativo = 1
-    							AND a.ativo = 1
-						";
-
-						if ($dataInicio && $dataFim) {
-							$query .= " AND e.data BETWEEN :data_inicio AND :data_fim";
-						} elseif ($dataInicio) {
-							$query .= " AND e.data >= :data_inicio";
-						} elseif ($dataFim) {
-							$query .= " AND e.data <= :data_fim";
+						if ($dataInicio && $dataFim && $dataInicio > $dataFim) {
+							exit('Aviso: A data de início é maior que a data de fim.');
 						}
-
-						$stmtDatas = $pdo->prepare($query);
-
-						$stmtDatas->bindParam(':id_almoxarifado', $idAlmoxarifado, PDO::PARAM_INT);
-						$stmtDatas->bindParam(':id_produto', $idProduto, PDO::PARAM_INT);
-
-						if ($dataInicio) {
-							$stmtDatas->bindParam(':data_inicio', $dataInicio, PDO::PARAM_STR);
-						}
-						if ($dataFim) {
-							$stmtDatas->bindParam(':data_fim', $dataFim, PDO::PARAM_STR);
-						}
-
-						$stmtDatas->execute();
-						$resultadoDatas = $stmtDatas->fetchAll(PDO::FETCH_ASSOC);
-
-						$datasArray = [];
-						foreach ($resultadoDatas as $linha) {
-							$datasArray[] = $linha['data'];
-						}
-
-						if ($idProduto && $idAlmoxarifado) {
-							$stmt = $pdo->prepare("
-								SELECT
-									ientrada.id_entrada,
-									entrada.data AS data_entrada,
-									entrada.hora AS hora_entrada,
-									almoxarifado.descricao_almoxarifado,
-									produto.descricao,
-									categoria_produto.descricao_categoria,
-									unidade.descricao_unidade as unidade,
-									ientrada.qtd AS quantidade_entrada,
-									isaida.id_saida,
-									saida.data AS data_saida,
-									saida.hora AS hora_saida,
-									isaida.qtd AS quantidade_saida,
-									tipo_entrada.descricao AS descricao_tipo_entrada,
-									tipo_saida.descricao AS descricao_tipo_saida,
-									estoque.qtd AS estoque_atual,  -- Estoque atual da tabela estoque
-									entrada.id_entrada AS id_entrada,  -- Adicionando id_entrada
-									saida.id_saida AS id_saida  -- Adicionando id_saida
-								FROM
-									ientrada
-								JOIN
-									entrada ON ientrada.id_entrada = entrada.id_entrada
-								JOIN
-									almoxarifado ON entrada.id_almoxarifado = almoxarifado.id_almoxarifado
-								JOIN
-									produto ON ientrada.id_produto = produto.id_produto
-								LEFT JOIN
-									categoria_produto ON produto.id_categoria_produto = categoria_produto.id_categoria_produto
-								LEFT JOIN
-									isaida ON isaida.id_produto = ientrada.id_produto
-								LEFT JOIN
-									saida ON isaida.id_saida = saida.id_saida
-								LEFT JOIN
-									tipo_entrada ON entrada.id_tipo = tipo_entrada.id_tipo
-								LEFT JOIN
-									tipo_saida ON saida.id_tipo = tipo_saida.id_tipo
-								LEFT JOIN
-									estoque ON estoque.id_produto = produto.id_produto
-									AND estoque.id_almoxarifado = almoxarifado.id_almoxarifado
-								LEFT JOIN
-									unidade ON unidade.id_unidade = produto.id_unidade
-								WHERE
-									almoxarifado.id_almoxarifado = :idAlmoxarifado
-									AND produto.id_produto = :idProduto
-						");
-							$stmt->bindParam(':idProduto', $idProduto, PDO::PARAM_INT);
-							$stmt->bindParam(':idAlmoxarifado', $idAlmoxarifado, PDO::PARAM_INT);
-
-							$stmt->execute();
-
-							$resultados = $stmt->fetchAll(PDO::FETCH_ASSOC);
+						$tipoMedia = $_POST['tipo_media'] ?? 'dia';
+						if (!in_array($tipoMedia, ['dia', 'mes', 'ano'], true)) {
+							$tipoMedia = 'dia';
 						}
 					}
 					?>
@@ -307,24 +206,18 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
     									AND entrada.ativo = 1
     									AND almoxarifado.ativo = 1";
 
-							if (!empty($datasArray)) {
-								$placeholders = implode(', ', array_map(function ($index) {
-									return ":data_entrada_$index";
-								}, array_keys($datasArray)));
-								$query .= " AND entrada.data IN ($placeholders)";
+							$paramsEntradas = [':idProduto' => $idProduto, ':idAlmoxarifado' => $idAlmoxarifado];
+							if ($dataInicio) {
+								$query .= " AND entrada.data >= :data_inicio";
+								$paramsEntradas[':data_inicio'] = $dataInicio;
+							}
+							if ($dataFim) {
+								$query .= " AND entrada.data <= :data_fim";
+								$paramsEntradas[':data_fim'] = $dataFim;
 							}
 
 							$stmtEntradas = $pdo->prepare($query);
-							$stmtEntradas->bindParam(':idProduto', $idProduto, PDO::PARAM_INT);
-							$stmtEntradas->bindParam(':idAlmoxarifado', $idAlmoxarifado, PDO::PARAM_INT);
-
-							if (!empty($datasArray)) {
-								foreach ($datasArray as $index => $data) {
-									$stmtEntradas->bindValue(":data_entrada_$index", $data, PDO::PARAM_STR);
-								}
-							}
-
-							$stmtEntradas->execute();
+							$stmtEntradas->execute($paramsEntradas);
 
 							if ($stmtEntradas->rowCount() > 0) {
 								$entradas = $stmtEntradas->fetchAll(PDO::FETCH_ASSOC);
@@ -333,7 +226,8 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 							}
 						}
 					} catch (PDOException $e) {
-						echo "Não registrado" . $e->getMessage();
+						error_log('Erro ao consultar entradas no relatório de produto: ' . $e->getMessage());
+						$entradas = null;
 					}
 
 					try {
@@ -397,15 +291,36 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 							$saidas = [];
 						}
 					} catch (PDOException $e) {
-						echo "Não registrado" . $e->getMessage();
+						error_log('Erro ao consultar saidas no relatório de produto: ' . $e->getMessage());
+						$saidas = null;
 					}
 
 					?>
 
                     <?php
-                    $consultaResumo = $pdo->prepare('SELECT descricao FROM produto WHERE id_produto = :id');
-                    $consultaResumo->execute([':id' => $idProduto]);
-                    $nomeProduto = $consultaResumo->fetchColumn() ?: 'Não registrado';
+                    $totalEntradas = isset($entradas) ? array_sum(array_column($entradas, 'quantidade_entrada')) : null;
+                    $totalSaidas = isset($saidas) ? array_sum(array_column($saidas, 'quantidade_saida')) : null;
+                    $paramsProduto = [':id' => $idProduto, ':almox' => $idAlmoxarifado];
+                    $divisorSql = MediaConsumo::divisorSql(
+                        ['inicio' => $dataInicio, 'fim' => $dataFim], $tipoMedia, $paramsProduto
+                    );
+                    $consultaResumo = $pdo->prepare("SELECT p.descricao, c.descricao_categoria, u.descricao_unidade AS unidade,
+                        e.qtd AS estoque_atual, $divisorSql AS divisor
+                        FROM produto p
+                        LEFT JOIN categoria_produto c ON c.id_categoria_produto = p.id_categoria_produto
+                        LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
+                        LEFT JOIN estoque e ON e.id_produto = p.id_produto AND e.id_almoxarifado = :almox
+                        WHERE p.id_produto = :id");
+                    $consultaResumo->execute($paramsProduto);
+                    $produtoResumo = $consultaResumo->fetch(PDO::FETCH_ASSOC);
+                    $nomeProduto = $produtoResumo['descricao'] ?? 'Não registrado';
+                    $unidadeMedia = ['dia' => 'dia', 'mes' => 'mês', 'ano' => 'ano'][$tipoMedia];
+                    $mediaConsumo = 'Não registrado';
+                    $divisor = (float) ($produtoResumo['divisor'] ?? 0);
+                    if ($totalSaidas !== null && $divisor > 0) {
+                        $media = $totalSaidas / $divisor;
+                        $mediaConsumo = number_format($media, 2, ',', '.') . ' /' . $unidadeMedia;
+                    }
                     $consultaResumo = $pdo->prepare('SELECT descricao_almoxarifado FROM almoxarifado WHERE id_almoxarifado = :id');
                     $consultaResumo->execute([':id' => $idAlmoxarifado]);
                     $nomeAlmoxarifado = $consultaResumo->fetchColumn() ?: 'Não registrado';
@@ -425,13 +340,16 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 						</thead>
 						<tbody>
 							<tr>
-								<td>CATEGORIA: <?php echo !empty($entradas[0]['descricao_categoria']) ? htmlspecialchars($entradas[0]['descricao_categoria']) : 'Não registrado'; ?></td>
+								<td>CATEGORIA: <?php echo htmlspecialchars($produtoResumo['descricao_categoria'] ?? 'Não registrado'); ?></td>
 							</tr>
 							<tr>
-								<td>UNIDADE: <?php echo !empty($entradas[0]['unidade']) ? htmlspecialchars($entradas[0]['unidade']) : 'Não registrado'; ?></td>
+								<td>UNIDADE: <?php echo htmlspecialchars($produtoResumo['unidade'] ?? 'Não registrado'); ?></td>
 							</tr>
 							<tr>
-								<td>ESTOQUE ATUAL: <?php echo !empty($entradas[0]['estoque_atual']) ? htmlspecialchars($entradas[0]['estoque_atual']) : 'Não registrado'; ?></td>
+								<td>ESTOQUE ATUAL: <?php echo htmlspecialchars($produtoResumo['estoque_atual'] ?? 'Não registrado'); ?></td>
+							</tr>
+							<tr>
+								<td>MÉDIA DE CONSUMO: <?= htmlspecialchars($mediaConsumo, ENT_QUOTES, 'UTF-8') ?></td>
 							</tr>
 
 						</tbody>
@@ -440,7 +358,7 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 					<table class="table table-striped">
 						<thead class="thead-dark">
 							<tr>
-								<th scope="col" colspan="4" style="font-size: large;">ENTRADAS</th>
+								<th scope="col" colspan="3" style="font-size: large;">ENTRADAS</th>
 							</tr>
 							<tr>
 								<th scope="col" style="font-weight: 600; width: 45%">DATA</th>
@@ -450,7 +368,7 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 						</thead>
 						<tbody>
 							<?php
-							foreach ($entradas as $entrada) {
+							foreach ($entradas ?? [] as $entrada) {
 								$dataEntrada = !empty($entrada['data_entrada']) && !empty($entrada['hora_entrada']) ? date('d/m/Y H:i', strtotime($entrada['data_entrada'] . ' ' . $entrada['hora_entrada'])) : "Não registrado.";
 							$tipoEntrada = !empty($entrada['descricao_tipo_entrada']) ? trim($entrada['descricao_tipo_entrada']) : "Não registrado.";
 							$classeEntrada = Util::getClassePorTipo($tipoEntrada);
@@ -462,12 +380,18 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 								</tr>
 							<?php } ?>
 						</tbody>
+						<tfoot>
+							<tr>
+								<th scope="row" colspan="2">Total de entradas</th>
+								<td><strong><?= $totalEntradas ?? 'Não registrado' ?></strong></td>
+							</tr>
+						</tfoot>
 					</table>
 
 					<table class="table table-striped">
 						<thead class="thead-dark">
 							<tr>
-								<th scope="col" colspan="4" style="font-size: large;">SAÍDAS</th>
+								<th scope="col" colspan="3" style="font-size: large;">SAÍDAS</th>
 							</tr>
 							<tr>
 								<th scope="col" style="font-weight: 600; width: 45%">DATA</th>
@@ -477,7 +401,7 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 						</thead>
 						<tbody>
 							<?php
-							foreach ($saidas as $saida) {
+							foreach ($saidas ?? [] as $saida) {
 								$dataSaida = (!empty($saida['data_saida']) && !empty($saida['hora_saida'])) ? date('d/m/Y H:i', strtotime($saida['data_saida'] . ' ' . $saida['hora_saida'])) : "Não registrado.";
 							$tipoSaida = !empty($saida['descricao_tipo_saida']) ? trim($saida['descricao_tipo_saida']) : "Não registrado.";
 							$classeSaida = Util::getClassePorTipo($tipoSaida);
@@ -490,6 +414,12 @@ require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 								</tr>
 							<?php } ?>
 						</tbody>
+						<tfoot>
+							<tr>
+								<th scope="row" colspan="2">Total de saídas</th>
+								<td><strong><?= $totalSaidas ?? 'Não registrado' ?></strong></td>
+							</tr>
+						</tfoot>
 					</table>
 
                     <?php
