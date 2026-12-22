@@ -492,6 +492,56 @@ class AtendidoDAO
         return json_encode($cpfs);
     }
 
+    public function buscarCpfPorId(int $idAtendido)
+    {
+        $pdo = Conexao::connect();
+
+        $sql = "SELECT p.cpf FROM atendido a
+                JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa
+                WHERE a.idatendido = :idatendido";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn();
+    }
+
+    public function cpfJaCadastrado(string $cpf, int $idAtendido): bool
+    {
+        $pdo = Conexao::connect();
+
+        $sql = "SELECT COUNT(*) FROM pessoa
+                WHERE cpf = :cpf
+                AND id_pessoa != (
+                    SELECT pessoa_id_pessoa FROM atendido
+                    WHERE idatendido = :idatendido
+                )";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->bindValue(':cpf', $cpf);
+        $stmt->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() > 0;
+    }
+
+    public function buscarDataExpedicaoPorId(int $idAtendido)
+    {
+        $pdo = Conexao::connect();
+
+        $sql = "SELECT p.data_expedicao FROM atendido a
+                JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa
+                WHERE a.idatendido = :idatendido";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+
     public function alterarInfPessoal($atendido)
     {
         $pdo = Conexao::connect();

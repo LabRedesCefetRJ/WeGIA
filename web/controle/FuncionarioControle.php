@@ -804,7 +804,11 @@ class FuncionarioControle
                     '../html/geral/cadastrar_permissoes.php',
                 ];
 
-            $_SESSION['funcionarios'] = json_encode($funcionarios);
+            //garantem a codificação dos caracteres especiais no JSON
+            $_SESSION['funcionarios'] = json_encode(
+                $funcionarios,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            );
 
             if (!headers_sent()) {
                 isset($nextPage) && in_array($nextPage, $whitePages) ? header('Location: ' . $nextPage) : header('Location: ' . WWW . 'html/home.php');

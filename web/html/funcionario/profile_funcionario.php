@@ -112,7 +112,7 @@ try {
   }
   $docfuncional = json_encode($docfuncional);
   //SQL Injection abaixo
-  $dependente = $pdo->prepare("SELECT fdep.id_dependente AS id_dependente, p.nome AS nome, p.cpf AS cpf, par.descricao AS parentesco FROM funcionario_dependentes fdep LEFT JOIN funcionario f ON f.id_funcionario = fdep.id_funcionario LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa LEFT JOIN funcionario_dependente_parentesco par ON par.id_parentesco = fdep.id_parentesco WHERE fdep.id_funcionario =:idFuncionario");
+  $dependente = $pdo->prepare("SELECT fdep.id_dependente AS id_dependente, p.nome AS nome, p.sobrenome AS sobrenome, p.cpf AS cpf, par.descricao AS parentesco FROM funcionario_dependentes fdep LEFT JOIN funcionario f ON f.id_funcionario = fdep.id_funcionario LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa LEFT JOIN funcionario_dependente_parentesco par ON par.id_parentesco = fdep.id_parentesco WHERE fdep.id_funcionario =:idFuncionario");
 
   $dependente->bindValue(':idFuncionario', $idFuncionario, PDO::PARAM_INT);
 
@@ -911,7 +911,7 @@ try {
       $.each(dependente, function (i, dependente) {
         $("#dep-tab")
           .append($("<tr>")
-            .append($("<td>").text(dependente.nome))
+            .append($("<td>").text((dependente.nome + ' ' + (dependente.sobrenome ?? '')).trim()))
             .append($("<td>").text(dependente.cpf))
             .append($("<td>").text(dependente.parentesco))
             .append($("<td style='display: flex; justify-content: space-evenly;'>")

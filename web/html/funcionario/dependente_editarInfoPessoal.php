@@ -17,14 +17,14 @@ permissao($_SESSION['id_pessoa'], 11, 7);
 
 try {
     $id = filter_input(INPUT_GET, 'id_pessoa', FILTER_SANITIZE_NUMBER_INT);
-    $nome = trim(filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
-    $sobrenome = trim(filter_input(INPUT_POST, 'sobrenomeForm', FILTER_SANITIZE_SPECIAL_CHARS));
+    $nome = trim(filter_input(INPUT_POST, 'nome', FILTER_UNSAFE_RAW) ?? '');
+    $sobrenome = trim(filter_input(INPUT_POST, 'sobrenomeForm', FILTER_UNSAFE_RAW) ?? '');
     $sexo = trim(filter_input(INPUT_POST, 'gender', FILTER_SANITIZE_SPECIAL_CHARS));
     $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL); 
     $telefone = trim(filter_input(INPUT_POST, 'telefone', FILTER_UNSAFE_RAW));
     $data_nascimento = trim(filter_input(INPUT_POST, 'nascimento', FILTER_UNSAFE_RAW));
-    $nome_mae = trim(filter_input(INPUT_POST, 'nome_mae', FILTER_SANITIZE_SPECIAL_CHARS));
-    $nome_pai = trim(filter_input(INPUT_POST, 'nome_pai', FILTER_SANITIZE_SPECIAL_CHARS));
+    $nome_mae = trim(filter_input(INPUT_POST, 'nome_mae', FILTER_UNSAFE_RAW) ?? '');
+    $nome_pai = trim(filter_input(INPUT_POST, 'nome_pai', FILTER_UNSAFE_RAW) ?? '');
     $idatendido_familiares = filter_input(INPUT_GET, 'idatendido_familiares', FILTER_VALIDATE_INT);
 
     if ($data_nascimento) {

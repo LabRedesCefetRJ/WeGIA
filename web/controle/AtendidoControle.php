@@ -671,7 +671,6 @@ class AtendidoControle
                 throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
             }
             $atendidoDAO = new AtendidoDAO();
-            $pdo = Conexao::connect();
 
             // Validação de data de nascimento vs expedição
             $data_nascimento = trim($_POST['data_nascimento'] ?? '');
@@ -681,11 +680,7 @@ class AtendidoControle
             }
 
             if (!empty($data_nascimento)) {
-                $sql_expedicao = "SELECT p.data_expedicao FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
-                $stmt_expedicao = $pdo->prepare($sql_expedicao);
-                $stmt_expedicao->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
-                $stmt_expedicao->execute();
-                $atendido_doc = $stmt_expedicao->fetch(PDO::FETCH_ASSOC);
+                $atendido_doc = $atendidoDAO->buscarDataExpedicaoPorId($idatendido);
 
                 if ($atendido_doc && !empty($atendido_doc['data_expedicao'])) {
                     $data_nascimento_obj = new DateTime($data_nascimento);
@@ -704,11 +699,7 @@ class AtendidoControle
                 $cpf = null;
             }
 
-            $sql_cpf_atual = "SELECT p.cpf FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
-            $stmt_cpf = $pdo->prepare($sql_cpf_atual);
-            $stmt_cpf->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
-            $stmt_cpf->execute();
-            $cpfAtual = $stmt_cpf->fetchColumn();
+            $cpfAtual = $atendidoDAO->buscarCpfPorId($idatendido);
 
             if ($cpfAtual === false) {
                 throw new InvalidArgumentException("Atendido não encontrado!");
@@ -720,10 +711,7 @@ class AtendidoControle
                         throw new InvalidArgumentException("CPF inválido!");
                     }
 
-                    $stmt_unico = $pdo->prepare("SELECT COUNT(*) FROM pessoa WHERE cpf = ? AND id_pessoa != (SELECT pessoa_id_pessoa FROM atendido WHERE idatendido = ?)");
-                    $stmt_unico->execute([$cpf, $idatendido]);
-
-                    if ($stmt_unico->fetchColumn() > 0) {
+                    if ($atendidoDAO->cpfJaCadastrado($cpf, $idatendido)) {
                         throw new InvalidArgumentException("CPF já cadastrado em outro atendido!");
                     }
                 }
@@ -732,8 +720,6 @@ class AtendidoControle
             }
 
             $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'tipo_sanguineo'];
-            $setClause = [];
-            $params = [':idatendido' => $idatendido];
 
             foreach ($campos as $campo) {
                 if (isset($_POST[$campo]) && $_POST[$campo] !== '') {
@@ -741,8 +727,6 @@ class AtendidoControle
                         $nomeCampo = $campo === 'sobrenome' ? 'sobrenome' : str_replace('_', ' ', $campo);
                         Util::validarNomePessoaOuLancar($_POST[$campo], $nomeCampo, 400);
                     }
-                    $setClause[] = "p.`$campo` = :" . $campo;
-                    $params[":$campo"] = $_POST[$campo];
                 }
             } 
             // Validação de CNS

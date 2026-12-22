@@ -3,8 +3,8 @@ function validarNome(nome) {
 
     nome = nome.trim();
 
-    var contemLetra = /\p{L}/u.test(nome);
-    var formatoValido = /^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u.test(nome);
+    const contemLetra = /\p{L}/u.test(nome);
+    const formatoValido = /^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u.test(nome);
 
     return contemLetra && formatoValido;
 }

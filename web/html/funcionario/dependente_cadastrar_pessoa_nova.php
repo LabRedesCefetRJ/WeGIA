@@ -37,8 +37,8 @@ if (!$id_funcionario || $id_funcionario < 1) {
  
 // Pessoa
 
-    $nome = filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS);
-    $sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS);
+    $nome = filter_input(INPUT_POST, 'nome', FILTER_UNSAFE_RAW);
+    $sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_UNSAFE_RAW);
     $sexo = filter_input(INPUT_POST, 'sexo', FILTER_SANITIZE_SPECIAL_CHARS);
     $telefone = filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS);
     $data_nascimento = filter_input(INPUT_POST, 'nascimento', FILTER_SANITIZE_SPECIAL_CHARS);
