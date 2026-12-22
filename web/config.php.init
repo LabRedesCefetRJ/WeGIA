@@ -4,13 +4,15 @@
 */
 define( 'APP_TIMEZONE', 'America/Sao_Paulo');
 define( 'CONTRIBUICOES_CRON_ID_PESSOA', 1);
+define( 'WEGIA_CARNE_PAGARME_INTERVAL_MS', 1000);
+define( 'WEGIA_CARNE_SMTP_INTERVAL_MS', 1000);
 define( 'BKP_DIR', '/var/www/bkpWeGIA');
 define( 'BACKUP_SIGNING_KEY_FILE', BKP_DIR . '/.backup_signing_private.pem'); //gerador manual consulte: https://github.com/LabRedesCefetRJ/WeGIA/releases/tag/3.6.7
 define( 'DB_NAME', 'wegia' );
 define( 'DB_USER', 'wegiauser' );
 define( 'DB_PASSWORD', 'senha' );
 define( 'DB_HOST', 'localhost');
-define( 'DB_CHARSET', 'utf8');
+define( 'DB_CHARSET', 'utf8mb4');
 define( 'ROOT',dirname(__FILE__));
 define( 'WWW', 'https://demo.wegia.org/');
 define( 'SESSION_TIMEOUT', 1800); // segundos de inatividade antes de encerrar a sessão web

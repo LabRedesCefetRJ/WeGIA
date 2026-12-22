@@ -39,6 +39,8 @@ require_once "../personalizacao_display.php";
 
 require_once "../../dao/Conexao.php";
 $pdo = Conexao::connect();
+require_once "../../dao/SaudeEspecialidadeDAO.php";
+$especialidadesSaude = (new SaudeEspecialidadeDAO($pdo))->listarTodas();
 
 $informacoesFunc = '[]';
 $id_pessoaForm = null;
@@ -66,7 +68,8 @@ try {
   $funcionarioControle->listarCpf();
 
   $situacoes = $pdo->query("SELECT * FROM situacao")->fetchAll(PDO::FETCH_ASSOC);
-  $cargos = $pdo->query("SELECT * FROM cargo")->fetchAll(PDO::FETCH_ASSOC);
+  // Só o administrador pode conceder o cargo de Administrador (id 1), o controller também barra
+  $cargos = $pdo->query((new FuncionarioDAO())->verificaAdm($id_pessoa) ? "SELECT * FROM cargo" : "SELECT * FROM cargo WHERE id_cargo <> 1")->fetchAll(PDO::FETCH_ASSOC);
   $tipos = $pdo->query("SELECT * FROM tipo_quadro_horario;")->fetchAll(PDO::FETCH_ASSOC);
   $escala = $pdo->query("SELECT * FROM escala_quadro_horario;")->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
@@ -106,6 +109,7 @@ try {
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="../../Functions/especialidades_saude.js"></script>
 
   <script>
     console.log("oi");
@@ -309,6 +313,19 @@ try {
                       ?>
                     </select>
                   </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="col-md-3 control-label" for="especialidades_saude">Especialidades de Saúde</label>
+                  <div class="col-md-6">
+                    <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4">
+                      <?php foreach ($especialidadesSaude as $especialidade): ?>
+                        <option value="<?= (int) $especialidade['id'] ?>" <?= in_array((string) $especialidade['id'], array_map('strval', (array) ($oldInput['especialidades'] ?? [])), true) ? 'selected' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <small>Opcional. Selecione uma ou mais especialidades.</small>
+                  </div>
+                  <button type="button" class="btn btn-default" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></button>
                 </div>
 
                 <div class="form-group">

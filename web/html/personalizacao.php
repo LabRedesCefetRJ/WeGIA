@@ -419,6 +419,9 @@ $endereco->listarInstituicao();
 												$txt_tab[$key]["paragrafo"]
 											);
 											$txt_item->display();
+							if ($txt_tab[$key]["nome_campo"] === 'MensagemRenovacaoCarne') {
+								echo '<tr><td colspan="3"><small>Marcadores dinâmicos disponíveis: {nome}, {parcelas} e {link}.</small></td></tr>';
+							}
 										}
 										?>
 									</tbody>
@@ -658,7 +661,7 @@ $endereco->listarInstituicao();
 						if (column_2.style.display != 'none') {
 							column_2.style.display = 'none'
 							column_3.style.display = ''
-							column_3.firstElementChild.innerHTML = column_2.innerText
+							column_3.firstElementChild.value = column_2.innerText
 							btn_togle.firstElementChild.className = "fas fa-chevron-left"
 							btn_submit.style.display = ''
 						} else {

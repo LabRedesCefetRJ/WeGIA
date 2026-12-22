@@ -12,6 +12,7 @@ include_once ROOT . '/classes/Funcionario.php';
 include_once ROOT . '/classes/QuadroHorario.php';
 include_once ROOT . '/dao/FuncionarioDAO.php';
 include_once ROOT . '/dao/IdentificadorRegistroProfissionalDAO.php';
+include_once ROOT . '/dao/SaudeEspecialidadeDAO.php';
 include_once ROOT . '/dao/QuadroHorarioDAO.php';
 include_once ROOT . '/dao/PermissaoDAO.php';
 require_once ROOT . '/classes/Util.php';
@@ -25,6 +26,28 @@ class FuncionarioControle
     public function __construct(?PDO $pdo = null)
     {
         isset($pdo) ? $this->pdo = $pdo : $this->pdo = Conexao::connect();
+    }
+
+    public function incluirEspecialidadeSaude(): void
+    {
+        $dados = json_decode((string) file_get_contents('php://input'), true);
+        if (!is_array($dados)) {
+            throw new InvalidArgumentException('Requisição inválida.', 400);
+        }
+        if (!Csrf::validateToken($dados['csrf_token'] ?? '')) {
+            throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
+        }
+
+        $especialidade = (new SaudeEspecialidadeDAO($this->pdo))
+            ->criarOuObter((string) ($dados['descricao'] ?? ''));
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'status' => 'sucesso',
+            'id' => $especialidade['id'],
+            'descricao' => $especialidade['descricao'],
+            'reutilizada' => $especialidade['reutilizada'],
+        ], JSON_UNESCAPED_UNICODE);
     }
     /**
      * Recebe uma data no formato dd/mm/yyyy e retorna no formato yyyy/mm/dd
@@ -360,6 +383,27 @@ class FuncionarioControle
         return $horario;
     }
 
+    /**
+     * Valida o cargo informado e o devolve como inteiro, barrando a concessão
+     * do cargo de Administrador (id 1) por quem não é o administrador do sistema.
+     *
+     * A checagem e a gravação precisam usar este mesmo valor.
+     */
+    private function validarCargoConcedido($cargo): int
+    {
+        $idCargo = filter_var($cargo, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($idCargo === false) {
+            throw new InvalidArgumentException('O cargo informado é inválido.', 412);
+        }
+
+        if ($idCargo === 1 && !(new FuncionarioDAO())->verificaAdm($_SESSION['id_pessoa'] ?? 0)) {
+            throw new InvalidArgumentException('Acesso negado: Apenas administradores podem conceder o cargo de Administrador.', 403);
+        }
+
+        return $idCargo;
+    }
+
     /**Extrai os dados de uma requisição e retorna um objeto do tipo Funcionario*/
     public function verificarFuncionario()
     {
@@ -558,7 +602,7 @@ class FuncionarioControle
         $funcionario->setCertificado_reservista_numero($certificado_reservista_numero);
         $funcionario->setCertificado_reservista_serie($certificado_reservista_serie);
         $funcionario->setId_situacao($situacao);
-        $funcionario->setId_cargo($cargo);
+        $funcionario->setId_cargo($this->validarCargoConcedido($cargo));
         $funcionario->setCns($cns !== '' ? $cns : null);
 
         return $funcionario;
@@ -696,7 +740,7 @@ class FuncionarioControle
         $funcionario->setCertificado_reservista_numero($certificado_reservista_numero);
         $funcionario->setCertificado_reservista_serie($certificado_reservista_serie);
         $funcionario->setId_situacao($situacao);
-        $funcionario->setId_cargo($cargo);
+        $funcionario->setId_cargo($this->validarCargoConcedido($cargo));
 
         return $funcionario;
     }
@@ -1123,30 +1167,40 @@ class FuncionarioControle
                 $this->validarDataAdmissao($dataNascimento, $dataAdmissao);
             }
 
-            $funcionarioDAO = new FuncionarioDAO();
-            $horarioDAO = new QuadroHorarioDAO();
+            $this->pdo->beginTransaction();
+            $funcionarioDAO = new FuncionarioDAO($this->pdo);
+            $horarioDAO = new QuadroHorarioDAO($this->pdo);
 
             $idFuncionario = $funcionarioDAO->incluir($funcionario, $cpf);
 
-            if (!isset($idFuncionario))
+            if (!$idFuncionario) {
                 throw new PDOException('Erro ao buscar o id do funcionário recém cadastrado.', 500);
+            }
 
             $idTipoRegistro = filter_input(INPUT_POST, 'registroProfissionalTipo', FILTER_SANITIZE_NUMBER_INT);
             $numeroRegistro = filter_input(INPUT_POST, 'registro_profissional_numero', FILTER_SANITIZE_SPECIAL_CHARS);
             $ufRegistro     = filter_input(INPUT_POST, 'uf_RegistroProfissional', FILTER_SANITIZE_SPECIAL_CHARS);
 
             if ($idFuncionario && !empty($idTipoRegistro) && !empty($numeroRegistro)) {
-                $registroDAO = new IdentificadorRegistroProfissionalDAO();
+                $registroDAO = new IdentificadorRegistroProfissionalDAO($this->pdo);
                 $registroDAO->salvarRegistroProfissional($idFuncionario, $idTipoRegistro, $numeroRegistro, $ufRegistro);
             }
 
             $horarioDAO->incluir($horario);
+            (new SaudeEspecialidadeDAO($this->pdo))->sincronizarFuncionario(
+                (int) $idFuncionario,
+                $_POST['especialidades'] ?? []
+            );
+            $this->pdo->commit();
 
             $_SESSION['msg'] = "Funcionário cadastrado com sucesso";
             $_SESSION['tipo'] = "success";
 
             header("Location: ../html/funcionario/profile_funcionario.php?id_funcionario=" . urlencode($idFuncionario));
         } catch (InvalidArgumentException $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             setSessionFormData($_POST);
             $fieldErrors = [];
             $message = $e->getMessage();
@@ -1168,6 +1222,9 @@ class FuncionarioControle
             header("Location: ../html/funcionario/cadastro_funcionario.php?cpf=" . urlencode($cpf));
             exit();
         } catch (PDOException $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             error_log("Erro ao cadastrar funcionário existente: " . $e->getFile() . ":" . $e->getLine() . " - " . $e->getMessage());
             $message = $e->getCode() == 23000 ? 'CPF já cadastrado no sistema.' : 'Erro ao cadastrar funcionário.';
             setSessionFormData($_POST);
@@ -1176,6 +1233,9 @@ class FuncionarioControle
             header("Location: ../html/funcionario/cadastro_funcionario.php?cpf=" . urlencode($cpf));
             exit();
         } catch (Exception $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             Util::tratarException($e);
         }
     }
@@ -1217,6 +1277,10 @@ class FuncionarioControle
             if (!$resultado) {
                 throw new PDOException("Erro ao cadastrar funcionário existente.");
             }
+            (new SaudeEspecialidadeDAO($this->pdo))->sincronizarFuncionario(
+                (int) $idFuncionario,
+                $_POST['especialidades'] ?? []
+            );
             $this->pdo->commit();
 
             $_SESSION['proxima'] = "Cadastrar outro funcionario";
@@ -1482,7 +1546,6 @@ class FuncionarioControle
 
             $idPessoa = filter_var($_SESSION['id_pessoa'], FILTER_SANITIZE_NUMBER_INT);
             $idFuncionario = filter_var($id_funcionario, FILTER_SANITIZE_NUMBER_INT);
-            $novoCargo = filter_var($cargo, FILTER_SANITIZE_NUMBER_INT);
 
             if (!Csrf::validateToken($_POST['csrf_token']))
                 throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
@@ -1490,6 +1553,8 @@ class FuncionarioControle
                 throw new InvalidArgumentException('O id do usuário fornecido não é válido.', 412);
             if (!$idFuncionario || $idFuncionario < 1)
                 throw new InvalidArgumentException('O id do funcionário fornecido é inválido.', 412);
+
+            $novoCargo = $this->validarCargoConcedido($cargo ?? null);
 
             $pdo = Conexao::connect();
             $stmt = $pdo->prepare('SELECT adm_configurado FROM pessoa WHERE id_pessoa=:idPessoa');
@@ -1508,12 +1573,8 @@ class FuncionarioControle
             if ($alvo['adm_configurado'] == 1 && $adm_configurado != 1) {
                 throw new InvalidArgumentException("Acesso negado: Apenas administradores podem alterar os dados de outro administrador.", 403);
             }
-            if ($novoCargo == 1 && $adm_configurado != 1) {
-                throw new InvalidArgumentException("Acesso negado: Apenas administradores podem conceder o cargo de Administrador.", 403);
-            }
 
             if (!empty($data_admissao)) {
-                $pdo = Conexao::connect();
                 $stmt = $pdo->prepare('SELECT p.data_nascimento FROM funcionario f JOIN pessoa p ON p.id_pessoa = f.id_pessoa WHERE f.id_funcionario = :idFuncionario');
                 $stmt->bindValue(':idFuncionario', $idFuncionario, PDO::PARAM_INT);
                 $stmt->execute();
@@ -1526,7 +1587,7 @@ class FuncionarioControle
 
             $funcionario = new Funcionario('', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '');
             $funcionario->setId_funcionario($id_funcionario);
-            $funcionario->setId_cargo($cargo);
+            $funcionario->setId_cargo($novoCargo);
             $funcionario->setPis($pis);
             $funcionario->setCtps($ctps);
             $funcionario->setUf_ctps($uf_ctps);
@@ -1537,11 +1598,22 @@ class FuncionarioControle
             $funcionario->setCertificado_reservista_serie($certificado_reservista_serie);
             $funcionario->setId_situacao($situacao);
             $funcionario->setData_admissao($data_admissao);
-            $funcionarioDAO = new FuncionarioDAO();
+            $pdo->beginTransaction();
+            $funcionarioDAO = new FuncionarioDAO($pdo);
             $funcionarioDAO->alterarOutros($funcionario);
+            if (isset($_POST['especialidades_enviadas'])) {
+                (new SaudeEspecialidadeDAO($pdo))->sincronizarFuncionario(
+                    (int) $idFuncionario,
+                    $_POST['especialidades'] ?? []
+                );
+            }
+            $pdo->commit();
 
             header("Location: ../html/funcionario/profile_funcionario.php?id_funcionario=" . urlencode($id_funcionario));
         } catch (InvalidArgumentException $e) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             setSessionFormData($_POST);
             $fieldErrors = [];
             $message = $e->getMessage();
@@ -1559,6 +1631,9 @@ class FuncionarioControle
             header("Location: ../html/funcionario/profile_funcionario.php?id_funcionario=" . urlencode($id_funcionario));
             exit();
         } catch (Exception $e) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             Util::tratarException($e);
         }
     }
