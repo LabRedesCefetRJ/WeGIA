@@ -22,18 +22,58 @@
  * prioridade sobre estes.
  */
 
-// Configurar a sessão depois de iniciada (ou depois de enviar headers) gera
-// warning e não tem efeito: nesses casos não há o que fazer aqui.
-if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'config.php';
+
+/** Inicia e renova a sessão web, aplicando SESSION_TIMEOUT como inatividade. */
+function iniciarSessaoWeb(): void
+{
+    $timeout = max(1, (int) (defined('SESSION_TIMEOUT') ? SESSION_TIMEOUT : 1800));
     $requisicaoHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
         || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
         || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 
-    ini_set('session.cookie_httponly', '1');
-    ini_set('session.cookie_samesite', 'Lax');
-    ini_set('session.use_strict_mode', '1');
+    if (session_status() === PHP_SESSION_NONE) {
+        ini_set('session.gc_maxlifetime', (string) $timeout);
+        ini_set('session.use_strict_mode', '1');
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => $requisicaoHttps,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
+    }
 
-    if ($requisicaoHttps) {
-        ini_set('session.cookie_secure', '1');
+    $agora = time();
+    $ultimaAtividade = $_SESSION['__wegia_last_activity'] ?? null;
+    if (is_numeric($ultimaAtividade) && ($agora - (int) $ultimaAtividade) >= $timeout) {
+        $_SESSION = [];
+        session_destroy();
+        if (!headers_sent()) {
+            setcookie(session_name(), '', [
+                'expires' => $agora - 3600,
+                'path' => '/',
+                'secure' => $requisicaoHttps,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+        unset($_COOKIE[session_name()]);
+        session_id('');
+        session_start();
+    }
+
+    $_SESSION['__wegia_last_activity'] = $agora;
+
+    // Estende a validade do cookie junto com a janela de inatividade.
+    if (!headers_sent()) {
+        setcookie(session_name(), session_id(), [
+            'expires' => $agora + $timeout,
+            'path' => '/',
+            'secure' => $requisicaoHttps,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
     }
 }

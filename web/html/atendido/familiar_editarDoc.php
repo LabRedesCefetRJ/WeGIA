@@ -7,7 +7,7 @@ ini_set('display_startup_erros', 1);
 error_reporting(E_ALL);
 extract($_REQUEST);
 
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION["usuario"])) {
     header("Location: ../../index.php");
     exit;

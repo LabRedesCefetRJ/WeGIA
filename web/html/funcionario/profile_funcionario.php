@@ -4,7 +4,7 @@ Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 
 if (session_status() === PHP_SESSION_NONE) {
-  session_start();
+  iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {
@@ -348,7 +348,6 @@ try {
       $("#orgao_emissor").prop('disabled', false);
       $("#data_expedicao").prop('disabled', false);
       $("#cpf").prop('disabled', true);
-      alert("O cpf não pode ser editado!");
       $("#botaoEditarDocumentacao").html('Cancelar');
       $("#botaoSalvarDocumentacao").prop('disabled', false);
       $("#botaoEditarDocumentacao").removeAttr('onclick');

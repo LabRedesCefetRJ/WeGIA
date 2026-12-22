@@ -6,7 +6,7 @@ ini_set('display_errors',1);
 	ini_set('display_startup_erros',1);
 	error_reporting(E_ALL);
 
-	session_start();
+	iniciarSessaoWeb();
 	if(!isset($_SESSION['usuario'])){
 		header ("Location: ../index.php");
 		exit;
@@ -32,7 +32,7 @@ ini_set('display_errors',1);
 	}
 	
 	// Inicia a sessão
-	session_start();
+	iniciarSessaoWeb();
 	
 	// Obtém o ID da pessoa da sessão
 	$id_pessoa = $_SESSION['id_pessoa'];

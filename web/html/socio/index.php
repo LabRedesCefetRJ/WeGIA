@@ -5,7 +5,7 @@ if (!$conexao) {
 	header("Location: ./erros/bd_erro/");
 	exit();
 }
-session_start();
+iniciarSessaoWeb();
 if (isset($_SESSION['usuario'])) {
 	header("Location: ./sistema/");
 	exit();

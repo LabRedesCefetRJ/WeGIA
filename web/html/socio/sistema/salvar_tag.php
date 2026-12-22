@@ -6,7 +6,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEP
         mysqli_close($conexao);
     }
 
-    session_start();
+    iniciarSessaoWeb();
     if(!isset($_SESSION['usuario'])) die("Você não está logado(a).");
 
     require_once '../../permissao/permissao.php';

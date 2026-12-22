@@ -1,7 +1,7 @@
 <?php
 require_once "./html/seguranca/security_headers.php";
 require_once "./html/seguranca/sessionStart.php";
-session_start();
+iniciarSessaoWeb();
 if (isset($_SESSION['usuario'])) {
 	header("Location: ./html/home.php");
 	exit;

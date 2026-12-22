@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 
@@ -385,7 +385,7 @@ class AtendidoControle
     public function incluir()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         try {
@@ -458,7 +458,7 @@ class AtendidoControle
     public function incluirSemCpf()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         try {
@@ -482,7 +482,7 @@ class AtendidoControle
     public function incluirExistenteDoProcesso()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         $idProcesso = (int)($_GET['id_processo'] ?? 0);
