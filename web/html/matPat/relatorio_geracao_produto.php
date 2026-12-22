@@ -20,18 +20,18 @@ permissao($_SESSION['id_pessoa'], 25, 5);
 // Adiciona a Função display_campo($nome_campo, $tipo_campo)
 require_once ROOT . "/html/personalizacao_display.php";
 
-require_once ROOT . "/dao/Conexao.php";
+require_once ROOT . '/controle/RelatorioMatPatControle.php';
 
-function quickQuery($query, $column)
-{
-	$pdo = Conexao::connect();
-	$res = $pdo->query($query);
-	$res = $res->fetchAll(PDO::FETCH_ASSOC);
-	return $res[0][$column];
+try {
+    [
+        'entradas' => $entradas, 'saidas' => $saidas,
+        'totalEntradas' => $totalEntradas, 'totalSaidas' => $totalSaidas,
+        'produtoResumo' => $produtoResumo, 'mediaConsumo' => $mediaConsumo, 'resumo' => $resumo,
+    ] = (new RelatorioMatPatControle())->produto($_POST);
+} catch (InvalidArgumentException $erro) {
+    http_response_code(400);
+    exit(htmlspecialchars($erro->getMessage()));
 }
-
-require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
-require_once ROOT . '/html/relatorios/MediaConsumo.php';
 
 ?>
 <!doctype html>
@@ -149,187 +149,7 @@ require_once ROOT . '/html/relatorios/MediaConsumo.php';
 				<div class="tab-content">
 
 					<?php
-					$pdo = Conexao::connect();
-
-					if ($_SERVER["REQUEST_METHOD"] == "POST") {
-						$idAlmoxarifado = isset($_POST['almoxarifado']) ? $_POST['almoxarifado'] : null;
-						$idProduto = isset($_POST['produto']) ? $_POST['produto'] : null;
-						$dataInicio = isset($_POST['data_inicio']) ? $_POST['data_inicio'] : null;
-						$dataFim = isset($_POST['data_fim']) ? $_POST['data_fim'] : null;
-						if ($dataInicio && $dataFim && $dataInicio > $dataFim) {
-							exit('Aviso: A data de início é maior que a data de fim.');
-						}
-						$tipoMedia = $_POST['tipo_media'] ?? 'dia';
-						if (!in_array($tipoMedia, ['dia', 'mes', 'ano'], true)) {
-							$tipoMedia = 'dia';
-						}
-					}
-					?>
-
-					<?php
-					try {
-						if ($idProduto && $idAlmoxarifado) {
-							$query = "
-									SELECT
-										entrada.data AS data_entrada,
-										entrada.hora AS hora_entrada,
-										almoxarifado.descricao_almoxarifado,
-										produto.descricao,
-										categoria_produto.descricao_categoria,
-										unidade.descricao_unidade as unidade,
-										ientrada.qtd AS quantidade_entrada,
-										tipo_entrada.descricao AS descricao_tipo_entrada,
-										estoque.qtd AS estoque_atual
-									FROM
-										ientrada
-									JOIN
-										entrada ON ientrada.id_entrada = entrada.id_entrada
-									JOIN
-										almoxarifado ON entrada.id_almoxarifado = almoxarifado.id_almoxarifado
-									JOIN
-										produto ON ientrada.id_produto = produto.id_produto
-									LEFT JOIN
-										categoria_produto ON produto.id_categoria_produto = categoria_produto.id_categoria_produto
-									LEFT JOIN
-										unidade ON unidade.id_unidade = produto.id_unidade
-									LEFT JOIN
-										tipo_entrada ON entrada.id_tipo = tipo_entrada.id_tipo
-									LEFT JOIN
-										estoque ON estoque.id_produto = produto.id_produto
-										AND estoque.id_almoxarifado = almoxarifado.id_almoxarifado
-									WHERE
-    									almoxarifado.id_almoxarifado = :idAlmoxarifado
-    									AND produto.id_produto = :idProduto
-    									AND produto.ativo = 1
-    									AND produto.oculto = false
-    									AND ientrada.oculto = false
-    									AND entrada.ativo = 1
-    									AND almoxarifado.ativo = 1";
-
-							$paramsEntradas = [':idProduto' => $idProduto, ':idAlmoxarifado' => $idAlmoxarifado];
-							if ($dataInicio) {
-								$query .= " AND entrada.data >= :data_inicio";
-								$paramsEntradas[':data_inicio'] = $dataInicio;
-							}
-							if ($dataFim) {
-								$query .= " AND entrada.data <= :data_fim";
-								$paramsEntradas[':data_fim'] = $dataFim;
-							}
-
-							$stmtEntradas = $pdo->prepare($query);
-							$stmtEntradas->execute($paramsEntradas);
-
-							if ($stmtEntradas->rowCount() > 0) {
-								$entradas = $stmtEntradas->fetchAll(PDO::FETCH_ASSOC);
-							} else {
-								$entradas = [];
-							}
-						}
-					} catch (PDOException $e) {
-						error_log('Erro ao consultar entradas no relatório de produto: ' . $e->getMessage());
-						$entradas = null;
-					}
-
-					try {
-						$query = "
-								SELECT
-									saida.data AS data_saida,
-									saida.hora AS hora_saida,
-									almoxarifado.descricao_almoxarifado,
-									produto.descricao,
-									categoria_produto.descricao_categoria,
-									unidade.descricao_unidade as unidade,
-									isaida.qtd AS quantidade_saida,
-									tipo_saida.descricao AS descricao_tipo_saida
-								FROM
-									isaida
-								JOIN
-									saida ON isaida.id_saida = saida.id_saida
-								JOIN
-									almoxarifado ON saida.id_almoxarifado = almoxarifado.id_almoxarifado
-								JOIN
-									produto ON isaida.id_produto = produto.id_produto
-								LEFT JOIN
-									categoria_produto ON produto.id_categoria_produto = categoria_produto.id_categoria_produto
-								LEFT JOIN
-									unidade ON unidade.id_unidade = produto.id_unidade
-								LEFT JOIN
-									tipo_saida ON saida.id_tipo = tipo_saida.id_tipo
-								WHERE
-    								almoxarifado.id_almoxarifado = :idAlmoxarifado
-    								AND produto.id_produto = :idProduto
-    								AND produto.ativo = 1
-    								AND produto.oculto = false
-    								AND isaida.oculto = false
-    								AND saida.ativo = 1
-    								AND almoxarifado.ativo = 1";
-
-						if ($dataInicio && $dataFim) {
-    						$query .= " AND saida.data BETWEEN :data_inicio AND :data_fim";
-						} elseif ($dataInicio) {
-    						$query .= " AND saida.data >= :data_inicio";
-						} elseif ($dataFim) {
-    						$query .= " AND saida.data <= :data_fim";
-						}
-
-						$stmtSaidas = $pdo->prepare($query);
-						$stmtSaidas->bindParam(':idProduto', $idProduto, PDO::PARAM_INT);
-						$stmtSaidas->bindParam(':idAlmoxarifado', $idAlmoxarifado, PDO::PARAM_INT);
-
-						if ($dataInicio) {
-    						$stmtSaidas->bindParam(':data_inicio', $dataInicio, PDO::PARAM_STR);
-						}
-						if ($dataFim) {
-    						$stmtSaidas->bindParam(':data_fim', $dataFim, PDO::PARAM_STR);
-						}
-
-						$stmtSaidas->execute();
-
-						if ($stmtSaidas->rowCount() > 0) {
-							$saidas = $stmtSaidas->fetchAll(PDO::FETCH_ASSOC);
-						} else {
-							$saidas = [];
-						}
-					} catch (PDOException $e) {
-						error_log('Erro ao consultar saidas no relatório de produto: ' . $e->getMessage());
-						$saidas = null;
-					}
-
-					?>
-
-                    <?php
-                    $totalEntradas = isset($entradas) ? array_sum(array_column($entradas, 'quantidade_entrada')) : null;
-                    $totalSaidas = isset($saidas) ? array_sum(array_column($saidas, 'quantidade_saida')) : null;
-                    $paramsProduto = [':id' => $idProduto, ':almox' => $idAlmoxarifado];
-                    $divisorSql = MediaConsumo::divisorSql(
-                        ['inicio' => $dataInicio, 'fim' => $dataFim], $tipoMedia, $paramsProduto
-                    );
-                    $consultaResumo = $pdo->prepare("SELECT p.descricao, c.descricao_categoria, u.descricao_unidade AS unidade,
-                        e.qtd AS estoque_atual, $divisorSql AS divisor
-                        FROM produto p
-                        LEFT JOIN categoria_produto c ON c.id_categoria_produto = p.id_categoria_produto
-                        LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
-                        LEFT JOIN estoque e ON e.id_produto = p.id_produto AND e.id_almoxarifado = :almox
-                        WHERE p.id_produto = :id");
-                    $consultaResumo->execute($paramsProduto);
-                    $produtoResumo = $consultaResumo->fetch(PDO::FETCH_ASSOC);
-                    $nomeProduto = $produtoResumo['descricao'] ?? 'Não registrado';
-                    $unidadeMedia = ['dia' => 'dia', 'mes' => 'mês', 'ano' => 'ano'][$tipoMedia];
-                    $mediaConsumo = 'Não registrado';
-                    $divisor = (float) ($produtoResumo['divisor'] ?? 0);
-                    if ($totalSaidas !== null && $divisor > 0) {
-                        $media = $totalSaidas / $divisor;
-                        $mediaConsumo = number_format($media, 2, ',', '.') . ' /' . $unidadeMedia;
-                    }
-                    $consultaResumo = $pdo->prepare('SELECT descricao_almoxarifado FROM almoxarifado WHERE id_almoxarifado = :id');
-                    $consultaResumo->execute([':id' => $idAlmoxarifado]);
-                    $nomeAlmoxarifado = $consultaResumo->fetchColumn() ?: 'Não registrado';
-                    $resumo = [
-                        'Produto' => $nomeProduto,
-                        'Almoxarifado' => $nomeAlmoxarifado,
-                        'Período' => RelatorioMatPat::periodo($dataInicio, $dataFim),
-                    ];
-                    ob_start();
+					ob_start();
                     ?>
 
 					<table class="table table-striped">

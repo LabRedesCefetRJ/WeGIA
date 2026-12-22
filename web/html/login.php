@@ -18,14 +18,8 @@ try {
     //Validação de entrada
     $cpf = $_POST['cpf'] ?? null;
     $senha = $_POST['pwd'] ?? null;
-    $idRequisicao = filter_input(INPUT_POST, 'requisicao', FILTER_VALIDATE_INT, [
-        'options' => ['min_range' => 1, 'max_range' => 2147483647],
-    ]);
-    $minhaRequisicao = filter_input(INPUT_POST, 'minha', FILTER_VALIDATE_BOOLEAN);
-    $retorno = $idRequisicao ? "&requisicao={$idRequisicao}" : '';
-    if ($idRequisicao && $minhaRequisicao) {
-        $retorno .= '&minha=1';
-    }
+    $destino = LoginHelper::destinoInterno($_POST['destino'] ?? null);
+    $retorno = $destino !== null ? '&destino=' . rawurlencode($destino) : '';
 
     if (!$cpf || !$senha) {
         header("Location: ../index.php?erro=dados_invalidos" . $retorno);
@@ -105,9 +99,7 @@ try {
         exit;
     }
 
-    $paginaRequisicao = $minhaRequisicao ? 'minhasRequisicoes.php' : 'listarRequisicoes.php';
-    $destino = $idRequisicao ? "./matPat/{$paginaRequisicao}?id={$idRequisicao}" : './home.php';
-    header('Location: ' . $destino);
+    header('Location: ../' . ($destino ?? 'html/home.php'));
     exit;
 
 } catch (Throwable $e) {

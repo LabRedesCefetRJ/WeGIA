@@ -27,8 +27,8 @@ class RequisicaoController
 
     public function detalharMinha(Request $request, Response $response, array $args): Response
     {
-        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-        if ($idRequisicao === false) {
+        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT);
+        if ($idRequisicao === false || $idRequisicao <= 0) {
             return $this->responderRequisicao($response, null);
         }
 
@@ -40,8 +40,8 @@ class RequisicaoController
 
     public function editarMinha(Request $request, Response $response, array $args): Response
     {
-        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-        if ($idRequisicao === false) {
+        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT);
+        if ($idRequisicao === false || $idRequisicao <= 0) {
             return $this->responderRequisicao($response, null);
         }
 
@@ -63,8 +63,8 @@ class RequisicaoController
 
     public function excluirMinha(Request $request, Response $response, array $args): Response
     {
-        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-        if ($idRequisicao === false) {
+        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT);
+        if ($idRequisicao === false || $idRequisicao <= 0) {
             return $this->responderRequisicao($response, null);
         }
 
@@ -79,8 +79,8 @@ class RequisicaoController
 
     public function detalhar(Request $request, Response $response, array $args): Response
     {
-        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-        if ($idRequisicao === false) {
+        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT);
+        if ($idRequisicao === false || $idRequisicao <= 0) {
             return $this->responderRequisicao($response, null);
         }
 
@@ -91,8 +91,8 @@ class RequisicaoController
 
     public function atender(Request $request, Response $response, array $args): Response
     {
-        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-        if ($idRequisicao === false) {
+        $idRequisicao = filter_var($args['id'], FILTER_VALIDATE_INT);
+        if ($idRequisicao === false || $idRequisicao <= 0) {
             return $this->responderRequisicao($response, null);
         }
 
@@ -123,10 +123,8 @@ class RequisicaoController
     {
         $parametros = $request->getQueryParams();
         if (isset($parametros['id_almoxarifado_destino'])) {
-            $idDestino = filter_var($parametros['id_almoxarifado_destino'], FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1, 'max_range' => 2147483647],
-            ]);
-            if ($idDestino === false) {
+            $idDestino = filter_var($parametros['id_almoxarifado_destino'], FILTER_VALIDATE_INT);
+            if ($idDestino === false || $idDestino <= 0) {
                 return $this->json($response, ['error' => 'Almoxarifado de destino inválido.'], 400);
             }
 
@@ -136,11 +134,9 @@ class RequisicaoController
         }
 
         $parametro = $parametros['id_almoxarifado'] ?? null;
-        $idAlmoxarifado = $parametro === null ? null : filter_var($parametro, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 2147483647],
-        ]);
+        $idAlmoxarifado = $parametro === null ? null : filter_var($parametro, FILTER_VALIDATE_INT);
 
-        if ($idAlmoxarifado === false) {
+        if ($idAlmoxarifado !== null && ($idAlmoxarifado === false || $idAlmoxarifado <= 0)) {
             return $this->json($response, ['error' => 'Almoxarifado inválido.'], 400);
         }
 

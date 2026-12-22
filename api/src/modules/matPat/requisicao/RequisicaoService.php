@@ -173,10 +173,10 @@ class RequisicaoService implements RequisicaoServiceInterface
             $solicitada = (int) $item['qtd_solicitada'];
             $valor = $quantidades[$idItem] ?? null;
             $quantidade = is_int($valor) || is_string($valor)
-                ? filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => $solicitada]])
+                ? filter_var($valor, FILTER_VALIDATE_INT)
                 : false;
 
-            if ($quantidade === false) {
+            if ($quantidade === false || $quantidade < 0 || $quantidade > $solicitada) {
                 throw new InvalidArgumentException('A quantidade entregue deve estar entre zero e a quantidade solicitada.');
             }
 
@@ -401,9 +401,8 @@ class RequisicaoService implements RequisicaoServiceInterface
             return false;
         }
 
-        return filter_var($valor, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 2147483647],
-        ]);
+        $inteiro = filter_var($valor, FILTER_VALIDATE_INT);
+        return $inteiro === false || $inteiro <= 0 ? false : $inteiro;
     }
 
     private function validarItens(array $itens): array

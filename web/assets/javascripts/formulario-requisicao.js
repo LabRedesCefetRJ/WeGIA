@@ -1,4 +1,5 @@
-function iniciarFormularioRequisicao(container, idRequisicaoEdicao, aoSalvar) {
+function iniciarFormularioRequisicao(container, idEdicao, aoSalvar) {
+    const idRequisicaoEdicao = idEdicao === null ? null : Number(idEdicao);
     const url = apiServer + 'matpat/requisicoes';
     const urlEdicao = url + '/minhas/' + encodeURIComponent(idRequisicaoEdicao);
     const form = container.querySelector('#requisicao');
@@ -132,7 +133,10 @@ function iniciarFormularioRequisicao(container, idRequisicaoEdicao, aoSalvar) {
                 return;
             }
             if (Array.isArray(ids)) {
-                padraoProdutos = ids.filter(id => typeof id === 'string' && /^[1-9][0-9]*$/.test(id));
+                padraoProdutos = ids.filter(id => {
+                    const numero = Number(id);
+                    return Number.isSafeInteger(numero) && numero > 0 && String(numero) === id;
+                });
             }
         } catch {
             informarPadrao('Não foi possível ler o padrão salvo neste navegador.');
@@ -290,7 +294,7 @@ function iniciarFormularioRequisicao(container, idRequisicaoEdicao, aoSalvar) {
     }
 
     async function carregarEdicao() {
-        if (!/^[1-9][0-9]{0,9}$/.test(idRequisicaoEdicao)) {
+        if (!Number.isSafeInteger(idRequisicaoEdicao) || idRequisicaoEdicao <= 0) {
             throw new Error('Número da requisição inválido.');
         }
 

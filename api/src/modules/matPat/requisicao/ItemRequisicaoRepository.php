@@ -136,11 +136,9 @@ class ItemRequisicaoRepository
             throw new InvalidArgumentException('A quantidade solicitada deve ser um inteiro positivo.');
         }
 
-        $valor = filter_var($quantidade, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 2147483647],
-        ]);
+        $valor = filter_var($quantidade, FILTER_VALIDATE_INT);
 
-        if ($valor === false) {
+        if ($valor === false || $valor <= 0) {
             throw new InvalidArgumentException('A quantidade solicitada deve ser um inteiro positivo válido.');
         }
 

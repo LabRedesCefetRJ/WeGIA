@@ -45,23 +45,23 @@ return [
             ->add(new RequisicaoPermissionMiddleware($usuariosRequisicao, RequisicaoPermissionMiddleware::LEITURA))
             ->add($container->get(AuthMiddleware::class));
 
-        $app->get('/matpat/requisicoes/minhas/{id:[1-9][0-9]{0,9}}', [RequisicaoController::class, 'detalharMinha'])
+        $app->get('/matpat/requisicoes/minhas/{id}', [RequisicaoController::class, 'detalharMinha'])
             ->add(new RequisicaoPermissionMiddleware($usuariosRequisicao, RequisicaoPermissionMiddleware::LEITURA))
             ->add($container->get(AuthMiddleware::class));
 
-        $app->put('/matpat/requisicoes/minhas/{id:[1-9][0-9]{0,9}}', [RequisicaoController::class, 'editarMinha'])
+        $app->put('/matpat/requisicoes/minhas/{id}', [RequisicaoController::class, 'editarMinha'])
             ->add(new RequisicaoPermissionMiddleware($usuariosRequisicao, RequisicaoPermissionMiddleware::ESCRITA))
             ->add($container->get(AuthMiddleware::class));
 
-        $app->delete('/matpat/requisicoes/minhas/{id:[1-9][0-9]{0,9}}', [RequisicaoController::class, 'excluirMinha'])
+        $app->delete('/matpat/requisicoes/minhas/{id}', [RequisicaoController::class, 'excluirMinha'])
             ->add(new RequisicaoPermissionMiddleware($usuariosRequisicao, RequisicaoPermissionMiddleware::ESCRITA))
             ->add($container->get(AuthMiddleware::class));
 
-        $app->get('/matpat/requisicoes/{id:[1-9][0-9]{0,9}}', [RequisicaoController::class, 'detalhar'])
+        $app->get('/matpat/requisicoes/{id}', [RequisicaoController::class, 'detalhar'])
             ->add(new RequisicaoPermissionMiddleware($usuariosRequisicao, RequisicaoPermissionMiddleware::LEITURA))
             ->add($container->get(AuthMiddleware::class));
 
-        $app->post('/matpat/requisicoes/{id:[1-9][0-9]{0,9}}/atendimento', [RequisicaoController::class, 'atender'])
+        $app->post('/matpat/requisicoes/{id}/atendimento', [RequisicaoController::class, 'atender'])
             ->add(new RequisicaoPermissionMiddleware($usuariosRequisicao, RequisicaoPermissionMiddleware::ESCRITA))
             ->add($container->get(AuthMiddleware::class));
 

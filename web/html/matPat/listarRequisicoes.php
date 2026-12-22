@@ -5,14 +5,12 @@ require_once __DIR__ . '/../../config.php';
 
 session_start();
 if (!isset($_SESSION['usuario'])) {
-    $idRequisicao = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, [
-        'options' => ['min_range' => 1, 'max_range' => 2147483647],
-    ]);
-    $retorno = $idRequisicao ? "?requisicao={$idRequisicao}" : '';
-    if ($idRequisicao && !empty($minhasRequisicoes)) {
-        $retorno .= '&minha=1';
+    $destino = 'html/matPat/' . basename($_SERVER['SCRIPT_NAME']);
+    $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+    if ($id > 0) {
+        $destino .= '?id=' . $id;
     }
-    header('Location: ../../index.php' . $retorno);
+    header('Location: ../../index.php?destino=' . rawurlencode($destino));
     exit;
 }
 
@@ -538,8 +536,8 @@ $tituloPagina = $minhasRequisicoes ? 'Minhas requisições' : 'Requisições par
     });
 
     carregarRequisicoes();
-    const idNotificado = new URLSearchParams(window.location.search).get('id');
-    if (/^[1-9][0-9]{0,9}$/.test(idNotificado ?? '')) {
+    const idNotificado = Number(new URLSearchParams(window.location.search).get('id'));
+    if (Number.isSafeInteger(idNotificado) && idNotificado > 0) {
         abrirAtendimento(idNotificado);
     }
 </script>
