@@ -29,7 +29,10 @@ return [
             return $container->get(SaudeService::class);
         },
         SaudeController::class => function ($container) {
-            return new SaudeController($container->get(SaudeService::class));
+            return new SaudeController(
+                $container->get(SaudeService::class),
+                $container->get(UserRepository::class)
+            );
         },
         SaudeMiddleware::class => function ($container) {
             return new SaudeMiddleware($container->get(UserRepository::class), 5);
@@ -84,5 +87,12 @@ return [
         // Mantém PUT para ambientes onde o método PUT é permitido pelo servidor web.
         $protegida($app->put('/saude/evolucoes/{id}', [SaudeEvolucaoController::class, 'atualizarEvolucao']));
         $protegida($app->post('/saude/evolucoes/{id}/anulacao', [SaudeEvolucaoController::class, 'anularEvolucao']));
+
+        $protegida($app->get('/saude/avaliacoes/modelo', [SaudeController::class, 'listarModelosAvaliacao']));
+        $protegida($app->get('/saude/avaliacoes/modelo/{id}', [SaudeController::class, 'obterModeloAvaliacao']));
+        $protegida($app->post('/saude/avaliacoes/modelo', [SaudeController::class, 'criarModeloAvaliacao']));
+        $protegida($app->put('/saude/avaliacoes/modelo/{id}', [SaudeController::class, 'atualizarModeloAvaliacao']));
+        $protegida($app->patch('/saude/avaliacoes/modelo/{id}', [SaudeController::class, 'atualizarStatusModeloAvaliacao']));
+        $protegida($app->delete('/saude/avaliacoes/modelo/{id}', [SaudeController::class, 'excluirModeloAvaliacao']));
     },
 ];

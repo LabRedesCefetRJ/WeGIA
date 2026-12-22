@@ -360,3 +360,164 @@ Sucesso (`201 Created`):
 ```
 
 Erros retornam JSON com `success: false` e `error`; os códigos incluem `400` para dados inválidos, `403` para especialidade/modelo sem vínculo e `500` ou `504` quando a conversão falha ou excede o tempo limite. O executável `libreoffice` deve estar acessível no `PATH` do processo PHP.
+
+---
+
+## Modelos de avaliação
+
+Todas as rotas abaixo exigem autenticação JWT e permissão de acesso ao módulo de Saúde.
+
+### Listar modelos
+
+```http
+GET /saude/avaliacoes/modelo
+```
+
+Retorna todos os modelos, ativos ou inativos, com perguntas e opções:
+
+```json
+[
+  {
+    "id": 8,
+    "description": "Acompanhamento",
+    "created_at": "2026-12-01 10:00:00",
+    "updated_at": "2026-12-01 10:00:00",
+    "active": true,
+    "id_funcionario": 12,
+    "questions": [
+      {
+        "id": 21,
+        "description": "Como está se sentindo?",
+        "created_at": "2026-12-01 10:00:00",
+        "updated_at": "2026-12-01 10:00:00",
+        "type": "Optativa",
+        "options": [
+          {"id": 31, "description": "Bem"},
+          {"id": 32, "description": "Regular"}
+        ]
+      }
+    ]
+  }
+]
+```
+
+### Consultar modelo
+
+```http
+GET /saude/avaliacoes/modelo/{id}
+```
+
+Retorna um modelo no formato acima, incluindo `questions` e `options`. Retorna `404` se o modelo não existir.
+
+### Criar modelo
+
+```http
+POST /saude/avaliacoes/modelo
+Content-Type: application/json
+```
+
+```json
+{
+  "description": "Acompanhamento",
+  "active": true,
+  "questions": [
+    {
+      "description": "Como está se sentindo?",
+      "type": "Optativa",
+      "options": ["Bem", "Regular"]
+    },
+    {
+      "description": "Observações",
+      "type": "Discursiva"
+    }
+  ]
+}
+```
+
+`description` é obrigatório e limitado a 128 caracteres. `active` é opcional (padrão `true`). `questions` deve ser uma lista; cada pergunta exige `description` e `type`, que aceita `Likert`, `Optativa` ou `Discursiva`. Perguntas `Optativa` exigem uma lista `options` de textos não vazios; nos outros tipos, `options` deve ser omitido ou vazio. `id_funcionario` é derivado do usuário autenticado e não deve ser enviado.
+
+Sucesso (`201 Created`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 8,
+    "description": "Acompanhamento",
+    "created_at": "2026-12-01 10:00:00",
+    "updated_at": "2026-12-01 10:00:00",
+    "active": true,
+    "id_funcionario": 12,
+    "questions": [
+      {
+        "id": 21,
+        "description": "Como está se sentindo?",
+        "created_at": "2026-12-01 10:00:00",
+        "updated_at": "2026-12-01 10:00:00",
+        "type": "Optativa",
+        "options": [
+          {"id": 31, "description": "Bem"},
+          {"id": 32, "description": "Regular"}
+        ]
+      },
+      {
+        "id": 22,
+        "description": "Observações",
+        "created_at": "2026-12-01 10:00:00",
+        "updated_at": "2026-12-01 10:00:00",
+        "type": "Discursiva",
+        "options": []
+      }
+    ]
+  }
+}
+```
+
+### Atualizar modelo
+
+```http
+PUT /saude/avaliacoes/modelo/{id}
+Content-Type: application/json
+```
+
+Recebe `description` e a lista completa `questions`, com o mesmo formato do POST. `active` é opcional; se omitido, mantém seu valor atual. A lista enviada substitui as perguntas e opções existentes quando houver mudança; IDs são gerados pela API e não devem ser enviados. Se o modelo já tiver avaliações ou respostas vinculadas às perguntas, uma alteração na lista retorna `409 Conflict`; alterações de descrição/status sem modificar perguntas continuam permitidas.
+
+Sucesso (`200 OK`) retorna `{"success": true, "data": <modelo atualizado>}`. Modelo inexistente retorna `404`.
+
+### Alterar somente o status do modelo
+
+```http
+PATCH /saude/avaliacoes/modelo/{id}
+Content-Type: application/json
+```
+
+O corpo deve conter exclusivamente `active` como booleano JSON. Esta operação altera somente o status, sem exigir nem modificar a descrição, perguntas ou opções:
+
+```json
+{"active": false}
+```
+
+Sucesso (`200 OK`):
+
+```json
+{
+  "success": true,
+  "id": 8,
+  "active": false,
+  "message": "Status do modelo de avaliação atualizado com sucesso."
+}
+```
+
+Retorna `400` se `active` estiver ausente, não for booleano ou houver outros campos no corpo, e `404` se o modelo não existir.
+
+### Excluir modelo
+
+```http
+DELETE /saude/avaliacoes/modelo/{id}
+```
+
+Exclui fisicamente o modelo e as perguntas/opções sem histórico associado. Se houver avaliações ou respostas vinculadas, retorna `409 Conflict` sem apagar dados históricos. Sucesso (`200 OK`):
+
+```json
+{"success": true, "message": "Modelo de avaliação excluído com sucesso."}
+```

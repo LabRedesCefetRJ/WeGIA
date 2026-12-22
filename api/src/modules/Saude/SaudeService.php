@@ -40,6 +40,149 @@ class SaudeService implements SaudeServiceInterface
         return $this->saudeRepository->listarModelosParecer();
     }
 
+    public function listarModelosAvaliacao(): array
+    {
+        return $this->saudeRepository->listarModelosAvaliacao();
+    }
+
+    public function obterModeloAvaliacao(int $id): array
+    {
+        $this->validarIdModeloAvaliacao($id);
+        $modelo = $this->saudeRepository->buscarModeloAvaliacao($id);
+
+        if ($modelo === null) {
+            throw new \RuntimeException('Modelo de avaliação não encontrado.', 404);
+        }
+
+        return $modelo;
+    }
+
+    public function criarModeloAvaliacao(int $idFuncionario, array $dados): array
+    {
+        if ($idFuncionario < 1) {
+            throw new \RuntimeException('Usuário autenticado não possui funcionário associado.', 403);
+        }
+
+        $modelo = $this->validarDadosModeloAvaliacao($dados, true);
+        $id = $this->saudeRepository->criarModeloAvaliacao($idFuncionario, $modelo);
+
+        return $this->obterModeloAvaliacao($id);
+    }
+
+    public function atualizarModeloAvaliacao(int $id, array $dados): array
+    {
+        $this->validarIdModeloAvaliacao($id);
+        $modeloAtual = $this->obterModeloAvaliacao($id);
+        $modelo = $this->validarDadosModeloAvaliacao($dados, false, (bool) $modeloAtual['active']);
+        $this->saudeRepository->atualizarModeloAvaliacao($id, $modelo);
+
+        return $this->obterModeloAvaliacao($id);
+    }
+
+    public function atualizarStatusModeloAvaliacao(int $id, bool $active): void
+    {
+        $this->validarIdModeloAvaliacao($id);
+        if (!$this->saudeRepository->atualizarStatusModeloAvaliacao($id, $active)) {
+            throw new \RuntimeException('Modelo de avaliação não encontrado.', 404);
+        }
+    }
+
+    public function excluirModeloAvaliacao(int $id): void
+    {
+        $this->validarIdModeloAvaliacao($id);
+        if ($this->saudeRepository->buscarModeloAvaliacao($id) === null) {
+            throw new \RuntimeException('Modelo de avaliação não encontrado.', 404);
+        }
+
+        $this->saudeRepository->excluirModeloAvaliacao($id);
+    }
+
+    private function validarIdModeloAvaliacao(int $id): void
+    {
+        if ($id < 1) {
+            throw new \InvalidArgumentException('ID do modelo de avaliação inválido.', 400);
+        }
+    }
+
+    private function validarDadosModeloAvaliacao(array $dados, bool $criacao, bool $activeAtual = true): array
+    {
+        if (!isset($dados['description']) || !is_string($dados['description'])) {
+            throw new \InvalidArgumentException('description deve ser um texto.', 400);
+        }
+        $descricao = trim($dados['description']);
+        if ($descricao === '' || mb_strlen($descricao) > 128) {
+            throw new \InvalidArgumentException('description é obrigatório e deve ter no máximo 128 caracteres.', 400);
+        }
+
+        if (!array_key_exists('questions', $dados) || !is_array($dados['questions']) || !array_is_list($dados['questions'])) {
+            throw new \InvalidArgumentException('questions deve ser uma lista.', 400);
+        }
+
+        $active = $criacao ? true : $activeAtual;
+        if (array_key_exists('active', $dados)) {
+            $valorActive = $dados['active'];
+            if (is_bool($valorActive)) {
+                $active = $valorActive;
+            } elseif (in_array($valorActive, [0, 1, '0', '1'], true)) {
+                $active = (bool) $valorActive;
+            } else {
+                throw new \InvalidArgumentException('active deve ser booleano.', 400);
+            }
+        }
+
+        $questions = [];
+        foreach ($dados['questions'] as $indice => $question) {
+            if (!is_array($question)) {
+                throw new \InvalidArgumentException(sprintf('questions[%d] deve ser um objeto.', $indice), 400);
+            }
+
+            if (!isset($question['description']) || !is_string($question['description'])) {
+                throw new \InvalidArgumentException(sprintf('description deve ser um texto em questions[%d].', $indice), 400);
+            }
+            $descricaoPergunta = trim($question['description']);
+            if ($descricaoPergunta === '') {
+                throw new \InvalidArgumentException(sprintf('description é obrigatório em questions[%d].', $indice), 400);
+            }
+
+            $tipo = $question['type'] ?? null;
+            if (!in_array($tipo, ['Likert', 'Optativa', 'Discursiva'], true)) {
+                throw new \InvalidArgumentException(sprintf('type inválido em questions[%d].', $indice), 400);
+            }
+
+            $options = $question['options'] ?? [];
+            if (!is_array($options) || !array_is_list($options)) {
+                throw new \InvalidArgumentException(sprintf('options deve ser uma lista em questions[%d].', $indice), 400);
+            }
+
+            if ($tipo === 'Optativa' && $options === []) {
+                throw new \InvalidArgumentException(sprintf('questions[%d] do tipo Optativa exige ao menos uma opção.', $indice), 400);
+            }
+            if ($tipo !== 'Optativa' && $options !== []) {
+                throw new \InvalidArgumentException(sprintf('options só é permitido em questions[%d] do tipo Optativa.', $indice), 400);
+            }
+
+            $optionsNormalizadas = [];
+            foreach ($options as $indiceOpcao => $option) {
+                if (!is_string($option) || trim($option) === '') {
+                    throw new \InvalidArgumentException(sprintf('options[%d] deve ser um texto não vazio em questions[%d].', $indiceOpcao, $indice), 400);
+                }
+                $optionsNormalizadas[] = trim($option);
+            }
+
+            $questions[] = [
+                'description' => $descricaoPergunta,
+                'type' => $tipo,
+                'options' => $optionsNormalizadas,
+            ];
+        }
+
+        return [
+            'description' => $descricao,
+            'active' => $active,
+            'questions' => $questions,
+        ];
+    }
+
     /**
      * @return array{conteudo:string, extensao:string, mime_type:string}
      */

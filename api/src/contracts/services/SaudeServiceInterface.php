@@ -23,4 +23,16 @@ interface SaudeServiceInterface
     public function obterArquivoModeloParecer(int $id): array;
 
     public function salvarModeloParecer(string $descricao, UploadedFileInterface $arquivo): int;
+
+    public function listarModelosAvaliacao(): array;
+
+    public function obterModeloAvaliacao(int $id): array;
+
+    public function criarModeloAvaliacao(int $idFuncionario, array $dados): array;
+
+    public function atualizarModeloAvaliacao(int $id, array $dados): array;
+
+    public function atualizarStatusModeloAvaliacao(int $id, bool $active): void;
+
+    public function excluirModeloAvaliacao(int $id): void;
 }
