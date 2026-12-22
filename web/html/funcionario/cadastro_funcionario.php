@@ -18,6 +18,8 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTOR
 permissao($_SESSION['id_pessoa'], 11, 3);
 
 require_once ROOT . "/controle/FuncionarioControle.php";
+require_once ROOT . "/dao/SaudeEspecialidadeDAO.php";
+$especialidadesSaude = (new SaudeEspecialidadeDAO())->listarTodas();
 $listaCPF = new FuncionarioControle;
 $listaCPF->listarCpf();
 
@@ -87,6 +89,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 
   <!--JS Functions-->
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="../../Functions/especialidades_saude.js"></script>
   <script src="<?php echo WWW; ?>Functions/tiposRegistrosProfissionais.js?v=2.0"></script>
     <style type="text/css">
       .obrig {
@@ -342,6 +345,19 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                         <?= isset($fieldErrors['cargo']) ? htmlspecialchars($fieldErrors['cargo'], ENT_QUOTES, 'UTF-8') : '' ?>
                       </p>
                     </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="col-md-3 control-label" for="especialidades_saude">Especialidades de Saúde</label>
+                    <div class="col-md-6">
+                      <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4">
+                        <?php foreach ($especialidadesSaude as $especialidade): ?>
+                          <option value="<?= (int) $especialidade['id'] ?>" <?= in_array((string) $especialidade['id'], array_map('strval', (array) ($oldInput['especialidades'] ?? [])), true) ? 'selected' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                      <small>Opcional. Selecione uma ou mais especialidades.</small>
+                    </div>
+                    <a type="button" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></a >
                   </div>
                   <div class="form-group">
                     <label class="col-md-3 control-label" for="escala_input">Escala<sup class="obrig">*</sup></label>
