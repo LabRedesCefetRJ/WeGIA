@@ -1,7 +1,7 @@
 <?php
 require_once "./html/seguranca/security_headers.php";
 require_once "./html/seguranca/sessionStart.php";
-session_start();
+iniciarSessaoWeb();
 require_once __DIR__ . '/classes/LoginHelper.php';
 
 $destino = LoginHelper::destinoInterno($_GET['destino'] ?? null);

@@ -5,7 +5,7 @@ require_once 'Conexao.php';
 require_once '../html/permissao/permissao.php';
 
 //Verifica se um usuário está logado e possui as permissões necessárias
-session_start();
+iniciarSessaoWeb();
 permissao($_SESSION['id_pessoa'], 11, 3);
 
 $pdo = Conexao::connect();

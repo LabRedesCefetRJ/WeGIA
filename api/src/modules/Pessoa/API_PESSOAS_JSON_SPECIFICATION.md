@@ -235,7 +235,7 @@ Nota: Um usuário não pode editar o perfil de outro usuário. Se o `id` forneci
 
 ---
 
-## 3. Atualizar Foto de Perfil
+## 2. Atualizar Foto de Perfil
 
 ### Endpoint
 ```
@@ -326,7 +326,7 @@ curl -X POST http://localhost:8000/pessoas/profile/photo \
   -F "id=1"
 ```
 
-## 2. Obter Foto de Perfil
+## 3. Obter Foto de Perfil
 
 ### Endpoint
 ```
@@ -397,7 +397,7 @@ curl -X GET http://localhost:8000/pessoas/1/profile/photo \
   --output foto_perfil.jpg
 ```
 
-## 3. Modelos de Dados
+## 4. Modelos de Dados
 
 ### Pessoa
 
@@ -432,7 +432,7 @@ interface Endereco {
 
 ---
 
-## 4. Validações
+## 5. Validações
 
 ### Validação de CPF
 - O CPF é validado usando o algoritmo oficial de check-digit
@@ -456,7 +456,7 @@ interface Endereco {
 
 ---
 
-## 5. Exemplos de Uso
+## 6. Exemplos de Uso
 
 ### cURL
 
@@ -570,7 +570,7 @@ print(response.json())
 
 ---
 
-## 6. Segurança e Permissões
+## 7. Segurança e Permissões
 
 ### Autenticação (AuthMiddleware)
 - Todas as requisições para `/pessoas/profile` requerem um token JWT válido
@@ -588,7 +588,7 @@ print(response.json())
 
 ---
 
-## 7. Fluxo de Requisição
+## 8. Fluxo de Requisição
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -653,7 +653,7 @@ print(response.json())
 
 ---
 
-## 8. Status HTTP
+## 9. Status HTTP
 
 | Status | Descrição |
 |--------|-----------|
@@ -666,7 +666,7 @@ print(response.json())
 
 ---
 
-## 9. Estrutura de Código
+## 10. Estrutura de Código
 
 ### Hierarquia de Arquivos
 ```
@@ -697,7 +697,7 @@ api/modules/Auth/
 
 ---
 
-## 10. Tabela de Banco de Dados
+## 11. Tabela de Banco de Dados
 
 ```sql
 CREATE TABLE pessoa (
@@ -716,7 +716,7 @@ CREATE TABLE pessoa (
 
 ---
 
-## 11. Notas Importantes
+## 12. Notas Importantes
 
 - **Imutabilidade do CPF**: O CPF é um identificador único e não deve ser alterado após a criação da pessoa
 - **Validação de Dados**: Todos os dados são validados tanto no controller quanto no serviço
@@ -726,7 +726,7 @@ CREATE TABLE pessoa (
 
 ---
 
-## 12. Changelog
+## 13. Changelog
 
 | Data | Versão | Alteração |
 |------|--------|-----------|
@@ -735,6 +735,6 @@ CREATE TABLE pessoa (
 
 ---
 
-## 13. Contato e Suporte
+## 14. Contato e Suporte
 
 Para questões sobre esta API, consulte a documentação principal do projeto WeGIA ou entre em contato com a equipe de desenvolvimento.

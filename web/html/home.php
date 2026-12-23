@@ -3,7 +3,7 @@ require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_S
 require_once "./seguranca/sessionStart.php";
 
 if (session_status() === PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
 	header("Location: ../index.php");
@@ -19,6 +19,7 @@ require_once ROOT . "/html/personalizacao_display.php";
 require_once ROOT . "/html/geral/msg.php";
 require_once ROOT . '/Functions/ehAlmoxarife.php';
 $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_SESSION['id_pessoa']);
+require_once ROOT . "/Functions/permissoes_sessao.php";
 ?>
 
 <!doctype html>
@@ -252,27 +253,34 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 						?>
 					</div>
 
+					<?php if (usuarioTemQualquerRecurso([1, 11, 12, 13, 14])): ?>
 					<a id="home1" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#pessoas">
 							<i class="far fa-address-book"></i>
 							<h4>Pessoas</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemQualquerRecurso([6, 61, 62, 63, 64])): ?>
 					<a id="home6" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#pet">
 							<i class="fa fa-paw"></i>
 							<h4>Pet</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemQualquerRecurso([2, 21, 22, 23, 24, 25, 26])): ?>
 					<a id="home2" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#material">
 							<i class="fa fa-cubes"></i>
 							<h4>Material e Patrimônio</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 					<!--onclick="window.location.href = '../memorando/envio.php'"-->
+					<?php if (usuarioTemRecurso(3)): ?>
 					<a id="home3" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#memorando">
 							<i class="fa fa-book"></i>
@@ -280,7 +288,9 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 							</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemRecurso(4)): ?>
 					<a id="home4" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#socios">
 							<i class="fa fa-users"></i>
@@ -288,48 +298,61 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 							</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemQualquerRecurso([5, 51, 52, 53, 54])): ?>
 					<a id="home5" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#saude">
 							<i class="fas fa-hospital-user"></i>
 							<h4>Saúde</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemQualquerRecurso([7, 71, 72, 73, 74])): ?>
 					<a id="home7" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#contribuicao">
 							<i class="fa-solid fa-hand-holding-heart"></i>
 							<h4>Contribuição</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemQualquerRecurso([8, 81, 82])): ?>
 					<a id="home8" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#projetos">
 							<i class="fa-solid fa-diagram-project"></i>
 							<h4>Projetos</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemRecurso(20)): ?>
 					<a id="home20" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#recepcao">
-							<i class="fas fa-concierge-bell"></i>
+							<i class="fas fa-bell-concierge"></i>
 							<h4>Recepção</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 
+					<?php if (usuarioTemQualquerRecurso([10, 101, 102, 103])): ?>
 					<a id="home10" href="<?= WWW ?>html/agenda/cadastrar_agenda.php">
 						<div class="col-lg-2 col-md-8 i category-item">
 							<i class="fa fa-calendar"></i>
 							<h4>Agenda</h4>
 						</div>
 					</a>	
+					<?php endif; ?>
 
-					<a class="visivel" href="#">
+					<?php if (usuarioTemQualquerRecurso([9, 91])): ?>
+					<a id="home9" class="visivel" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#configuracao">
 							<i class="fa fa-cogs"></i>
 							<h4>Configurações</h4>
 						</div>
 					</a>
+					<?php endif; ?>
 				</div>
 
 				<div class="back-container hidden" id="back-container">
@@ -347,29 +370,36 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 				<!--Parte interna de #pessoas-->
 				<div class="row category-row-second">
 					<div id="pessoas" class="collapse">
+						<?php if (usuarioTemRecurso(11)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#funcionarios">
 								<i class="fa fa-briefcase"></i>
 								<h4>Funcionários</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(12)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#atendidos">
 								<i class="fa fa-user"></i>
 								<h4>Atendidos</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(13)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#voluntarios">
 								<i class="fa fa-hands-helping"></i>
 								<h4>Voluntários</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 
 				<div class="row category-row-third">
 					<div id="voluntarios" class="removeIn collapse">
+						<?php if (usuarioTemRecurso(13)): ?>
 						<a href="<?= WWW ?>html/voluntario/pre_cadastro_voluntario.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-address-book"></i>
@@ -382,11 +412,13 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 								<h4>Informações Voluntários</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 
 				<div class="row category-row-third">
 					<div id="funcionarios" class="removeIn collapse">
+						<?php if (usuarioTemRecurso(11)): ?>
 						<a href="<?= WWW ?>html/funcionario/pre_cadastro_funcionario.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-address-book"></i>
@@ -399,11 +431,13 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 								<h4>Informações Funcionários</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 
 				<div class="row category-row-third">
 					<div id="atendidos" class="removeIn collapse">
+						<?php if (usuarioTemRecurso(12)): ?>
 
 						<a href="<?= WWW ?>html/atendido/processo_aceitacao.php">
 							<div class="col-lg-2 col-md-8 i">
@@ -436,6 +470,7 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 								</form>
 							</div>
 						</a>
+						<?php endif; ?>
 
 					</div>
 				</div>
@@ -465,31 +500,39 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 				<!--parte interna de #pet-->
 				<div class="row category-row-second">
 					<div id="pet" class="collapse">
+						<?php if (usuarioTemRecurso(61)): ?>
 						<a href="<?= WWW ?>html/pet/cadastro_pet.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-paw"></i>
 								<h4>Cadastrar Pet</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(63)): ?>
 						<a href="<?= WWW ?>html/pet/informacao_pet.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-clipboard-list"></i>
 								<h4>Informações Pets</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(62)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#saudePet">
 								<i class="fa fa-ambulance"></i>
 								<h4>Saúde Pet</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 
+						<?php if (usuarioTemRecurso(64)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#adotante">
 								<i class="fa fa-user"></i></i><i class="fas fa-paw"></i>
 								<h4>Adotantes</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 
@@ -838,35 +881,43 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 				<!--parte interna de #saude-->
 				<div class="row category-row-second">
 					<div id="saude" class="collapse">
+						<?php if (usuarioTemRecurso(51) || usuarioTemRecurso(52)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#paciente">
 								<i class="fa fa-user"></i>
 								<h4>Paciente</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(5)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#enfermaria">
 								<i class="fa fa-user-md"></i>
 								<h4>Registro Diário</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 
 				<div class="row category-row-third">
 					<div id="paciente" class="removeIn collapse">
+						<?php if (usuarioTemRecurso(51)): ?>
 						<a href="<?= WWW ?>html/saude/cadastro_ficha_medica.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-address-book"></i>
 								<h4>Cadastrar Ficha Médica</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(52)): ?>
 						<a href="<?= WWW ?>html/saude/informacao_saude.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="far fa-address-card"></i>
 								<h4>Informações Pacientes</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 					</div>
 				</div>
 
@@ -1037,6 +1088,12 @@ $podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fas fa-cog"></i>
 								<h4>Configurações Gerais</h4>
+							</div>
+						</a>
+						<a href="<?= WWW ?>html/configuracao/documento_modelo.php">
+							<div class="col-lg-2 col-md-8 i">
+								<i class="fa fa-file-text-o"></i>
+								<h4>Modelos de documento</h4>
 							</div>
 						</a>
 						<a href="<?= WWW ?>html/geral/cadastrar_permissoes.php">

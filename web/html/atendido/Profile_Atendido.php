@@ -4,7 +4,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE) {
-  session_start();
+  iniciarSessaoWeb();
 }
 if (!isset($_SESSION['usuario'])) {
   header("Location: " . "../../index.php");
@@ -456,8 +456,6 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
 
     }
     $(function() {
-      $("#header").load("../header.php");
-      $(".menuu").load("../menu.php");
       $("#cep").prop('disabled', true);
       $("#estado").prop('disabled', true);
       $("#cidade").prop('disabled', true);

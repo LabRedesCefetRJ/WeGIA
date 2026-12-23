@@ -9,7 +9,7 @@ Util::definirFusoHorario();
 header('Content-Type: text/html; charset=utf-8');
 
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 function processaRequisicao($nomeClasse, $metodo, $modulo = null)
 {
@@ -159,6 +159,9 @@ try {
                 400
             );
         }
+
+        // Preserve the decoded body for controller methods that need its payload.
+        $GLOBALS['_REQUEST_JSON'] = $data;
 
         // Extrai as variáveis do array $data
         $nomeClasse = isset($data['nomeClasse']) ? filter_var($data['nomeClasse'], FILTER_SANITIZE_SPECIAL_CHARS) : null;

@@ -3,7 +3,7 @@
 // mas também acessível direto pela URL (o .htaccess desta pasta está
 // desativado): exige o mesmo acesso aqui, como em import_conteudo_graficos.php.
 require_once dirname(__FILE__, 5) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) die("Você não está logado(a).");
 
 require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
@@ -231,9 +231,9 @@ $valor_periodo = $registro['valor_periodo'];
               <div class="row">
                 <div style="margin-bottom:  1em" class="form-group col-xs-12 mb-2">
                   <label for="valor">Grupos</label>
-                  <a onclick="adicionar_tag()">
-                    <i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i>
-                  </a>
+                  <button type="button" class="btn btn-link btn-novo-grupo" aria-label="Cadastrar novo grupo">
+                    <i class="fas fa-plus w3-xlarge" aria-hidden="true"></i>
+                  </button>
                   <select class="form-control" name="tags[]" id="tags" multiple size="6">
                     <?php
                     $tags = mysqli_query($conexao, "SELECT * FROM socio_tag");
@@ -300,12 +300,14 @@ $valor_periodo = $registro['valor_periodo'];
                 <!-- /.box-body -->
               </div>
               <!-- /.box -->
+              </form>
           </div>
         </div>
         <!-- end: page -->
     </section>
   </div>
 </section>
+<?php require_once __DIR__ . '/import_modal_grupo.php'; ?>
 </body>
 <script>
   var sociotipo = <?php echo htmlspecialchars($socio_tipo); ?>;

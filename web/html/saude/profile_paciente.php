@@ -6,7 +6,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 extract($_REQUEST);
 
 if (session_status() === PHP_SESSION_NONE) {
-  session_start();
+  iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {
@@ -75,7 +75,7 @@ foreach ($enfermidades as $index => $enfermidade) {
   $enfermidades[$index]['descricao'] = htmlspecialchars($enfermidade['descricao']);
 }
 
-$enfermidades = json_encode($enfermidades);
+$enfermidades = json_encode($enfermidades, JSON_UNESCAPED_UNICODE);
 
 $stmtAlergias = $pdo->prepare("SELECT sf.id_enfermidade, sf.id_CID, sf.data_diagnostico, sf.status, stc.descricao FROM saude_enfermidades sf JOIN saude_tabelacid stc ON sf.id_CID = stc.id_CID WHERE stc.CID LIKE 'T78.4%' AND sf.status = 1 AND id_fichamedica=:idFichaMedica ORDER BY sf.data_diagnostico DESC, sf.id_enfermidade DESC");
 $stmtAlergias->bindValue(':idFichaMedica', $id_fichamedica, PDO::PARAM_INT);
@@ -87,7 +87,7 @@ foreach ($alergias as $index => $alergia) {
   $alergias[$index]['descricao'] = htmlspecialchars($alergia['descricao']);
 }
 
-$alergias = json_encode($alergias);
+$alergias = json_encode($alergias, JSON_UNESCAPED_UNICODE);
 
 $stmtSinaisVitais = $pdo->prepare("SELECT data, saturacao, pressao_arterial, frequencia_cardiaca, frequencia_respiratoria, temperatura, hgt, observacao, p.nome, p.sobrenome FROM saude_sinais_vitais sv JOIN funcionario f ON(sv.id_funcionario = f.id_funcionario) JOIN pessoa p ON (f.id_pessoa = p.id_pessoa) WHERE sv.id_fichamedica =:idFichaMedica ORDER BY sv.data DESC, sv.id_sinais_vitais DESC");
 
@@ -104,7 +104,7 @@ foreach ($sinaisvitais as $key => $value) {
   $sinaisvitais[$key]['observacao'] = htmlspecialchars($value['observacao'] ?? '');
 }
 
-$sinaisvitais = json_encode($sinaisvitais);
+$sinaisvitais = json_encode($sinaisvitais, JSON_UNESCAPED_UNICODE);
 
 $sqlDescricaoMedica = "SELECT
     a.id_atendimento AS id_atendimento,
@@ -157,7 +157,7 @@ foreach ($descricao_medica as $key => $value) {
   $descricao_medica[$key]['anulado_por'] = isset($value['anulado_por']) ? trim((string)$value['anulado_por']) : '';
 }
 
-$descricao_medica = json_encode($descricao_medica);
+$descricao_medica = json_encode($descricao_medica, JSON_UNESCAPED_UNICODE);
 
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'controle' . DIRECTORY_SEPARATOR . 'AtendimentoPacienteControle.php';
 
@@ -192,7 +192,7 @@ foreach ($exibimed as $key => $value) {
   $exibimed[$key]['data_atendimento'] = $data->format('d/m/Y');
 }
 
-$exibimed = json_encode($exibimed);
+$exibimed = json_encode($exibimed, JSON_UNESCAPED_UNICODE);
 
 $stmtProntuarioPublico = $pdo->prepare("SELECT descricao FROM saude_fichamedica_descricoes WHERE id_fichamedica=:idFichaMedica");
 
@@ -201,7 +201,7 @@ $stmtProntuarioPublico->execute();
 
 $prontuariopublico = $stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC);
 $prontuarioPHP = $prontuariopublico;
-$prontuariopublico = json_encode($prontuariopublico);
+$prontuariopublico = json_encode($prontuariopublico, JSON_UNESCAPED_UNICODE);
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
 $tabelacid_enfermidades = $mysqli->query("SELECT * FROM saude_tabelacid WHERE CID NOT LIKE 'T78.4%'");
@@ -239,6 +239,10 @@ try {
 
   $dataAtual = new DateTime('now', new DateTimeZone(date_default_timezone_get()));
 ?>
+<!DOCTYPE html>
+<html class="fixed">
+<head>
+  <meta charset="UTF-8">
 <!-- Vendor -->
 <script src="<?php echo WWW; ?>assets/vendor/jquery/jquery.min.js"></script>
 <script src="<?php echo WWW; ?>assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
@@ -273,7 +277,7 @@ try {
 
 <script>
   function ajustarLarguraEditores() {
-    ['despacho', 'prontuario'].forEach(function(id) {
+    ['despacho', 'despacho_evolucao', 'prontuario'].forEach(function(id) {
       const instancia = CKEDITOR.instances[id];
       if (instancia && instancia.container) {
         instancia.container.setStyle('width', '100%');
@@ -396,10 +400,24 @@ try {
       e.cancel();
     });
 
+
+
     editor.on('instanceReady', function() {
       ajustarLarguraEditores();
       ajustarEspacamentoConteudoEditor(editor);
     });
+
+    if (!CKEDITOR.instances.despacho_evolucao) {
+      var editorEvolucao = CKEDITOR.replace('despacho_evolucao', {
+        width: '100%',
+        resize_enabled: false,
+        toolbarCanCollapse: false
+      });
+      editorEvolucao.on('instanceReady', function() {
+        ajustarLarguraEditores();
+        ajustarEspacamentoConteudoEditor(editorEvolucao);
+      });
+    }
 
     $(document).on('shown.bs.tab', 'a[data-toggle="tab"]', function() {
       ajustarLarguraEditores();
@@ -454,6 +472,14 @@ try {
     min-height: 320px;
   }
 
+  #cke_despacho_evolucao {
+    margin-bottom: 15px;
+  }
+
+  #cke_despacho_evolucao .cke_contents {
+    min-height: 320px;
+  }
+
   #cke_prontuario {
     margin-bottom: 15px;
   }
@@ -500,12 +526,7 @@ try {
 </style>
 
 
-<!DOCTYPE html>
-<html class="fixed">
-
-<head>
   <!-- Basic -->
-  <meta charset="UTF-8">
   <title>Informações paciente</title>
   <!-- Mobile Metas -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -697,47 +718,15 @@ try {
       gerar_alergia();
     }
 
-    const LIMITE_CARACTERES = 30;
-
-    function truncarTexto(texto, limite = LIMITE_CARACTERES) {
-      texto = String(texto || "");
-      if (texto.length <= limite) {
-        return { texto: texto, truncado: false };
-      }
-      return { texto: texto.slice(0, limite).trimEnd() + "...", truncado: true };
+    function criarCelulaDescricaoLimitada(conteudo, isHtml = false) {
+      const celula = $("<td style='vertical-align: middle;'>");
+      const descricao = $("<div class='descricao-tabela-limitada'>");
+      if (isHtml) descricao.html(conteudo || "");
+      else descricao.text(conteudo || "");
+      return celula.append(descricao);
     }
 
-    function criarCelulaTruncada(conteudoCompleto, isHtml = false) {
-      const td = $("<td style='vertical-align: middle;'>");
-      const div = $("<div>");
-      const { texto, truncado } = truncarTexto(conteudoCompleto);
-
-      if (isHtml) {
-        div.html(texto);
-      } else {
-        div.text(texto);
-      }
-
-      if (truncado) {
-        div.addClass("texto-truncado")
-          .attr("title", "Clique para ver o texto completo")
-          .on("click", function(e) {
-            e.stopPropagation();
-            $(this).toggleClass("expandido");
-            const expandido = $(this).hasClass("expandido");
-            const conteudo = expandido ? conteudoCompleto : texto;
-            if (isHtml) {
-              $(this).html(conteudo);
-            } else {
-              $(this).text(conteudo);
-            }
-          });
-      }
-
-      return td.append(div);
-    }
-
-    //descricao medica 
+    //descricao medica  
     $(function() {
       var descricao_medica = <?= $descricao_medica ?>;
       $.each(descricao_medica, function(i, item) {
@@ -753,7 +742,7 @@ try {
 
         tr.append($("<td>").text(item.medicoNome));
         tr.append($("<td>").text(item.enfermeiraNome + (item.enfermeiraSobrenome ? ' ' + item.enfermeiraSobrenome : '')));
-        tr.append(criarCelulaTruncada(item.descricao, true));
+        tr.append(criarCelulaDescricaoLimitada(item.descricao, true));
         tr.append($("<td>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento));
         tr.append(
           $("<td class='coluna-status'>")
@@ -781,6 +770,10 @@ try {
 
       aplicarFiltroHistoricoAtendimento();
     });
+
+    // registros de evolucao (aba evolucao)
+    // A listagem será implementada futuramente com DAO e controller próprios,
+    // buscando dados de tabelas específicas de evolução.
 
     function aplicarFiltroHistoricoAtendimento() {
       const filtro = document.getElementById("filtro-historico-atendimento");
@@ -907,8 +900,8 @@ try {
         $("#exibimed")
           .append($("<tr>")
             .append($("<td style='text-align: center; vertical-align: middle;'>").attr("data-order", item.data_atendimento_ordem || "").text(item.data_atendimento))
-            .append(criarCelulaTruncada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
-            .append(criarCelulaTruncada(item.descricao))
+            .append(criarCelulaDescricaoLimitada(item.medicamento + ", " + item.dosagem + ", " + (item.horarios || 'Livre') + (item.duracao ? ", " + item.duracao : "") + "."))
+            .append(criarCelulaDescricaoLimitada(item.descricao))
             .append($("<td style='text-align: center; vertical-align: middle;'>")
               .append($("<a onclick='editarStatusMedico(" + item.id_medicacao + ")' href='#'title='Editar'><button class='btn btn-primary' id='teste'><i class='glyphicon glyphicon-pencil'></i></button></a>"))
             )
@@ -1261,25 +1254,20 @@ try {
       white-space: nowrap;
     }
 
-    /* Texto truncado com reticências */
-    .texto-truncado {
-      display: -webkit-box;
-      -webkit-line-clamp: 6;
-      line-clamp: 6;
-      -webkit-box-orient: vertical;
+    /* Limita visualmente descrições longas nas tabelas do histórico e evolução. */
+    .tabela-texto-limitado .descricao-tabela-limitada {
+      max-width: 100%;
       overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      -webkit-box-orient: vertical;
       text-overflow: ellipsis;
-      cursor: pointer;
-    }
-
-    .texto-truncado.expandido {
-      display: block;
-      -webkit-line-clamp: unset;
-      line-clamp: unset;
-      overflow: visible;
     }
 
   </style>
+
+  <link rel="stylesheet" href="../../css/saude/profile_paciente.css">
 
 </head>
 
@@ -1335,7 +1323,7 @@ try {
           <div class="col-md-8 col-lg-8">
             <?php
             if (session_status() === PHP_SESSION_NONE) {
-              session_start();
+              iniciarSessaoWeb();
             }
 
             if (isset($_SESSION['msg']) && !empty($_SESSION['msg'])) {
@@ -1380,8 +1368,10 @@ try {
                   <a href="#historico_medico" data-toggle="tab">Histórico do Paciente</a>
                 </li>
                 <li>
-                <li>
                   <a href="#atendimento_medico" data-toggle="tab">Atendimento do Paciente</a>
+                </li>
+                <li>
+                  <a href="#evolucao" data-toggle="tab">Evolução do Paciente</a>
                 </li>
                 <li>
                   <a href="#medicacoes_aplicadas" data-toggle="tab">Medicações Aplicadas</a>
@@ -1392,6 +1382,9 @@ try {
                 <li>
                   <a href="#intercorrencias" data-toggle="tab">Intercorrências</a>
                 </li>
+                <?php if (!empty($idAtendidoPerfil)): ?>
+                <li><a id="pareceres-tab-link" href="#pareceres" data-toggle="tab">Pareceres</a></li>
+                <?php endif; ?>
               </ul>
 
               <div class="tab-content">
@@ -2168,7 +2161,7 @@ try {
                           </div>
                         </div>
                         <div class="table-responsive" style="overflow-x: auto;">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Médico</th>
@@ -2223,7 +2216,7 @@ try {
                       <div class="form-group">
                         <hr class="dotted short">
                         <div class="table-responsive">
-                          <table class="table table-bordered table-striped mb-none">
+                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Data do atendimento</th>
@@ -2534,6 +2527,46 @@ try {
                   </div>
                 </div>
 
+                <?php
+                define('PROFILE_PACIENTE_EVOLUCAO_PARCIAL', true);
+                require __DIR__ . '/profile_paciente_evolucao.php';
+                ?>
+                <?php if (!empty($idAtendidoPerfil)): ?>
+                <div id="pareceres" class="tab-pane">
+                  <section class="panel">
+                    <header class="panel-heading"><h2 class="panel-title">Novo parecer médico</h2></header>
+                    <div class="panel-body">
+                      <div id="parecer-feedback" role="alert"></div>
+                      <form id="form-parecer">
+                        <div class="form-group">
+                          <label for="parecer-especialidade">Especialidade</label>
+                          <select id="parecer-especialidade" class="form-control" required>
+                            <option value="">Carregando especialidades...</option>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>Conteúdo do parecer</label>
+                          <div id="parecer-editor"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="salvar-parecer"><i class="fa fa-save"></i> Salvar parecer</button>
+                      </form>
+                    </div>
+                  </section>
+                  <section class="panel">
+                    <header class="panel-heading"><h2 class="panel-title">Pareceres anteriores</h2></header>
+                    <div class="panel-body">
+                      <div id="parecer-lista-feedback" class="text-muted"></div>
+                      <div class="table-responsive">
+                        <table class="table table-bordered table-striped mb-none">
+                          <thead><tr><th>Data</th><th>Responsável</th><th>Especialidade</th><th>Documentação</th></tr></thead>
+                          <tbody id="pareceres-lista"></tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+                <?php endif; ?>
+
                 <!-- Aba de medicações aplicadas -->
                 <div id="medicacoes_aplicadas" class="tab-pane">
                   <section class="panel">
@@ -2566,6 +2599,7 @@ try {
                       <br>
 
                       <input type="hidden" name="a_enf">
+                    </div>
                   </section>
                 </div>
                 <div id="intercorrencias" class="tab-pane">
@@ -2591,6 +2625,7 @@ try {
                           </tbody>
                         </table>
                       </div>
+                    </div>
                   </section>
                 </div>
 
@@ -2706,6 +2741,169 @@ try {
       <script src="../../assets/javascripts/tables/examples.datatables.default.js"></script>
       <script src="../../assets/javascripts/tables/examples.datatables.row.with.details.js"></script>
       <script src="../../assets/javascripts/tables/examples.datatables.tabletools.js"></script>
+      <?php if (!empty($idAtendidoPerfil)): ?>
+  <?php require_once "../../Functions/authenticatedRequest.php"; ?>
+  <script src="../../node_modules/tinymce/tinymce.min.js"></script>
+  <script src="../../Functions/wegiaTinyMceEditor.js"></script>
+  <script>
+    (function() {
+      const base = apiServer + 'saude/parecer';
+      const idAtendido = <?= (int) $idAtendidoPerfil ?>;
+      const seletorEspecialidade = document.getElementById('parecer-especialidade');
+      const lista = document.getElementById('pareceres-lista');
+      const formulario = document.getElementById('form-parecer');
+      const feedback = document.getElementById('parecer-feedback');
+      const feedbackLista = document.getElementById('parecer-lista-feedback');
+      let editorPromise = null;
+      let idModelo = null;
+
+      function mensagemErro(body, fallback) {
+        return body && body.error ? body.error : fallback;
+      }
+
+      function mostrarFeedback(texto, tipo) {
+        feedback.className = 'alert alert-' + tipo;
+        feedback.textContent = texto;
+      }
+
+      async function carregarEspecialidades() {
+        try {
+          const resposta = await authenticatedRequest(() => fetch(base + '/especialidades', { credentials: 'include', headers: { 'X-Client-Type': 'web' } }));
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(mensagemErro(dados, 'Não foi possível carregar as especialidades.'));
+          seletorEspecialidade.replaceChildren();
+          const inicial = document.createElement('option');
+          inicial.value = '';
+          inicial.textContent = dados.length ? 'Selecione uma especialidade...' : 'Nenhuma especialidade vinculada ao seu usuário';
+          seletorEspecialidade.appendChild(inicial);
+          dados.forEach((item) => {
+            const opcao = document.createElement('option');
+            opcao.value = String(item.id);
+            opcao.textContent = item.descricao;
+            seletorEspecialidade.appendChild(opcao);
+          });
+          seletorEspecialidade.disabled = dados.length === 0;
+          document.getElementById('salvar-parecer').disabled = dados.length === 0;
+        } catch (erro) {
+          seletorEspecialidade.replaceChildren();
+          const opcao = document.createElement('option');
+          opcao.textContent = erro.message;
+          seletorEspecialidade.appendChild(opcao);
+          seletorEspecialidade.disabled = true;
+          document.getElementById('salvar-parecer').disabled = true;
+        }
+      }
+
+      async function carregarPareceres() {
+        feedbackLista.textContent = 'Carregando pareceres...';
+        try {
+          const resposta = await authenticatedRequest(() => fetch(base + '/atendido/' + idAtendido, { credentials: 'include', headers: { 'X-Client-Type': 'web' } }));
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(mensagemErro(dados, 'Não foi possível carregar os pareceres.'));
+          lista.replaceChildren();
+          feedbackLista.textContent = dados.length ? '' : 'Nenhum parecer cadastrado para este paciente.';
+          dados.forEach((parecer) => {
+            const linha = document.createElement('tr');
+            const data = new Date(String(parecer.data).replace(' ', 'T'));
+            const nomeResponsavel = [parecer.nome, parecer.sobrenome].filter(Boolean).join(' ');
+            [Number.isNaN(data.getTime()) ? parecer.data : data.toLocaleString('pt-BR'), nomeResponsavel || 'Não informado', parecer.especialidade || 'Não informada'].forEach((valor) => {
+              const celula = document.createElement('td');
+              celula.textContent = valor;
+              linha.appendChild(celula);
+            });
+            const celulaDownload = document.createElement('td');
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'btn btn-primary btn-sm';
+            botao.title = 'Baixar parecer em PDF';
+            botao.innerHTML = '<i class="fa fa-download"></i> Baixar';
+            botao.addEventListener('click', async function() {
+              botao.disabled = true;
+              try {
+                const arquivo = await authenticatedRequest(() => fetch(base + '/' + encodeURIComponent(parecer.id) + '/file', { credentials: 'include', headers: { 'X-Client-Type': 'web' } }));
+                if (!arquivo.ok) {
+                  const erro = await arquivo.json();
+                  throw new Error(mensagemErro(erro, 'Não foi possível baixar o parecer.'));
+                }
+                const url = URL.createObjectURL(await arquivo.blob());
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'parecer-' + parecer.id + '.pdf';
+                link.click();
+                URL.revokeObjectURL(url);
+              } catch (erro) {
+                window.alert(erro.message);
+              } finally {
+                botao.disabled = false;
+              }
+            });
+            celulaDownload.appendChild(botao);
+            linha.appendChild(celulaDownload);
+            lista.appendChild(linha);
+          });
+        } catch (erro) {
+          feedbackLista.textContent = erro.message;
+        }
+      }
+
+      function montarEditor() {
+        if (editorPromise) return editorPromise;
+        editorPromise = WegiaTinyMceEditor.mount(document.getElementById('parecer-editor'), {
+          id: 'editor-parecer-medico',
+          name: 'documento_html',
+          label: 'Conteúdo do parecer médico',
+          placeholder: 'Escreva o parecer ou importe um modelo de documento...',
+          modelsUrl: apiServer + 'configuracao/documentos/modelo/importaveis',
+          bodyUrl: apiServer + 'configuracao/documentos/modelo',
+          request: authenticatedRequest
+        });
+        editorPromise.then((campo) => {
+          document.getElementById('parecer-editor').addEventListener('wegia-tinymce-import', (evento) => {
+            idModelo = Number(evento.detail.modelo.id);
+          });
+        });
+        return editorPromise;
+      }
+
+      $('#pareceres-tab-link').on('shown.bs.tab', montarEditor);
+      formulario.addEventListener('submit', async function(evento) {
+        evento.preventDefault();
+        if (!seletorEspecialidade.value) {
+          mostrarFeedback('Selecione uma especialidade.', 'warning');
+          return;
+        }
+        const botao = document.getElementById('salvar-parecer');
+        botao.disabled = true;
+        try {
+          const editor = await montarEditor();
+          const resposta = await authenticatedRequest(() => fetch(base, {
+            method: 'POST', credentials: 'include',
+            headers: { 'X-Client-Type': 'web', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id_atendido: idAtendido,
+              id_saude_especialidade: Number(seletorEspecialidade.value),
+              id_modelo_documento: idModelo,
+              documento_html: editor.getDocumentHtml()
+            })
+          }));
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(mensagemErro(dados, 'Não foi possível salvar o parecer.'));
+          mostrarFeedback(dados.message || 'Parecer salvo com sucesso.', 'success');
+          editor.editor.setContent('');
+          idModelo = null;
+          await carregarPareceres();
+        } catch (erro) {
+          mostrarFeedback(erro.message, 'danger');
+        } finally {
+          botao.disabled = false;
+        }
+      });
+
+      carregarEspecialidades();
+      carregarPareceres();
+    })();
+  </script>
+      <?php endif; ?>
       <div class="modal fade" id="excluirimg" role="dialog">
         <div class="modal-dialog">
           <!-- Modal content-->
@@ -3897,21 +4095,21 @@ try {
         carregarDocumentosParaDownload(<?= (int)$id_fichamedica ?>);
       });
 
-
-
       var editor2 = CKEDITOR.replace('prontuario', {
         readOnly: true,
-        width: '100%'
-      });
-
-      editor2.on('required', function(e) {
-        mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
-        e.cancel();
+        width: '100%',
+        resize_enabled: false,
+        toolbarCanCollapse: false
       });
 
       editor2.on('instanceReady', function() {
         ajustarLarguraEditores();
         ajustarEspacamentoConteudoEditor(editor2);
+      });
+
+      editor2.on('required', function(e) {
+        mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
+        e.cancel();
       });
 
 

@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEP
 require("../conexao.php");
 
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
     http_response_code(401);
