@@ -3,7 +3,6 @@
 namespace api\modules\matPat\requisicao;
 
 use PDO;
-use InvalidArgumentException;
 
 class ItemRequisicaoRepository
 {
@@ -13,7 +12,7 @@ class ItemRequisicaoRepository
 
     public function incluir(ItemRequisicao $item, int $idSolicitante): ?int
     {
-        $quantidade = $this->validarQuantidade($item->getQtd_solicitada());
+        $quantidade = $item->getQtd_solicitada();
         $sql = "INSERT INTO item_requisicao (id_requisicao, id_produto, qtd_solicitada)
                 SELECT id_requisicao, :id_produto, :qtd_solicitada
                 FROM requisicao
@@ -95,7 +94,7 @@ class ItemRequisicaoRepository
 
     public function atualizarQuantidade(int $idItemRequisicao, $quantidade, int $idSolicitante): bool
     {
-        $quantidade = $this->validarQuantidade($quantidade);
+        $quantidade = ItemRequisicao::validarQuantidade($quantidade);
         $sql = "UPDATE item_requisicao i
                 INNER JOIN requisicao r ON r.id_requisicao = i.id_requisicao
                 SET i.qtd_solicitada = :qtd_solicitada
@@ -128,20 +127,5 @@ class ItemRequisicaoRepository
         ]);
 
         return $stmt->rowCount() > 0;
-    }
-
-    private function validarQuantidade($quantidade): int
-    {
-        if (!is_int($quantidade) && !is_string($quantidade)) {
-            throw new InvalidArgumentException('A quantidade solicitada deve ser um inteiro positivo.');
-        }
-
-        $valor = filter_var($quantidade, FILTER_VALIDATE_INT);
-
-        if ($valor === false || $valor <= 0) {
-            throw new InvalidArgumentException('A quantidade solicitada deve ser um inteiro positivo válido.');
-        }
-
-        return $valor;
     }
 }

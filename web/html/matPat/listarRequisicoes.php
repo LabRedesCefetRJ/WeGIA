@@ -3,7 +3,9 @@
 require_once __DIR__ . '/../seguranca/security_headers.php';
 require_once __DIR__ . '/../../config.php';
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    iniciarSessaoWeb();
+}
 if (!isset($_SESSION['usuario'])) {
     $destino = 'html/matPat/' . basename($_SERVER['SCRIPT_NAME']);
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);

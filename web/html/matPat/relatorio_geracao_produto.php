@@ -29,8 +29,13 @@ try {
         'produtoResumo' => $produtoResumo, 'mediaConsumo' => $mediaConsumo, 'resumo' => $resumo,
     ] = (new RelatorioMatPatControle())->produto($_POST);
 } catch (InvalidArgumentException $erro) {
-    http_response_code(400);
+    http_response_code($erro->getCode() ?: 400);
     exit(htmlspecialchars($erro->getMessage()));
+} catch (Throwable $erro) {
+    error_log(sprintf('Erro ao gerar relatório de material e patrimônio: %s em %s:%d',
+        $erro->getMessage(), $erro->getFile(), $erro->getLine()));
+    http_response_code(500);
+    exit('Não foi possível gerar o relatório. Tente novamente mais tarde.');
 }
 
 ?>

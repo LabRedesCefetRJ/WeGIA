@@ -1,5 +1,6 @@
 <?php
 require_once ROOT . '/dao/RelatorioMatPatDAO.php';
+require_once ROOT . '/classes/RelatorioItem.php';
 require_once ROOT . '/dao/RelatorioItemDAO.php';
 require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
 
@@ -14,43 +15,30 @@ class RelatorioMatPatControle
 
     public function produto(array $dados): array
     {
-        $idAlmoxarifado = $dados['almoxarifado'] ?? null;
-        $idProduto = $dados['produto'] ?? null;
+        $idAlmoxarifado = RelatorioItem::idOpcional($dados['almoxarifado'] ?? null);
+        $idProduto = RelatorioItem::idOpcional($dados['produto'] ?? null);
         $dataInicio = $dados['data_inicio'] ?? null;
         $dataFim = $dados['data_fim'] ?? null;
         if (!$idProduto || !$idAlmoxarifado) {
-            throw new InvalidArgumentException('Selecione o produto e o almoxarifado.');
+            throw new InvalidArgumentException('Selecione o produto e o almoxarifado.', 400);
         }
-        if ($dataInicio && $dataFim && $dataInicio > $dataFim) {
-            throw new InvalidArgumentException('Aviso: A data de início é maior que a data de fim.');
-        }
+        RelatorioItem::validarPeriodo($dataInicio, $dataFim);
         $tipoMedia = $dados['tipo_media'] ?? 'dia';
         if (!in_array($tipoMedia, ['dia', 'mes', 'ano'], true)) {
             $tipoMedia = 'dia';
         }
 
-        try {
-            $entradas = $this->dao->entradas($idProduto, $idAlmoxarifado, $dataInicio, $dataFim);
-        } catch (PDOException $e) {
-            error_log('Erro ao consultar entradas no relatório de produto: ' . $e->getMessage());
-            $entradas = null;
-        }
-        try {
-            $saidas = $this->dao->saidas($idProduto, $idAlmoxarifado, $dataInicio, $dataFim);
-        } catch (PDOException $e) {
-            error_log('Erro ao consultar saídas no relatório de produto: ' . $e->getMessage());
-            $saidas = null;
-        }
-
+        $entradas = $this->dao->entradas($idProduto, $idAlmoxarifado, $dataInicio, $dataFim);
+        $saidas = $this->dao->saidas($idProduto, $idAlmoxarifado, $dataInicio, $dataFim);
         $produtoResumo = $this->dao->resumoProduto($idProduto, $idAlmoxarifado, $dataInicio, $dataFim, $tipoMedia);
         $nomeAlmoxarifado = $this->dao->almoxarifado($idAlmoxarifado) ?? 'Não registrado';
-        $totalEntradas = isset($entradas) ? array_sum(array_column($entradas, 'quantidade_entrada')) : null;
-        $totalSaidas = isset($saidas) ? array_sum(array_column($saidas, 'quantidade_saida')) : null;
+        $totalEntradas = array_sum(array_column($entradas, 'quantidade_entrada'));
+        $totalSaidas = array_sum(array_column($saidas, 'quantidade_saida'));
         $nomeProduto = $produtoResumo['descricao'] ?? 'Não registrado';
         $unidadeMedia = ['dia' => 'dia', 'mes' => 'mês', 'ano' => 'ano'][$tipoMedia];
         $mediaConsumo = 'Não registrado';
         $divisor = (float) ($produtoResumo['divisor'] ?? 0);
-        if ($totalSaidas !== null && $divisor > 0) {
+        if ($divisor > 0) {
             $media = $totalSaidas / $divisor;
             $mediaConsumo = number_format($media, 2, ',', '.') . ' /' . $unidadeMedia;
         }
@@ -66,13 +54,7 @@ class RelatorioMatPatControle
     public function gerar(array $dados): array
     {
         $tipo = $dados['tipo_relatorio'] ?? '';
-        if (!in_array($tipo, ['entrada', 'saida', 'estoque', 'requisicao', 'itens_compra'], true)) {
-            throw new InvalidArgumentException('Tipo de relatório inválido.');
-        }
         $periodo = ['inicio' => $dados['data_inicio'] ?? '', 'fim' => $dados['data_fim'] ?? ''];
-        if ($periodo['inicio'] && $periodo['fim'] && $periodo['inicio'] > $periodo['fim']) {
-            throw new InvalidArgumentException('Aviso: A data de início é maior que a data de fim.');
-        }
 
         $origemDestino = null;
         if ($tipo === 'entrada') {
@@ -85,7 +67,7 @@ class RelatorioMatPatControle
         $responsavel = $dados['responsavel'] ?? null;
         $almoxarifado = $dados['almoxarifado'] ?? null;
         $mostrarZerados = ($dados['mostrarZerados'] ?? '') === 'on';
-        $item = new RelatorioItemDAO(
+        $item = new RelatorioItem(
             $tipo,
             $origemDestino,
             $categoria,
@@ -100,6 +82,18 @@ class RelatorioMatPatControle
         );
         $tipoMedia = $item->getTipoMedia();
         $modoRequisicao = $item->getModoRequisicao();
+
+        $almoxarifado = $item->getAlmoxarifado();
+        if ($tipo === 'itens_compra' && $almoxarifado === null) {
+            throw new InvalidArgumentException('Selecione um almoxarifado para gerar o relatório de itens de compra.', 400);
+        }
+
+        $periodo = $item->getPeriodo();
+        if ($tipo === 'requisicao' && $modoRequisicao === 'movimentados' && !$periodo['inicio'] && !$periodo['fim']) {
+            $hoje = new DateTimeImmutable('today', new DateTimeZone(APP_TIMEZONE));
+            $periodo['inicio'] = $hoje->modify('-365 days')->format('Y-m-d');
+            $item->setPeriodo($periodo);
+        }
 
         $filtros = [];
         if (in_array($tipo, ['entrada', 'saida'], true)) {
@@ -137,7 +131,7 @@ class RelatorioMatPatControle
             }
         }
 
-        $itens = $item->listar();
+        $itens = (new RelatorioItemDAO($item))->listar();
         return compact('itens', 'tipo', 'tipoMedia', 'modoRequisicao', 'filtros');
     }
 }

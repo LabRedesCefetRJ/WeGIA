@@ -1,59 +1,18 @@
 <?php
 require_once __DIR__ . '/RelatorioMatPatDAO.php';
-require_once ROOT . "/dao/Conexao.php";
+require_once ROOT . '/classes/RelatorioItem.php';
 
 class RelatorioItemDAO
 {
 
-    private $relatorio;
-    private $origem;
-    private $destino;
-    private $tipo;
-    private $tiposEntrada;
-    private $tiposSaida;
-    private $responsavel;
-    private $periodo; // Array('inicio' => data de inicio, 'fim' => data de fim)
-    private $almoxarifado;
+    private RelatorioItem $item;
     private $query;
     private $paramsExternos = [];
-    private $mostrarZerado;
     private $DDL_cmd;
-    private $tipoMedia;
-    private $modoRequisicao;
 
-    // Constructor
-
-    public function __construct($relat, $o_d, $t, $tsE, $tsS, $resp, $p, $a, $z = false, $tipoMedia = 'dia', $modoRequisicao = 'movimentados')
+    public function __construct(RelatorioItem $item)
     {
-        $this
-            ->setRelatorio($relat)
-            ->setOrigem($o_d)
-            ->setDestino($o_d)
-            ->setTipo($t)
-            ->setTiposEntrada($tsE)
-            ->setTiposSaida($tsS)
-            ->setResponsavel($resp)
-            ->setPeriodo($p)
-            ->setAlmoxarifado($a)
-            ->setMostrarZerado($z)
-            ->setTipoMedia($tipoMedia)
-            ->setModoRequisicao($modoRequisicao);
-    }
-
-    // Metodos
-
-    public function hasValue()
-    {
-        return ($this->getOrigem()
-            || $this->getTipo()
-            || $this->getTiposEntrada()
-            || $this->getTiposSaida()
-            || $this->getResponsavel()
-            || $this->getPeriodo()['inicio']
-            || $this->getPeriodo()['fim']
-            || $this->getAlmoxarifado()
-            || $this->getMostrarZerado()
-        );
+        $this->item = $item;
     }
 
     private function param($params, $cont)
@@ -66,25 +25,25 @@ class RelatorioItemDAO
 
     private function entrada()
     {
-        if ($this->hasValue()) {
+        if ($this->item->hasValue()) {
             $params = "WHERE ientrada.qtd > 0 AND ientrada.oculto = false AND entrada.ativo = 1 AND almoxarifado.ativo = 1 AND produto.ativo = 1";
             $cont = 2;
 
-            if ($this->getOrigem()) {
+            if ($this->item->getOrigem()) {
                 $params = $this->param($params, $cont) . ' origem.id_origem = :idOrigem ';
-                $this->paramsExternos[':idOrigem'] = $this->getOrigem();
+                $this->paramsExternos[':idOrigem'] = $this->item->getOrigem();
                 $cont++;
             }
 
-            if ($this->getTipo()) {
+            if ($this->item->getTipo()) {
                 $params = $this->param($params, $cont) . ' tipo_entrada.id_tipo = :idTipo ';
-                $this->paramsExternos[':idTipo'] = $this->getTipo();
+                $this->paramsExternos[':idTipo'] = $this->item->getTipo();
                 $cont++;
             }
 
-            if (!$this->getTipo() && $this->getTiposEntrada()) {
+            if (!$this->item->getTipo() && $this->item->getTiposEntrada()) {
                 $marcadores = [];
-                foreach ($this->getTiposEntrada() as $indice => $idTipo) {
+                foreach ($this->item->getTiposEntrada() as $indice => $idTipo) {
                     $marcador = ':tipoEntrada' . $indice;
                     $marcadores[] = $marcador;
                     $this->paramsExternos[$marcador] = $idTipo;
@@ -93,27 +52,27 @@ class RelatorioItemDAO
                 $cont++;
             }
 
-            if ($this->getResponsavel()) {
+            if ($this->item->getResponsavel()) {
                 $params = $this->param($params, $cont) . ' pessoa.id_pessoa = :idPessoa ';
-                $this->paramsExternos[':idPessoa'] = $this->getResponsavel();
+                $this->paramsExternos[':idPessoa'] = $this->item->getResponsavel();
                 $cont++;
             }
 
-            if ($this->getAlmoxarifado()) {
+            if ($this->item->getAlmoxarifado()) {
                 $params = $this->param($params, $cont) . ' almoxarifado.id_almoxarifado = :idAlmoxarifado ';
-                $this->paramsExternos[':idAlmoxarifado'] = $this->getAlmoxarifado();
+                $this->paramsExternos[':idAlmoxarifado'] = $this->item->getAlmoxarifado();
                 $cont++;
             }
 
-            if ($this->getPeriodo()['inicio']) {
+            if ($this->item->getPeriodo()['inicio']) {
                 $params = $this->param($params, $cont) . ' entrada.data >= :dataInicio ';
-                $this->paramsExternos[':dataInicio'] = $this->getPeriodo()['inicio'];
+                $this->paramsExternos[':dataInicio'] = $this->item->getPeriodo()['inicio'];
                 $cont++;
             }
 
-            if ($this->getPeriodo()['fim']) {
+            if ($this->item->getPeriodo()['fim']) {
                 $params = $this->param($params, $cont) . ' entrada.data <= :dataFim ';
-                $this->paramsExternos[':dataFim'] = $this->getPeriodo()['fim'];
+                $this->paramsExternos[':dataFim'] = $this->item->getPeriodo()['fim'];
                 $cont++;
             }
 
@@ -175,25 +134,25 @@ class RelatorioItemDAO
     //analisar método
     private function saida()
     {
-        if ($this->hasValue() || $this->getRelatorio() === 'saida') {
+        if ($this->item->hasValue() || $this->item->getRelatorio() === 'saida') {
             $params = "WHERE isaida.qtd > 0 AND isaida.oculto = false AND saida.ativo = 1 AND almoxarifado.ativo = 1 AND produto.ativo = 1";
             $cont = 2;
 
-            if ($this->getDestino()) {
+            if ($this->item->getDestino()) {
                 $params = $this->param($params, $cont) . ' destino.id_destino = :idDestino ';
-                $this->paramsExternos[':idDestino'] = $this->getDestino();
+                $this->paramsExternos[':idDestino'] = $this->item->getDestino();
                 $cont++;
             }
 
-            if ($this->getTipo()) {
+            if ($this->item->getTipo()) {
                 $params = $this->param($params, $cont) . ' tipo_saida.id_tipo = :idTipo ';
-                $this->paramsExternos[':idTipo'] = $this->getTipo();
+                $this->paramsExternos[':idTipo'] = $this->item->getTipo();
                 $cont++;
             }
 
-            if (!$this->getTipo() && $this->getTiposSaida()) {
+            if (!$this->item->getTipo() && $this->item->getTiposSaida()) {
                 $marcadores = [];
-                foreach ($this->getTiposSaida() as $indice => $idTipo) {
+                foreach ($this->item->getTiposSaida() as $indice => $idTipo) {
                     $marcador = ':tipoSaida' . $indice;
                     $marcadores[] = $marcador;
                     $this->paramsExternos[$marcador] = $idTipo;
@@ -202,31 +161,31 @@ class RelatorioItemDAO
                 $cont++;
             }
 
-            if ($this->getResponsavel()) {
+            if ($this->item->getResponsavel()) {
                 $params = $this->param($params, $cont) . ' pessoa.id_pessoa = :idResponsavel ';
-                $this->paramsExternos[':idResponsavel'] = $this->getResponsavel();
+                $this->paramsExternos[':idResponsavel'] = $this->item->getResponsavel();
                 $cont++;
             }
 
-            if ($this->getAlmoxarifado()) {
+            if ($this->item->getAlmoxarifado()) {
                 $params = $this->param($params, $cont) . ' almoxarifado.id_almoxarifado = :idAlmoxarifado ';
-                $this->paramsExternos[':idAlmoxarifado'] = $this->getAlmoxarifado();
+                $this->paramsExternos[':idAlmoxarifado'] = $this->item->getAlmoxarifado();
                 $cont++;
             }
 
-            if ($this->getPeriodo()['inicio']) {
+            if ($this->item->getPeriodo()['inicio']) {
                 $params = $this->param($params, $cont) . ' saida.data >= :dataInicio ';
-                $this->paramsExternos[':dataInicio'] = $this->getPeriodo()['inicio'];
+                $this->paramsExternos[':dataInicio'] = $this->item->getPeriodo()['inicio'];
                 $cont++;
             }
 
-            if ($this->getPeriodo()['fim']) {
+            if ($this->item->getPeriodo()['fim']) {
                 $params = $this->param($params, $cont) . ' saida.data <= :dataFim ';
-                $this->paramsExternos[':dataFim'] = $this->getPeriodo()['fim'];
+                $this->paramsExternos[':dataFim'] = $this->item->getPeriodo()['fim'];
                 $cont++;
             }
 
-            $divisor = RelatorioMatPatDAO::divisorMediaConsumoSql($this->getPeriodo(), $this->getTipoMedia(), $this->paramsExternos);
+            $divisor = RelatorioMatPatDAO::divisorMediaConsumoSql($this->item->getPeriodo(), $this->item->getTipoMedia(), $this->paramsExternos);
 
             $this->setQuery("
                 SELECT 
@@ -291,18 +250,18 @@ class RelatorioItemDAO
     {
         $filtroPeriodoConsumo = "";
 
-        if ($this->getPeriodo()['inicio']) {
+        if ($this->item->getPeriodo()['inicio']) {
             $filtroPeriodoConsumo .= " AND saida.data >= :dataInicio";
 
             $this->paramsExternos[':dataInicio']
-                = $this->getPeriodo()['inicio'];
+                = $this->item->getPeriodo()['inicio'];
         }
 
-        if ($this->getPeriodo()['fim']) {
+        if ($this->item->getPeriodo()['fim']) {
             $filtroPeriodoConsumo .= " AND saida.data <= :dataFim";
 
             $this->paramsExternos[':dataFim']
-                = $this->getPeriodo()['fim'];
+                = $this->item->getPeriodo()['fim'];
         }
 
         return "LEFT JOIN (
@@ -324,25 +283,25 @@ class RelatorioItemDAO
     private function estoque()
     {
         $consumo = $this->consultaConsumo();
-        $divisor = RelatorioMatPatDAO::divisorMediaConsumoSql($this->getPeriodo(), $this->getTipoMedia(), $this->paramsExternos);
-        if ($this->hasValue()) {
+        $divisor = RelatorioMatPatDAO::divisorMediaConsumoSql($this->item->getPeriodo(), $this->item->getTipoMedia(), $this->paramsExternos);
+        if ($this->item->hasValue()) {
             $params = "WHERE e.oculto = false AND e.ativo = 1 AND e.produto_ativo = 1";
             $cont = 1;
 
-            if (!$this->getMostrarZerado()) {
+            if (!$this->item->getMostrarZerado()) {
 	            $params = $this->param($params, $cont) . " e.qtd != 0 ";
 	            $cont++;
             }
 
-            if ($this->getAlmoxarifado()) {
+            if ($this->item->getAlmoxarifado()) {
 	            $params = $this->param($params, $cont) . " e.id_almoxarifado = :idAlmoxarifado ";
-	            $this->paramsExternos[':idAlmoxarifado'] = $this->getAlmoxarifado();
+	            $this->paramsExternos[':idAlmoxarifado'] = $this->item->getAlmoxarifado();
 	            $cont++;
             }
 
-            if ($this->getTipo()) {
+            if ($this->item->getTipo()) {
 	            $params = $this->param($params, $cont) . " e.id_categoria_produto = :idCategoriaProduto ";
-	            $this->paramsExternos[':idCategoriaProduto'] = $this->getTipo();
+	            $this->paramsExternos[':idCategoriaProduto'] = $this->item->getTipo();
 	            $cont++;
             }
 
@@ -490,78 +449,76 @@ class RelatorioItemDAO
 
     private function itensCompra()
     {
-        if ($this->hasValue()) {
-            $params = "WHERE p.oculto = false AND a.ativo = 1 AND p.ativo = 1 AND e.qtd<= e.qtd_minima";
-            $cont = 1;
+        $params = "WHERE p.oculto = false AND a.ativo = 1 AND p.ativo = 1 AND e.qtd<= e.qtd_minima";
+        $cont = 1;
 
-            if ($this->getAlmoxarifado()) {
-	            $params = $this->param($params, $cont) . " e.id_almoxarifado = :idAlmoxarifado ";
-	            $this->paramsExternos[':idAlmoxarifado'] = $this->getAlmoxarifado();
-	            $cont++;
-            }
-
-            if ($this->getTipo()) {
-	            $params = $this->param($params, $cont) . " p.id_categoria_produto = :idCategoriaProduto ";
-	            $this->paramsExternos[':idCategoriaProduto'] = $this->getTipo();
-	            $cont++;
-            }
-
-            $consumo = $this->consultaConsumo();
-            $divisor = RelatorioMatPatDAO::divisorMediaConsumoSql($this->getPeriodo(), $this->getTipoMedia(), $this->paramsExternos);
-
-            // Query principal segura
-            $this->setQuery(
-                "SELECT 
-                    p.descricao,
-                    e.qtd AS qtd_total,
-                    e.qtd_minima,
-                    u.descricao_unidade AS unidade,
-                    COALESCE(
-                        dados_entrada.valor_entrada
-                        / NULLIF(dados_entrada.qtd_entrada, 0),
-                        p.preco,
-                        0
-                    ) AS PrecoMedio,
-                    e.qtd * COALESCE(
-                        dados_entrada.valor_entrada
-                        / NULLIF(dados_entrada.qtd_entrada, 0),
-                        p.preco,
-                        0
-                    ) AS valor_total,
-
-                    COALESCE(consumo.qtd_saida,0) AS qtd_saida,
-                    ROUND(
-                        COALESCE(consumo.qtd_saida, 0)
-                        / NULLIF($divisor, 0),
-                        2
-                    ) AS media_saida
-                FROM estoque e 
-                JOIN almoxarifado a ON a.id_almoxarifado = e.id_almoxarifado
-                JOIN produto p ON p.id_produto = e.id_produto
-                LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
-                $consumo
-                LEFT JOIN (
-                    SELECT ientrada.id_produto,
-                        entrada.id_almoxarifado,
-                        SUM(ientrada.qtd) AS qtd_entrada,
-                        SUM(ientrada.qtd*ientrada.valor_unitario) AS valor_entrada
-                    FROM ientrada
-                    INNER JOIN entrada ON entrada.id_entrada = ientrada.id_entrada
-                    WHERE entrada.ativo = 1 AND ientrada.oculto = false
-                    GROUP BY ientrada.id_produto, entrada.id_almoxarifado
-                ) dados_entrada
-                    ON dados_entrada.id_produto = e.id_produto
-                    AND dados_entrada.id_almoxarifado = e.id_almoxarifado
-                $params
-                ORDER BY p.descricao;
-                "
-            );
+        if ($this->item->getAlmoxarifado()) {
+         $params = $this->param($params, $cont) . " e.id_almoxarifado = :idAlmoxarifado ";
+         $this->paramsExternos[':idAlmoxarifado'] = $this->item->getAlmoxarifado();
+         $cont++;
         }
+
+        if ($this->item->getTipo()) {
+         $params = $this->param($params, $cont) . " p.id_categoria_produto = :idCategoriaProduto ";
+         $this->paramsExternos[':idCategoriaProduto'] = $this->item->getTipo();
+         $cont++;
+        }
+
+        $consumo = $this->consultaConsumo();
+        $divisor = RelatorioMatPatDAO::divisorMediaConsumoSql($this->item->getPeriodo(), $this->item->getTipoMedia(), $this->paramsExternos);
+
+        // Query principal segura
+        $this->setQuery(
+            "SELECT
+                p.descricao,
+                e.qtd AS qtd_total,
+                e.qtd_minima,
+                u.descricao_unidade AS unidade,
+                COALESCE(
+                    dados_entrada.valor_entrada
+                    / NULLIF(dados_entrada.qtd_entrada, 0),
+                    p.preco,
+                    0
+                ) AS PrecoMedio,
+                e.qtd * COALESCE(
+                    dados_entrada.valor_entrada
+                    / NULLIF(dados_entrada.qtd_entrada, 0),
+                    p.preco,
+                    0
+                ) AS valor_total,
+
+                COALESCE(consumo.qtd_saida,0) AS qtd_saida,
+                ROUND(
+                    COALESCE(consumo.qtd_saida, 0)
+                    / NULLIF($divisor, 0),
+                    2
+                ) AS media_saida
+            FROM estoque e
+            JOIN almoxarifado a ON a.id_almoxarifado = e.id_almoxarifado
+            JOIN produto p ON p.id_produto = e.id_produto
+            LEFT JOIN unidade u ON u.id_unidade = p.id_unidade
+            $consumo
+            LEFT JOIN (
+                SELECT ientrada.id_produto,
+                    entrada.id_almoxarifado,
+                    SUM(ientrada.qtd) AS qtd_entrada,
+                    SUM(ientrada.qtd*ientrada.valor_unitario) AS valor_entrada
+                FROM ientrada
+                INNER JOIN entrada ON entrada.id_entrada = ientrada.id_entrada
+                WHERE entrada.ativo = 1 AND ientrada.oculto = false
+                GROUP BY ientrada.id_produto, entrada.id_almoxarifado
+            ) dados_entrada
+                ON dados_entrada.id_produto = e.id_produto
+                AND dados_entrada.id_almoxarifado = e.id_almoxarifado
+            $params
+            ORDER BY p.descricao;
+            "
+        );
     }
 
     private function selecRelatorio()
     {
-        switch ($this->getRelatorio()) {
+        switch ($this->item->getRelatorio()) {
             case 'entrada':
                 $this->entrada();
                 break;
@@ -601,7 +558,7 @@ class RelatorioItemDAO
 
     private function requisicao()
     {
-	    if ($this->getModoRequisicao() === 'completo') {
+	    if ($this->item->getModoRequisicao() === 'completo') {
 		    $this->requisicaoCompleta();
 		    return;
 	    }
@@ -615,28 +572,24 @@ class RelatorioItemDAO
 		    AND a.ativo = 1
 	    ";
 
-	    if ($this->getAlmoxarifado()) {
+	    if ($this->item->getAlmoxarifado()) {
 		    $params .= " AND saida.id_almoxarifado = :idAlmoxarifado";
-		    $this->paramsExternos[':idAlmoxarifado'] = $this->getAlmoxarifado();
+		    $this->paramsExternos[':idAlmoxarifado'] = $this->item->getAlmoxarifado();
 	    }
 
-	    if ($this->getTipo()) {
+	    if ($this->item->getTipo()) {
 		    $params .= " AND c.id_categoria_produto = :idCategoriaProduto";
-		    $this->paramsExternos[':idCategoriaProduto'] = $this->getTipo();
+		    $this->paramsExternos[':idCategoriaProduto'] = $this->item->getTipo();
 	    }
 
-	    if ($this->getPeriodo()['inicio']) {
+	    if ($this->item->getPeriodo()['inicio']) {
 		    $params .= " AND saida.data >= :dataInicio";
-		    $this->paramsExternos[':dataInicio'] = $this->getPeriodo()['inicio'];
+		    $this->paramsExternos[':dataInicio'] = $this->item->getPeriodo()['inicio'];
 	    }
 
-	    if ($this->getPeriodo()['fim']) {
+	    if ($this->item->getPeriodo()['fim']) {
 		    $params .= " AND saida.data <= :dataFim";
-		    $this->paramsExternos[':dataFim'] = $this->getPeriodo()['fim'];
-	    }
-
-	    if (!$this->getPeriodo()['inicio'] && !$this->getPeriodo()['fim']) {
-		    $params .= " AND saida.data >= DATE_SUB(CURDATE(), INTERVAL 365 DAY)";
+		    $this->paramsExternos[':dataFim'] = $this->item->getPeriodo()['fim'];
 	    }
 
 	    $this->setQuery("
@@ -672,17 +625,17 @@ class RelatorioItemDAO
     	$params = "WHERE p.oculto = false AND p.ativo = 1 AND a.ativo = 1";
 	    $having = "";
 
-	    if ($this->getAlmoxarifado()) {
+	    if ($this->item->getAlmoxarifado()) {
 		    $params .= " AND e.id_almoxarifado = :idAlmoxarifado";
-		    $this->paramsExternos[':idAlmoxarifado'] = $this->getAlmoxarifado();
+		    $this->paramsExternos[':idAlmoxarifado'] = $this->item->getAlmoxarifado();
 	    }
 
-	    if ($this->getTipo()) {
+	    if ($this->item->getTipo()) {
 		    $params .= " AND c.id_categoria_produto = :idCategoriaProduto";
-		    $this->paramsExternos[':idCategoriaProduto'] = $this->getTipo();
+		    $this->paramsExternos[':idCategoriaProduto'] = $this->item->getTipo();
 	    }
 
-	    if (!$this->getMostrarZerado()) {
+	    if (!$this->item->getMostrarZerado()) {
 		    $having = "HAVING SUM(e.qtd) > 0";
 	    }
 
@@ -709,202 +662,26 @@ class RelatorioItemDAO
 	    ");
     }
 
-
-    // Getters e Setters
-
-    public function getRelatorio()
-    {
-        return $this->relatorio;
-    }
-
-    public function setRelatorio($relatorio)
-    {
-        $this->relatorio = $relatorio;
-
-        return $this;
-    }
-
-    public function getOrigem()
-    {
-        return $this->origem;
-    }
-
-    public function setOrigem($origem)
-    {
-        $this->origem = $origem;
-
-        return $this;
-    }
-
-    public function getTipo()
-    {
-        return $this->tipo;
-    }
-
-    public function setTipo($tipo)
-    {
-        $this->tipo = $tipo;
-
-        return $this;
-    }
-
-    public function getResponsavel()
-    {
-        return $this->responsavel;
-    }
-
-    public function setResponsavel($responsavel)
-    {
-        $this->responsavel = $responsavel;
-
-        return $this;
-    }
-
-    public function getPeriodo()
-    {
-        return $this->periodo;
-    }
-
-    public function setPeriodo($periodo)
-    {
-        $this->periodo = $periodo;
-
-        return $this;
-    }
-
-    public function getAlmoxarifado()
-    {
-        return $this->almoxarifado;
-    }
-
-    public function setAlmoxarifado($almoxarifado)
-    {
-        $this->almoxarifado = $almoxarifado;
-
-        return $this;
-    }
-
-    public function getQuery()
+    private function getQuery()
     {
         return $this->query;
     }
 
-    public function setQuery($query)
+    private function setQuery($query)
     {
         $this->query = $query;
 
         return $this;
     }
 
-    public function getDestino()
-    {
-        return $this->destino;
-    }
-
-    public function setDestino($destino)
-    {
-        $this->destino = $destino;
-
-        return $this;
-    }
-
-    public function getDDL_cmd()
+    private function getDDL_cmd()
     {
         return $this->DDL_cmd;
     }
 
-    public function setDDL_cmd($DDL_cmd)
+    private function setDDL_cmd($DDL_cmd)
     {
         $this->DDL_cmd = $DDL_cmd;
-
-        return $this;
-    }
-
-    public function getMostrarZerado()
-    {
-        return $this->mostrarZerado;
-    }
-
-    public function setMostrarZerado($mostrarZerado)
-    {
-        $this->mostrarZerado = $mostrarZerado;
-
-        return $this;
-    }
-
-    public function getTipoMedia()
-    {
-        return $this->tipoMedia;
-    }
-
-    public function setTipoMedia($tipoMedia)
-    {
-        $tiposPermitidos = ['dia', 'mes', 'ano'];
-
-        if (!in_array($tipoMedia, $tiposPermitidos)) {
-            $tipoMedia = 'dia';
-        }
-
-        $this->tipoMedia = $tipoMedia;
-
-        return $this;
-    }
-
-    public function getModoRequisicao()
-    {
-	    return $this->modoRequisicao;
-    }
-
-    public function setModoRequisicao($modoRequisicao)
-    {
-	    $modosPermitidos = ['movimentados', 'completo'];
-
-	    if (!in_array($modoRequisicao, $modosPermitidos, true)) {
-		    $modoRequisicao = 'movimentados';
-	    }
-
-	    $this->modoRequisicao = $modoRequisicao;
-
-	    return $this;
-    }
-
-    public static function normalizarTipos($tipos)
-    {
-        if (!is_array($tipos)) {
-            throw new InvalidArgumentException('Seleção de tipos inválida.');
-        }
-
-        $ids = [];
-        foreach ($tipos as $tipo) {
-            if ((!is_int($tipo) && !is_string($tipo))
-                || filter_var($tipo, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-                throw new InvalidArgumentException('Seleção de tipos inválida.');
-            }
-            $ids[] = (int) $tipo;
-        }
-        return array_values(array_unique($ids));
-    }
-
-    public function getTiposEntrada()
-    {
-        return $this->tiposEntrada;
-    }
-
-    public function setTiposEntrada($tiposEntrada)
-    {
-        $this->tiposEntrada = self::normalizarTipos($tiposEntrada);
-
-        return $this;
-    }
-
-    public function getTiposSaida()
-    {
-        return $this->tiposSaida;
-    }
-
-    public function setTiposSaida($tiposSaida)
-    {
-        $this->tiposSaida = self::normalizarTipos($tiposSaida);
 
         return $this;
     }

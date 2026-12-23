@@ -21,19 +21,19 @@ require_once ROOT . "/html/personalizacao_display.php";
 require_once ROOT . '/controle/RelatorioMatPatControle.php';
 require_once ROOT . "/html/relatorios/Relatorio_item.php";
 
-if(($_POST['tipo_relatorio'] ?? null) === 'itens_compra' && empty($_POST['almoxarifado'])) {
-	echo "<script>alert('Por favor, selecione um almoxarifado para gerar o relatório de itens de compra.'); window.history.back();</script>";
-	exit();
-}
-
 try {
     [
         'itens' => $itens, 'tipo' => $tipo, 'tipoMedia' => $tipoMedia,
         'modoRequisicao' => $modoRequisicao, 'filtros' => $filtros,
     ] = (new RelatorioMatPatControle())->gerar($_POST);
 } catch (InvalidArgumentException $erro) {
-    http_response_code(400);
+    http_response_code($erro->getCode() ?: 400);
     exit(htmlspecialchars($erro->getMessage()));
+} catch (Throwable $erro) {
+    error_log(sprintf('Erro ao gerar relatório de material e patrimônio: %s em %s:%d',
+        $erro->getMessage(), $erro->getFile(), $erro->getLine()));
+    http_response_code(500);
+    exit('Não foi possível gerar o relatório. Tente novamente mais tarde.');
 }
 
 ?>

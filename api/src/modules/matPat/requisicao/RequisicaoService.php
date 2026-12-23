@@ -171,14 +171,7 @@ class RequisicaoService implements RequisicaoServiceInterface
         foreach ($itens as $item) {
             $idItem = $item['id_item_requisicao'];
             $solicitada = (int) $item['qtd_solicitada'];
-            $valor = $quantidades[$idItem] ?? null;
-            $quantidade = is_int($valor) || is_string($valor)
-                ? filter_var($valor, FILTER_VALIDATE_INT)
-                : false;
-
-            if ($quantidade === false || $quantidade < 0 || $quantidade > $solicitada) {
-                throw new InvalidArgumentException('A quantidade entregue deve estar entre zero e a quantidade solicitada.');
-            }
+            $quantidade = ItemRequisicao::validarEntrega($quantidades[$idItem] ?? null, $solicitada);
 
             if ($quantidade > max(0, (int) ($estoque[$item['id_produto']] ?? 0))) {
                 throw new DomainException('O estoque mudou e é insuficiente para a entrega informada.');
@@ -297,14 +290,12 @@ class RequisicaoService implements RequisicaoServiceInterface
                     $this->pdo->rollBack();
                     return null;
                 }
-                $dataHora = $requisicaoAtual['dataHora'];
+                $requisicao->setDataHora($requisicaoAtual['dataHora']);
                 if (!array_key_exists('data_entrega_desejada', $dados)) {
                     $dataEntregaDesejada = $requisicaoAtual['data_entrega_desejada'];
                 }
             }
-            $requisicao->setDataEntregaDesejada(
-                $this->validarDataEntregaDesejada($dataEntregaDesejada, substr($dataHora, 0, 10))
-            );
+            $requisicao->setDataEntregaDesejada($dataEntregaDesejada);
 
             if (!$this->requisicoes->almoxarifadosAtivos($idAlmoxarifado, $idDestino)) {
                 throw new InvalidArgumentException('Selecione almoxarifados ativos para a origem e o destino.');
@@ -377,24 +368,6 @@ class RequisicaoService implements RequisicaoServiceInterface
         }
     }
 
-    private function validarDataEntregaDesejada(mixed $valor, string $dataRequisicao): ?string
-    {
-        if ($valor === null) {
-            return null;
-        }
-
-        if (!is_string($valor) || !preg_match('/\A([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})\z/', $valor, $partes)
-            || !checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1])) {
-            throw new InvalidArgumentException('Data de entrega desejada inválida.');
-        }
-
-        if ($valor < $dataRequisicao) {
-            throw new InvalidArgumentException('A data de entrega desejada deve ser igual ou posterior à data da requisição.');
-        }
-
-        return $valor;
-    }
-
     private function inteiroPositivo(mixed $valor): int|false
     {
         if (!is_int($valor) && !is_string($valor)) {
@@ -425,17 +398,11 @@ class RequisicaoService implements RequisicaoServiceInterface
 
             $idProduto = $this->inteiroPositivo($item['id_produto'] ?? null);
 
-            $quantidade = $this->inteiroPositivo($item['qtd_solicitada'] ?? null);
+            $quantidade = ItemRequisicao::validarQuantidade($item['qtd_solicitada'] ?? null);
 
             if (!$idProduto || $idProduto < 1) {
                 throw new InvalidArgumentException(
                     'Produto inválido.'
-                );
-            }
-
-            if (!$quantidade || $quantidade < 1) {
-                throw new InvalidArgumentException(
-                    'A quantidade deve ser maior que zero.'
                 );
             }
 

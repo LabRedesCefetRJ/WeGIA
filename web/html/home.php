@@ -18,7 +18,6 @@ require_once ROOT . "/html/personalizacao_display.php";
 // Funções de display de mensagens
 require_once ROOT . "/html/geral/msg.php";
 require_once ROOT . '/Functions/ehAlmoxarife.php';
-$podeAtenderRequisicoes = isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_SESSION['id_pessoa']);
 require_once ROOT . "/Functions/permissoes_sessao.php";
 ?>
 
@@ -271,7 +270,7 @@ require_once ROOT . "/Functions/permissoes_sessao.php";
 					</a>
 					<?php endif; ?>
 
-					<?php if (usuarioTemQualquerRecurso([2, 21, 22, 23, 24, 25, 26])): ?>
+					<?php if (usuarioTemQualquerRecurso([2, 21, 22, 23, 24, 25, 26, 27])): ?>
 					<a id="home2" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#material">
 							<i class="fa fa-cubes"></i>
@@ -602,12 +601,14 @@ require_once ROOT . "/Functions/permissoes_sessao.php";
 								<h4>Processo de compra</h4>
 							</div>
 						</a>
+						<?php if (usuarioTemRecurso(27)): ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#requisicao">
 								<i class="fa fa-clipboard" aria-hidden="true"></i>
 								<h4>Requisição</h4>
 							</div>
 						</a>
+						<?php endif; ?>
 						<a href="#">
 							<div class="col-lg-2 col-md-8 i category-item-second" data-toggle="collapse" href="#entrada">
 								<i class="fa-solid fa-circle-arrow-down"></i>
@@ -646,21 +647,26 @@ require_once ROOT . "/Functions/permissoes_sessao.php";
 					</div>
 				</div>
 
+				<?php if (usuarioTemRecurso(27)): ?>
 				<div class="row category-row-third">
 					<div id="requisicao" class="removeIn collapse">
+						<?php if (usuarioTemRecurso(27, 3)): ?>
 						<a href="<?= WWW ?>html/matPat/cadastro_requisicao.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-plus-square" aria-hidden="true"></i>
 								<h4>Cadastrar requisições</h4>
 							</div>
 						</a>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(27, 5)): ?>
 						<a href="<?= WWW ?>html/matPat/minhasRequisicoes.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-list-alt" aria-hidden="true"></i>
 								<h4>Minhas requisições</h4>
 							</div>
 						</a>
-						<?php if ($podeAtenderRequisicoes): ?>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(27, 5) && isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_SESSION['id_pessoa'])): ?>
 						<a href="<?= WWW ?>html/matPat/listarRequisicoes.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-list-alt" aria-hidden="true"></i>
@@ -670,6 +676,7 @@ require_once ROOT . "/Functions/permissoes_sessao.php";
 						<?php endif; ?>
 					</div>
 				</div>
+				<?php endif; ?>
 
 				<div class="row category-row-third">
 					<div id="entrada" class="removeIn collapse">
