@@ -253,13 +253,20 @@ class AgendaDAO
 
             /*
              Tamanhos-alvo de cada divisão (devem se manter constantes).
+             Calculados a partir dos membros cadastrados na equipe (e não de
+             como o período anterior ficou gravado), para que um dia com
+             distribuição errada não se propague aos dias seguintes.
              O dia anterior de cada membro é o resultado do dia anterior;
              para membros sem histórico (ex.: primeiro dia processado), usa
              a própria divisão cadastrada no período.
              */
             $tamanhos = [];
 
-            foreach ($divisaoPeriodo as $idDivisao) {
+            foreach ($membros as $membro) {
+                if ($membro['id_divisao'] === null) {
+                    continue;
+                }
+                $idDivisao = (int)$membro['id_divisao'];
                 $tamanhos[$idDivisao] = ($tamanhos[$idDivisao] ?? 0) + 1;
             }
 
