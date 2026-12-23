@@ -115,6 +115,11 @@ class PagarMeContribuicoesService implements ApiContribuicoesServiceInterface
         $contribuicaoLogCollection = new ContribuicaoLogCollection();
 
         foreach ($faturas as $fatura) {
+            if (!isset($fatura['charge']['created_at']) || !isset($fatura['charge']['due_at'])) {
+                error_log("Fatura com datas inválidas: " . json_encode($fatura));
+                continue; // Pula faturas sem datas válidas
+            }
+
             $dataGeracao = DateTime::createFromFormat(DateTime::ATOM, $fatura['charge']['created_at']);
             $dataVencimento = DateTime::createFromFormat(DateTime::ATOM, $fatura['charge']['due_at']);
 

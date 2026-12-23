@@ -6,10 +6,10 @@ class IdentificadorRegistroProfissionalDAO
 {
     private $pdo;
 
-    public function __construct()
+    public function __construct(?PDO $pdo = null)
     {
         try {
-            $this->pdo = Conexao::connect();
+            $this->pdo = $pdo ?? Conexao::connect();
         } catch (PDOException $e){
             error_log("Erro de Conexão com o banco de dados: " . $e->getMessage());
             throw new Exception('Não foi possível conectar ao serviço de banco de dados.');

@@ -181,7 +181,7 @@ class QuadroHorarioDAO
         $pdo = Conexao::connect();
         try {
             $tipo = $pdo->query("SELECT * FROM tipo_quadro_horario;")->fetchAll(PDO::FETCH_ASSOC);
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['tipo_quadro_horario'] = json_encode($tipo);
         } catch (PDOException $e) {
             echo "Erro ao listar tipos: " . $e->getMessage();
@@ -193,7 +193,7 @@ class QuadroHorarioDAO
         $pdo = Conexao::connect();
         try {
             $tipo = $pdo->query("SELECT * FROM escala_quadro_horario;")->fetchAll(PDO::FETCH_ASSOC);
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['escala_quadro_horario'] = json_encode($tipo);
         } catch (PDOException $e) {
             echo "Erro ao listar escalas: " . $e->getMessage();

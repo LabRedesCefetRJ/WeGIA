@@ -2,10 +2,11 @@
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 
 if (session_status() === PHP_SESSION_NONE) {
-	session_start();
+	iniciarSessaoWeb();
 }
 
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
+require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTORY_SEPARATOR . 'permissoes_sessao.php';
 ?>
 <style>
 	ul.nav-main>li:not(.visivel) {
@@ -54,12 +55,14 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					</a>
 				</li>
 
+				<?php if (usuarioTemQualquerRecurso([1, 11, 12, 13, 14])): ?>
 				<li class="nav-parent nav-active" id="1">
 					<a>
 						<i class="far fa-address-book"></i>
 						<span>Pessoas</span>
 					</a>
 					<ul class="nav nav-children">
+						<?php if (usuarioTemRecurso(11)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa fa-briefcase" aria-hidden="true"></i>
@@ -78,6 +81,8 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(12)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa fa-user" aria-hidden="true"></i>
@@ -106,6 +111,8 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(13)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa fa-hands-helping" aria-hidden="true"></i>
@@ -126,29 +133,37 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 						</li>
 					</ul>
 				</li>
+				<?php endif; ?>
+				<?php endif; ?>
 
+				<?php if (usuarioTemQualquerRecurso([6, 61, 62, 63, 64])): ?>
 				<li class="nav-parent nav-active" id="6">
 					<a>
 						<i class="fa fa-paw" aria-hidden="true"></i>
 						<span>Pet</span>
 					</a>
 					<ul class="nav nav-children">
+						<?php if (usuarioTemRecurso(61)): ?>
 						<li>
 							<a href="<?= WWW ?>html/pet/cadastro_pet.php">
 								<i class="fa fa-paw"></i>
 								<span>Cadastrar Pet</span>
 							</a>
 						</li>
+						<?php endif; ?>
+						<?php if (usuarioTemRecurso(63)): ?>
 						<li>
 							<a href="<?= WWW ?>html/pet/informacao_pet.php">
 								<i class="fa fa-clipboard-list"></i>
 								<span>Informações Pets</span>
 							</a>
 						</li>
+						<?php endif; ?>
 
 
 
 
+						<?php if (usuarioTemRecurso(62)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa fa-ambulance" aria-hidden="true"></i>
@@ -193,8 +208,10 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
 
 
+						<?php if (usuarioTemRecurso(64)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa fa-user"></i></i><i class="fas fa-paw"></i>
@@ -213,12 +230,15 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
 
 					</ul>
 				</li>
+				<?php endif; ?>
 
 
 
+				<?php if (usuarioTemQualquerRecurso([2, 21, 22, 23, 24, 25, 26])): ?>
 				<li class="nav-parent nav-active" id="2">
 					<a>
 						<i class="fa fa-copy" aria-hidden="true"></i>
@@ -226,6 +246,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					</a>
 
 					<ul class="nav nav-children">
+						<?php if (usuarioTemRecurso(26)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa-solid fa-receipt" aria-hidden="true"></i>
@@ -245,7 +266,9 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
 
+						<?php if (usuarioTemRecurso(23)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fas fa-circle-arrow-down" aria-hidden="true"></i>
@@ -265,7 +288,9 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
 
+						<?php if (usuarioTemRecurso(24)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fas fa-circle-arrow-up" aria-hidden="true"></i>
@@ -285,7 +310,9 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 								</li>
 							</ul>
 						</li>
+						<?php endif; ?>
 
+						<?php if (usuarioTemRecurso(21) || usuarioTemRecurso(22) || usuarioTemRecurso(25)): ?>
 						<li class="nav-parent nav-active">
 							<a>
 								<i class="fa fa-boxes" aria-hidden="true"></i>
@@ -293,12 +320,15 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 							</a>
 
 							<ul class="nav nav-children">
+								<?php if (usuarioTemRecurso(25)): ?>
 								<li>
 									<a href="<?= WWW ?>html/matPat/relatorio.php">
 										<i class="fa fa-clipboard"></i>
 										<span>Gerar Relatório</span>
 									</a>
 								</li>
+								<?php endif; ?>
+								<?php if (usuarioTemRecurso(22)): ?>
 								<li class="nav-parent nav-active">
 									<a>
 										<i class="fa fa-box" aria-hidden="true"></i>
@@ -317,6 +347,8 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 										</li>
 									</ul>
 								</li>
+								<?php endif; ?>
+								<?php if (usuarioTemRecurso(21)): ?>
 								<li class="nav-parent nav-active">
 									<a>
 										<i class="fa fa-warehouse" aria-hidden="true"></i>
@@ -335,12 +367,14 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 										</li>
 									</ul>
 								</li>
+								<?php endif; ?>
 							</ul>
 						</li>
-				</li>
+						<?php endif; ?>
 			</ul>
-
 			</li>
+			<?php endif; ?>
+			<?php if (usuarioTemRecurso(3)): ?>
 			<li class="nav-parent nav-active" id="3">
 				<a>
 					<i class="fa fa-book" aria-hidden="true"></i>
@@ -367,7 +401,9 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					</li>
 				</ul>
 			</li>
+			<?php endif; ?>
 
+			<?php if (usuarioTemRecurso(4)): ?>
 			<li class="nav-parent nav-active" id="4">
 				<a>
 					<i class="fa fa-users" aria-hidden="true"></i>
@@ -441,7 +477,9 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					</li>
 				</ul>
 			</li>
+			<?php endif; ?>
 
+			<?php if (usuarioTemQualquerRecurso([5, 51, 52, 53, 54])): ?>
 			<li class="nav-parent nav-active" id="5">
 				<a>
 					<i class="fa fa-hospital-user" aria-hidden="true"></i>
@@ -455,16 +493,20 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 							<span>Paciente</span>
 						</a>
 						<ul class="nav nav-children">
+							<?php if (usuarioTemRecurso(51)): ?>
 							<li>
 								<a href="<?= WWW ?>html/saude/cadastro_ficha_medica.php">
 									<span>Cadastrar Ficha Médica</span>
 								</a>
 							</li>
+							<?php endif; ?>
+							<?php if (usuarioTemRecurso(52)): ?>
 							<li>
 								<a href="<?= WWW ?>html/saude/informacao_saude.php">
 									<span>Informações Pacientes</span>
 								</a>
 							</li>
+							<?php endif; ?>
 						</ul>
 					</li>
 
@@ -493,8 +535,10 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					</li>
 				</ul>
 			</li>
+			<?php endif; ?>
 
 			<!--contribuiçao-->
+			<?php if (usuarioTemQualquerRecurso([7, 71, 72, 73, 74])): ?>
 			<li class="nav-parent nav-active" id="7">
 				<a>
 					<i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
@@ -564,55 +608,67 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					</li>
 				</ul>
 			</li>
+			<?php endif; ?>
 			<!--fim contribuiçao-->
 			<!--projetos-->
+			<?php if (usuarioTemQualquerRecurso([8, 81, 82])): ?>
 			<li class="nav-parent nav-active" id="8">
 				<a>
 					<i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
 					<span>Projetos</span>
 				</a>
 				<ul class="nav nav-children">
+					<?php if (usuarioTemRecurso(81)): ?>
 					<li>
 						<a href="<?= WWW ?>html/projetos/cadastrar_projeto.php">
 							<i class="fa-solid fa-file-circle-plus"></i>
 							<span>Cadastrar Projeto</span>
 						</a>
 					</li>
+					<?php endif; ?>
+					<?php if (usuarioTemRecurso(82)): ?>
 					<li>
 						<a href="<?= WWW ?>html/projetos/informacao_projeto.php">
 							<i class="fa-solid fa-clipboard-list"></i>
 							<span>Informações Projetos</span>
 						</a>
 					</li>
+					<?php endif; ?>
 				</ul>
 			</li>
+			<?php endif; ?>
 			<!--fim projetos-->
 			<!--agenda-->
+			<?php if (usuarioTemQualquerRecurso([10, 101, 102, 103])): ?>
 			<li class="nav-parent nav-active" id="10">
 				<a>
 					<i class="fa fa-calendar" aria-hidden="true"></i>
 					<span>Agenda</span>
 				</a>
 				<ul class="nav nav-children">
+					<?php if (usuarioTemRecurso(101) || usuarioTemRecurso(103)): ?>
 					<li>
 						<a href="<?= WWW ?>html/agenda/cadastrar_agenda.php">
 							<i class="fa-solid fa-calendar-days"></i>
 							<span>Gerenciar Agenda</span>
 						</a>
 					</li>
+					<?php endif; ?>
 				</ul>
 			</li>
+			<?php endif; ?>
 			<!--fim agenda-->
 			<!--recepção-->
+			<?php if (usuarioTemRecurso(20)): ?>
 			<li class="nav-parent nav-active" id="20">
-				<a>
-					<i class="fa-solid fa-concierge-bell" aria-hidden="true"></i>
+				<a href="#">
+					<i class="fa-solid fa-bell-concierge" aria-hidden="true"></i>
 					<span>Recepção</span>
 				</a>
 				<ul class="nav nav-children">
 					<!--livro de visitas-->
 					<li class="nav-parent nav-active">
-						<a>
+						<a href="#">
 							<i class="fa-solid fa-book-open" aria-hidden="true"></i>
 							<span>Livro de Visitas</span>
 						</a>
@@ -637,7 +693,9 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					<!--fim livro de visitas-->
 				</ul>
 			</li>
+			<?php endif; ?>
 			<!--fim recepção-->
+			<?php if (usuarioTemQualquerRecurso([9, 91])): ?>
 			<li class="nav-parent nav-active visivel">
 				<a>
 					<i class="fa fa-cog" aria-hidden="true"></i>
@@ -662,6 +720,11 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					<li>
 						<a href="<?= WWW ?>html/configuracao/configuracao_email.php">
 							Configurações de Email
+						</a>
+					</li>
+					<li>
+						<a href="<?= WWW ?>html/configuracao/documento_modelo.php">
+							Modelos de documento
 						</a>
 					</li>
 					<li>
@@ -698,6 +761,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 					<?php endif; ?>
 				</ul>
 			</li>
+			<?php endif; ?>
 			</ul>
 		</nav>
 		<p id="release-install" style="text-align: center;"></p>

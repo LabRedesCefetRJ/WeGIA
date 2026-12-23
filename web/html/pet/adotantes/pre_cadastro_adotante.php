@@ -19,7 +19,7 @@ if ($depth === $max_depth || !realpath($config_path) || basename($config_path) !
 
 require_once($config_path);
 
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) {
     header("Location: " . WWW . "html/index.php");
     exit();

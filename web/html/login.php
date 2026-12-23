@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 require_once '../dao/Conexao.php';
 require_once '../Functions/funcoes.php';
@@ -85,7 +85,28 @@ try {
     $_SESSION['nome']      = $usuario['nome'];
     $_SESSION['sobrenome'] = $usuario['sobrenome'];
     $_SESSION['nivel']     = $usuario['nivel_acesso'];
-    $_SESSION['expira']    = time() + (30 * 60); // 30 minutos
+    $_SESSION['expira']    = time() + SESSION_TIMEOUT;
+
+    $stmtPermissoes = $pdo->prepare("
+        SELECT p.id_recurso, p.id_acao
+        FROM permissao p
+        INNER JOIN funcionario f ON f.id_cargo = p.id_cargo
+        WHERE f.id_pessoa = :id_pessoa
+    ");
+    $stmtPermissoes->bindValue(':id_pessoa', $usuario['id_pessoa'], PDO::PARAM_INT);
+    $stmtPermissoes->execute();
+
+    $permissoes = [];
+    $recursos = [];
+    foreach ($stmtPermissoes->fetchAll(PDO::FETCH_ASSOC) as $permissao) {
+        $idRecurso = (int) $permissao['id_recurso'];
+        $idAcao = (int) $permissao['id_acao'];
+        $permissoes[$idRecurso] = $idAcao;
+        $recursos[$idRecurso] = $idRecurso;
+    }
+
+    $_SESSION['permissoes'] = $permissoes;
+    $_SESSION['recursos'] = array_values($recursos);
 
     //Redirecionamento
     if (

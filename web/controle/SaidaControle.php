@@ -17,7 +17,7 @@ include_once ROOT .'/dao/ProdutoDAO.php';
 class SaidaControle
 {
     public function verificar(){
-        session_start();
+        iniciarSessaoWeb();
         extract($_REQUEST);
         Util::definirFusoHorario();
         $horadata = date('Y-m-d H:i');
@@ -133,7 +133,7 @@ class SaidaControle
         try{
             $saidaDAO = new SaidaDAO();
             $saida = $saidaDAO->listarId($id_saida);
-            session_start();
+            iniciarSessaoWeb();
             $_SESSION['saida'] = $saida;
             header('Location: ' . $nextPage);
             exit;
@@ -255,7 +255,7 @@ class SaidaControle
             $saidaDAO->editarBasico($idSaida, $data, $hora, $idDestino, $idTipo, $itens);
 
             if (session_status() === PHP_SESSION_NONE) {
-                session_start();
+                iniciarSessaoWeb();
             }
 
             $isaidaDAO = new IsaidaDAO();

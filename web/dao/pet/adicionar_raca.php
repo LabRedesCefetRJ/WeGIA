@@ -4,7 +4,7 @@ require_once '../Conexao.php';
 require_once '../../html/permissao/permissao.php';
 
 if(session_status() === PHP_SESSION_NONE){
-    session_start();
+    iniciarSessaoWeb();
 }
 
 permissao($_SESSION['id_pessoa'], 6, 3);

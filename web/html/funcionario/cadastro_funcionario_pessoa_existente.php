@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE)
-  session_start();
+  iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../index.php");
@@ -39,6 +39,8 @@ require_once "../personalizacao_display.php";
 
 require_once "../../dao/Conexao.php";
 $pdo = Conexao::connect();
+require_once "../../dao/SaudeEspecialidadeDAO.php";
+$especialidadesSaude = (new SaudeEspecialidadeDAO($pdo))->listarTodas();
 
 $informacoesFunc = '[]';
 $id_pessoaForm = null;
@@ -107,6 +109,7 @@ try {
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="../../Functions/especialidades_saude.js"></script>
 
   <script>
     console.log("oi");
@@ -310,6 +313,19 @@ try {
                       ?>
                     </select>
                   </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="col-md-3 control-label" for="especialidades_saude">Especialidades de Saúde</label>
+                  <div class="col-md-6">
+                    <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4">
+                      <?php foreach ($especialidadesSaude as $especialidade): ?>
+                        <option value="<?= (int) $especialidade['id'] ?>" <?= in_array((string) $especialidade['id'], array_map('strval', (array) ($oldInput['especialidades'] ?? [])), true) ? 'selected' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <small>Opcional. Selecione uma ou mais especialidades.</small>
+                  </div>
+                  <button type="button" class="btn btn-default" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></button>
                 </div>
 
                 <div class="form-group">

@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../index.php");
   exit;

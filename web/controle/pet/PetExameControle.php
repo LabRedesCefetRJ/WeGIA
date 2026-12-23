@@ -5,7 +5,7 @@ ini_set('display_startup_erros',1);
 error_reporting(E_ALL);
 
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 if (!isset($_SESSION['id_pessoa'])) {
     http_response_code(401);
