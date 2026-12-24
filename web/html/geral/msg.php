@@ -332,8 +332,8 @@ function setSessionFormErrorFromMessage(string $message, string $fallbackField =
 
 	$map = [
 		'cpf' => 'cpf',
-		'nome' => 'nome',
 		'sobrenome' => 'sobrenome',
+		'nome' => 'nome',
 		'telefone' => 'telefone',
 		'cep' => 'cep',
 		'endereço' => 'cep',

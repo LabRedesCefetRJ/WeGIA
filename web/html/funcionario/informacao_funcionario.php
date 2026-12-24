@@ -122,7 +122,7 @@ require_once "../personalizacao_display.php";
 						.attr("onclick", "clicar('" + item.id_funcionario + "')")
 						.attr("class", "teste")
 						.append($("<td>")
-							.text(item.nome + ' ' + item.sobrenome))
+							.text((item.nome + ' ' + (item.sobrenome ?? '')).trim()))
 						.append($("<td>")
 							.text(item.cpf))
 						.append($("<td >")

@@ -190,8 +190,8 @@ class VoluntarioDAO
                 $voluntarios[] = array(
                     'id_voluntario' => htmlspecialchars($linha['id_voluntario']),
                     'cpf' => htmlspecialchars($linha['cpf']),
-                    'nome' => htmlspecialchars($linha['nome']),
-                    'sobrenome' => htmlspecialchars($linha['sobrenome']),
+                    'nome' => $linha['nome'],
+                    'sobrenome' => $linha['sobrenome'],
                     'situacao' => htmlspecialchars($linha['situacoes'])
                 );
             }

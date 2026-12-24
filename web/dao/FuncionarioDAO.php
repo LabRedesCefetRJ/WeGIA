@@ -504,7 +504,7 @@ class FuncionarioDAO
 
         $x = 0;
         while ($linha = $consulta->fetch(PDO::FETCH_ASSOC)) {
-            $funcionarios[$x] = array('id_funcionario' => htmlspecialchars($linha['id_funcionario']), 'cpf' => htmlspecialchars($linha['cpf']), 'nome' => htmlspecialchars($linha['nome']), 'sobrenome' => htmlspecialchars($linha['sobrenome']), 'situacao' => htmlspecialchars($linha['situacoes']), 'cargo' => htmlspecialchars($linha['cargo']));
+            $funcionarios[$x] = array('id_funcionario' => htmlspecialchars($linha['id_funcionario']), 'cpf' => htmlspecialchars($linha['cpf']), 'nome' => $linha['nome'], 'sobrenome' => $linha['sobrenome'], 'situacao' => htmlspecialchars($linha['situacoes']), 'cargo' => htmlspecialchars($linha['cargo']));
             $x++;
         }
 

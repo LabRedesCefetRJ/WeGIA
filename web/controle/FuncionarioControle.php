@@ -77,6 +77,19 @@ class FuncionarioControle
         }
     }
 
+    private function validarIdQuadroHorario($valor, string $campo): int
+    {
+        $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            $mensagem = $campo === 'escala'
+                ? 'Selecione uma escala válida para a carga horária.'
+                : 'Selecione um tipo válido para a carga horária.';
+            throw new InvalidArgumentException($mensagem, 400);
+        }
+
+        return $id;
+    }
+
     /**
      * Recebe dois parâmetros no formato HH:mm e retorna a soma deles de acordo com o sistema sexagesimal.
      */
@@ -210,15 +223,12 @@ class FuncionarioControle
         }
 
         if (!$temHorario) {
-            return new QuadroHorario();
+            throw new InvalidArgumentException('Informe uma escala e um tipo para a carga horária.', 400);
         }
 
-        if ((!isset($escala)) || (empty($escala))) {
-            $escala = null;
-        }
-        if ((!isset($tipoCargaHoraria)) || (empty($tipoCargaHoraria))) {
-            $tipoCargaHoraria = null;
-        }
+        $escala = $this->validarIdQuadroHorario($escala ?? null, 'escala');
+        $tipoCargaHoraria = $this->validarIdQuadroHorario($tipoCargaHoraria ?? null, 'tipo');
+
         if ((!isset($entrada1)) || (empty($entrada1))) {
             $entrada1 = '';
         }
@@ -841,6 +851,7 @@ class FuncionarioControle
 
             $funcionariosDAO = new FuncionarioDAO();
             $funcionarios = $funcionariosDAO->listarTodos($situacao_selecionada);
+            $funcionarios = Util::filtrarNomesInvalidosEmDadosLegados($funcionarios);
 
             $whitePages =
                 [
@@ -849,7 +860,11 @@ class FuncionarioControle
                     '../html/geral/cadastrar_permissoes.php',
                 ];
 
-            $_SESSION['funcionarios'] = json_encode($funcionarios);
+            //garantem a codificação dos caracteres especiais no JSON
+            $_SESSION['funcionarios'] = json_encode(
+                array_values($funcionarios),
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            );
 
             if (!headers_sent()) {
                 isset($nextPage) && in_array($nextPage, $whitePages) ? header('Location: ' . $nextPage) : header('Location: ' . WWW . 'html/home.php');
@@ -865,7 +880,8 @@ class FuncionarioControle
         try {
             $funcionariosDAO = new FuncionarioDAO();
             $funcionarios = $funcionariosDAO->listarTodos2();
-            $_SESSION['funcionarios2'] = json_encode($funcionarios);
+            $funcionarios = Util::filtrarNomesInvalidosEmDadosLegados($funcionarios, ['nome' => 'nome', 'sobrenome' => 'sobrenome'], true);
+            $_SESSION['funcionarios2'] = json_encode(array_values($funcionarios), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -893,8 +909,9 @@ class FuncionarioControle
 
             $funcionarioDAO = new FuncionarioDAO();
             $funcionario = $funcionarioDAO->listar($idFuncionario);
+            $funcionario = Util::filtrarNomesInvalidosEmDadosLegados($funcionario);
 
-            $_SESSION['funcionario'] = json_encode($funcionario);
+            $_SESSION['funcionario'] = json_encode(array_values($funcionario), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
             header('Location:' . WWW . "/html/funcionario/profile_funcionario.php?id_funcionario=" . htmlspecialchars($idFuncionario));
         } catch (Exception $e) {
@@ -928,8 +945,9 @@ class FuncionarioControle
 
             $funcionariosDAO = new FuncionarioDAO();
             $pessoas = $funcionariosDAO->listarPessoasComCargo($situacao_selecionada);
+            $pessoas = Util::filtrarNomesInvalidosEmDadosLegados($pessoas, ['nome' => 'nome', 'sobrenome' => 'sobrenome'], true);
 
-            $_SESSION['pessoas_com_cargo'] = json_encode($pessoas);
+            $_SESSION['pessoas_com_cargo'] = json_encode(array_values($pessoas), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
             $whitePages = [
                 '../html/geral/cadastrar_permissoes.php',
@@ -1258,8 +1276,8 @@ class FuncionarioControle
             if (!empty($dataAdmissao) && !empty($dataNascimento)) {
                 $this->validarDataAdmissao($dataNascimento, $dataAdmissao);
             }
-            $escala = filter_input(INPUT_POST, 'escala', FILTER_SANITIZE_NUMBER_INT);
-            $tipoCargaHoraria = filter_input(INPUT_POST, 'tipoCargaHoraria', FILTER_SANITIZE_NUMBER_INT);
+            $escala = $this->validarIdQuadroHorario($_POST['escala'] ?? null, 'escala');
+            $tipoCargaHoraria = $this->validarIdQuadroHorario($_POST['tipoCargaHoraria'] ?? null, 'tipo');
             $quadroHorario = new QuadroHorario();
             $quadroHorario
                 ->setEscala($escala)

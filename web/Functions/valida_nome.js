@@ -3,14 +3,14 @@ function validarNome(nome) {
 
     nome = nome.trim();
 
-    var contemLetra = /[A-Za-zÀ-ÿ]/.test(nome);
-    var formatoValido = /^[A-Za-zÀ-ÿ\u0300-\u036f]+(?:[ .'\-][A-Za-zÀ-ÿ\u0300-\u036f]+)*$/.test(nome);
+    const contemLetra = /\p{L}/u.test(nome);
+    const formatoValido = /^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u.test(nome);
 
     return contemLetra && formatoValido;
 }
 
 function sanitizarNome(nome) {
-    return nome.replace(/[^A-Za-zÀ-ÿ\u0300-\u036f .'\-]/g, '');
+    return nome.replace(/[^\p{L}\p{M} '’`-]/gu, '');
 }
 
 function mensagemNomeInvalido(campo) {

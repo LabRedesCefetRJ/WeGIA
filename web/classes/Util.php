@@ -72,7 +72,7 @@ class Util
         }
 
         return preg_match('/\p{L}/u', $nome) === 1
-            && preg_match("/^[\p{L}\p{M}]+(?:[ .'\-][\p{L}\p{M}]+)*$/u", $nome) === 1;
+            && preg_match("/^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u", $nome) === 1;
     }
 
     public static function validarNomePessoaOuLancar(?string $nome, string $campo = 'nome', int $codigo = 400): void
@@ -86,6 +86,68 @@ class Util
             : 'O ' . $campo . ' informado deve conter letras e não pode ser composto apenas por caracteres especiais.';
 
         throw new InvalidArgumentException($mensagem, $codigo);
+    }
+
+    public static function filtrarNomesInvalidosEmDadosLegados(
+        $dados,
+        array $campos = ['nome' => 'nome', 'sobrenome' => 'sobrenome'],
+        bool $valoresHtmlEscapados = false
+    ) {
+        $dadosEmJson = is_string($dados);
+        if ($dadosEmJson) {
+            $dados = json_decode($dados, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw new UnexpectedValueException('O DAO retornou dados JSON inválidos.');
+            }
+        }
+
+        if (!is_array($dados)) {
+            throw new UnexpectedValueException('O DAO retornou dados em formato inválido.');
+        }
+
+        $registroAssociativo = false;
+        foreach (array_keys($campos) as $campo) {
+            if (array_key_exists($campo, $dados)) {
+                $registroAssociativo = true;
+                break;
+            }
+        }
+
+        $registros = $registroAssociativo ? [0 => $dados] : $dados;
+        foreach ($registros as $indice => $registro) {
+            if (!is_array($registro)) {
+                error_log('Registro legado omitido por conter nome ou sobrenome inválido.');
+                unset($registros[$indice]);
+                continue;
+            }
+
+            try {
+                foreach ($campos as $campo => $nomeCampo) {
+                    $nome = $registro[$campo] ?? null;
+                    if ($valoresHtmlEscapados && is_string($nome)) {
+                        $nome = html_entity_decode($nome, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                    self::validarNomePessoaOuLancar(is_string($nome) ? $nome : null, $nomeCampo);
+                }
+            } catch (InvalidArgumentException $e) {
+                error_log('Registro legado omitido por conter nome ou sobrenome inválido.');
+                unset($registros[$indice]);
+            }
+        }
+
+        if (!$dadosEmJson) {
+            return $registroAssociativo
+                ? ($registros[0] ?? [])
+                : $registros;
+        }
+
+        $dados = $registroAssociativo ? ($registros[0] ?? []) : array_values($registros);
+        $json = json_encode($dados, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        if ($json === false) {
+            throw new UnexpectedValueException('Não foi possível codificar os dados retornados pelo DAO.');
+        }
+
+        return $json;
     }
 
     public static function validarNomePessoaOpcionalOuLancar(?string $nome, string $campo, int $codigo = 400): void
@@ -1727,5 +1789,6 @@ class Util
         }
 
         return false;
+
     }
 }

@@ -38,7 +38,7 @@ try {
     $stmtDelete->execute();
 
     $stmtResponse = $pdo->prepare("SELECT 
-    fdep.id_dependente AS id_dependente, p.nome AS nome, p.cpf AS cpf, par.descricao AS parentesco
+    fdep.id_dependente AS id_dependente, p.nome AS nome, p.sobrenome AS sobrenome, p.cpf AS cpf, par.descricao AS parentesco
     FROM funcionario_dependentes fdep
     LEFT JOIN funcionario f ON f.id_funcionario = fdep.id_funcionario
     LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa
