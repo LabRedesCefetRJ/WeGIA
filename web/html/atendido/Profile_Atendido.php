@@ -118,6 +118,7 @@ require_once "../../controle/AtendidoControle.php";
   <link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
   <link rel="stylesheet" type="text/css" href="../../css/profile-theme.css">
   <link rel="stylesheet" href="../../css/modal-upload-arquivo.css" />
+  <link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css"/>
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
@@ -129,6 +130,7 @@ require_once "../../controle/AtendidoControle.php";
   <!-- JavaScript Functions -->
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/validacoes-cns.js"></script>
+  <script type="module" src="<?php echo WWW; ?>Functions/pessoas/atendido/profile_atendido.js" defer></script>
 
   <style type="text/css">
     .btn span.fa-check {
@@ -846,7 +848,7 @@ require_once "../../controle/AtendidoControle.php";
               </ul>
               <div class="tab-content">
                     <div id="overview" class="tab-pane active">
-                    <form class="form-horizontal" method="post" action="../../controle/control.php">
+                    <form class="form-horizontal" method="post" action="../../controle/control.php" id="informacoes-atendido">
                       <?= Csrf::inputField() ?>
                       <input type="hidden" name="nomeClasse" value="AtendidoControle">
                       <input type="hidden" name="metodo" value="alterarInfPessoal">

@@ -259,6 +259,7 @@ class AtendidoControle
 
             $AtendidoDAO = new AtendidoDAO();
             $atendidos = $AtendidoDAO->listarTodos($status);
+            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos);
 
             $_SESSION['atendidos'] = $atendidos;
 
@@ -279,6 +280,7 @@ class AtendidoControle
         try {
             $AtendidoDAO = new AtendidoDAO();
             $atendidos = $AtendidoDAO->listarTodos2();
+            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos);
 
             $_SESSION['atendidos2'] = $atendidos;
         } catch (Exception $e) {
@@ -306,10 +308,10 @@ class AtendidoControle
             if (!$infAtendido) {
                 $AtendidoDAO = new AtendidoDAO();
                 $infAtendido = $AtendidoDAO->listar($id);
-
                 $cache->save($id, $infAtendido, '15 seconds');
             }
 
+            $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido);
             $_SESSION['atendido'] = $infAtendido;
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;

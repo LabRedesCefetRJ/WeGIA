@@ -175,8 +175,9 @@ class VoluntarioControle
 
             $voluntariosDAO = new VoluntarioDAO();
             $voluntarios = $voluntariosDAO->listarTodos($situacao_selecionada);
+            $voluntarios = Util::filtrarNomesInvalidosEmDadosLegados($voluntarios);
 
-            $_SESSION['voluntarios'] = json_encode($voluntarios);
+            $_SESSION['voluntarios'] = json_encode(array_values($voluntarios), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
             $nextPage = isset($nextPage) ? $nextPage : WWW . 'html/home.php';
             // Validar o Open Redirect: não permitir rotas externas (que comecem com http:// ou https://) a menos que sejam do próprio domínio
@@ -200,8 +201,13 @@ class VoluntarioControle
 
             $voluntarioDAO = new VoluntarioDAO();
             $resultado = $voluntarioDAO->listarUm($id);
+            $voluntario = [$resultado];
+            if (is_array($resultado)) {
+                $resultado = Util::filtrarNomesInvalidosEmDadosLegados($resultado);
+                $voluntario = $resultado === [] ? [] : [$resultado];
+            }
 
-            $_SESSION['voluntario'] = json_encode([$resultado]);
+            $_SESSION['voluntario'] = json_encode($voluntario, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
             header('Location: ../html/voluntario/profile_voluntario.php?id_voluntario=' . urlencode($id));
             exit();
