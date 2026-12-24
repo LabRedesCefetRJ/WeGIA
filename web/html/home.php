@@ -320,7 +320,7 @@ require_once ROOT . "/html/geral/msg.php";
 							<i class="fa fa-calendar"></i>
 							<h4>Agenda</h4>
 						</div>
-					</a>	
+					</a>
 
 					<a class="visivel" href="#">
 						<div class="col-lg-2 col-md-8 i category-item" data-toggle="collapse" href="#configuracao">
@@ -1010,6 +1010,12 @@ require_once ROOT . "/html/geral/msg.php";
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-file-text-o"></i>
 								<h4>Modelos de documento</h4>
+							</div>
+						</a>
+						<a href="<?= WWW ?>html/configuracao/modelo_avaliacao.php">
+							<div class="col-lg-2 col-md-8 i">
+								<i class="fa fa-clipboard-list"></i>
+								<h4>Modelos de avaliação</h4>
 							</div>
 						</a>
 						<a href="<?= WWW ?>html/geral/cadastrar_permissoes.php">

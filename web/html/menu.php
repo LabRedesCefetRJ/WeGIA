@@ -670,6 +670,11 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 						</a>
 					</li>
 					<li>
+						<a href="<?= WWW ?>html/configuracao/modelo_avaliacao.php">
+							Modelos de avaliação
+						</a>
+					</li>
+					<li>
 						<a href="<?= WWW ?>html/geral/cadastrar_permissoes.php">
 							Permissões
 						</a>
