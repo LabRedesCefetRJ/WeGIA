@@ -223,125 +223,251 @@ class AgendaDAO
             return;
         }
 
-        $sqlMembrosPeriodo = "SELECT id_pessoa, id_divisao FROM agenda_membro_periodo WHERE id_periodo = ?";
+        $sqlMembrosPeriodo = "SELECT id_pessoa, id_divisao FROM agenda_membro_periodo WHERE id_periodo = ? AND id_divisao IS NOT NULL";
 
         $stmtMembrosPeriodo = $this->pdo->prepare($sqlMembrosPeriodo);
         $stmtMembrosPeriodo->execute([$periodos[0]['id']]);
 
         $sqlAtualiza = "UPDATE agenda_membro_periodo SET id_divisao = ? WHERE id_periodo = ? AND id_pessoa = ?";
-
         $stmtAtualiza = $this->pdo->prepare($sqlAtualiza);
 
-        $divisaoAtual = [];
-
-        $registrosPrimeiroPeriodo =
-            $stmtMembrosPeriodo->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($registrosPrimeiroPeriodo as $registro) {
-            if ($registro['id_divisao'] === null) {
-                continue;
-            }
-            $idPessoa = (int)$registro['id_pessoa'];
-            $idDivisao = (int)$registro['id_divisao'];
-
-            $divisaoAtual[$idPessoa] = $idDivisao;
+        $divisaoAnterior = [];
+        foreach ($stmtMembrosPeriodo->fetchAll(PDO::FETCH_ASSOC) as $registro) {
+            $divisaoAnterior[(int)$registro['id_pessoa']] = (int)$registro['id_divisao'];
         }
 
-        if (empty($divisaoAtual)) {
-            return;
-        }
-
-        $maximoRotacoes = intdiv($quantidadeMembros, 2);
-
-        if ($maximoRotacoes < 1) {
+        if (empty($divisaoAnterior)) {
             return;
         }
 
         for ($i = 1; $i < count($periodos); $i++) {
-
             $idPeriodo = (int)$periodos[$i]['id'];
+            $stmtMembrosPeriodo->execute([$idPeriodo]);
+            $divisaoPeriodo = [];
+            foreach ($stmtMembrosPeriodo->fetchAll(PDO::FETCH_ASSOC) as $registro) {
+                $divisaoPeriodo[(int)$registro['id_pessoa']] = (int)$registro['id_divisao'];
+            }
+            if (empty($divisaoPeriodo)) {
+                continue;
+            }
 
-            $quantidadeRotacoes =
-                random_int(1, $maximoRotacoes);
+            /*
+             Tamanhos-alvo de cada divisão (devem se manter constantes).
+             Calculados a partir dos membros cadastrados na equipe (e não de
+             como o período anterior ficou gravado), para que um dia com
+             distribuição errada não se propague aos dias seguintes.
+             O dia anterior de cada membro é o resultado do dia anterior;
+             para membros sem histórico (ex.: primeiro dia processado), usa
+             a própria divisão cadastrada no período.
+             */
+            $tamanhos = [];
 
-            $novaDivisao = $divisaoAtual;
-
-            for (
-                $rotacao = 0;
-                $rotacao < $quantidadeRotacoes;
-                $rotacao++
-            ) {
-
-                $ordemDivisoes = $divisoes;
-
-                shuffle($ordemDivisoes);
-
-                $pessoasPorDivisao = [];
-
-                foreach ($divisaoAtual as $idPessoa => $idDivisao) {
-
-                    $idDivisao = (int)$idDivisao;
-
-                    if (!isset($pessoasPorDivisao[$idDivisao])) {
-                        $pessoasPorDivisao[$idDivisao] = [];
-                    }
-
-                    $pessoasPorDivisao[$idDivisao][] = $idPessoa;
-                }
-
-                $pessoasSelecionadas = [];
-
-                foreach ($ordemDivisoes as $idDivisao) {
-
-                    if (
-                        !isset($pessoasPorDivisao[$idDivisao]) ||
-                        empty($pessoasPorDivisao[$idDivisao])
-                    ) {
-                        continue 2;
-                    }
-
-                    $pessoas = $pessoasPorDivisao[$idDivisao];
-
-                    $idPessoa =
-                        $pessoas[array_rand($pessoas)];
-
-                    $pessoasSelecionadas[$idDivisao] = $idPessoa;
-                }
-
-                if (
-                    count($pessoasSelecionadas) !==
-                    count($ordemDivisoes)
-                ) {
+            foreach ($membros as $membro) {
+                if ($membro['id_divisao'] === null) {
                     continue;
                 }
-
-                for ($j = 0;$j < count($ordemDivisoes);$j++) 
-                {
-                    $divisaoOrigem = $ordemDivisoes[$j];
-
-                    $proximaPosicao =
-                        ($j + 1) % count($ordemDivisoes);
-
-                    $divisaoDestino =
-                        $ordemDivisoes[$proximaPosicao];
-
-                    $idPessoa =
-                        $pessoasSelecionadas[$divisaoOrigem];
-
-                    $novaDivisao[$idPessoa] =
-                        $divisaoDestino;
-                }
-
-                $divisaoAtual = $novaDivisao;
+                $idDivisao = (int)$membro['id_divisao'];
+                $tamanhos[$idDivisao] = ($tamanhos[$idDivisao] ?? 0) + 1;
             }
 
-            foreach ($novaDivisao as $idPessoa => $idDivisao) {
+            $divisaoBase = [];
 
+            foreach ($divisaoPeriodo as $idPessoa => $idDivisao) {
+                $divisaoBase[$idPessoa] = $divisaoAnterior[$idPessoa] ?? $idDivisao;
+            }
+
+            $divisaoAnterior =
+                $this->distribuirMembrosSemRepeticao($divisaoBase, $tamanhos);
+
+            foreach ($divisaoAnterior as $idPessoa => $idDivisao) {
                 $stmtAtualiza->execute([$idDivisao, $idPeriodo, $idPessoa]);
             }
-
-            $divisaoAtual = $novaDivisao;
         }
+    }
+
+    /*
+     Redistribui os membros entre as divisões garantindo, por ordem de
+     prioridade:
+     1. nenhuma pessoa fique na mesma divisão do dia anterior;
+     2. cada divisão receba exatamente a mesma quantidade de membros.
+     Usa busca exaustiva (backtracking): primeiro tenta satisfazer as duas
+     regras; se matematicamente impossível, mantém os tamanhos das divisões
+     minimizando as repetições.
+     */
+    private function distribuirMembrosSemRepeticao(array $divisaoAnterior, array $tamanhos): array
+    {
+        $idsDivisoes = array_keys($tamanhos);
+
+        $pessoas = array_keys($divisaoAnterior);
+
+        /*
+         Processa primeiro as pessoas mais restritas (com menos divisões
+         possíveis), reduzindo o espaço de busca do backtracking.
+         */
+        usort($pessoas, function ($a, $b) use ($idsDivisoes, $divisaoAnterior) {
+            $opcoesA = 0;
+            $opcoesB = 0;
+            foreach ($idsDivisoes as $idDivisao) {
+                if ($idDivisao != $divisaoAnterior[$a]) {
+                    $opcoesA++;
+                }
+                if ($idDivisao != $divisaoAnterior[$b]) {
+                    $opcoesB++;
+                }
+            }
+            return $opcoesA <=> $opcoesB;
+        });
+
+        //limite de tentativas para equipes muito grandes
+        $limiteTentativas = 200000;
+
+        /*
+         Nível 1: todas as pessoas trocam de divisão e os tamanhos são
+         preservados exatamente.
+         */
+        $visitados = 0;
+
+        $busca = function (
+            int $indice,
+            array $capacidade,
+            array $nova
+        ) use (
+            &$busca,
+            $pessoas,
+            $divisaoAnterior,
+            $idsDivisoes,
+            &$visitados,
+            $limiteTentativas
+        ): ?array {
+            if ($indice >= count($pessoas)) {
+                return $nova;
+            }
+            if (++$visitados > $limiteTentativas) {
+                return null;
+            }
+            $idPessoa = $pessoas[$indice];
+
+            $candidatas = [];
+
+            foreach ($idsDivisoes as $idDivisao) {
+                if (
+                    $capacidade[$idDivisao] > 0 &&
+                    $idDivisao != $divisaoAnterior[$idPessoa]
+                ) {
+                    $candidatas[] = $idDivisao;
+                }
+            }
+            //divisões são embaralhadas para variar o rodízio entre dias
+            shuffle($candidatas);
+
+            /*
+             Empata prioritando a divisão com mais vagas restantes, para
+             equilibrar o consumo de capacidade ao longo da busca.
+             */
+            usort($candidatas, function ($a, $b) use ($capacidade) {
+                return $capacidade[$b] <=> $capacidade[$a];
+            });
+
+            foreach ($candidatas as $idDivisao) {
+                $nova[$idPessoa] = $idDivisao;
+                $capacidade[$idDivisao]--;
+                $resultado = $busca($indice + 1, $capacidade, $nova);
+                if ($resultado !== null) {
+                    return $resultado;
+                }
+                unset($nova[$idPessoa]);
+                $capacidade[$idDivisao]++;
+            }
+
+            return null;
+        };
+
+        $resultado = $busca(0, $tamanhos, []);
+        if ($resultado !== null) {
+            return $resultado;
+        }
+
+        /*
+         Nível 2 (regra 1 impossível): mantém os tamanhos exatos e busca a
+         solução com o mínimo de pessoas repetindo a divisão anterior.
+         */
+        $melhor = null;
+        $melhorRepeticoes = PHP_INT_MAX;
+        $visitados = 0;
+
+        $buscaComRepeticao = function (
+            int $indice,
+            array $capacidade,
+            array $nova,
+            int $repeticoes
+        ) use (
+            &$buscaComRepeticao,
+            $pessoas,
+            $divisaoAnterior,
+            $idsDivisoes,
+            &$melhor,
+            &$melhorRepeticoes,
+            &$visitados,
+            $limiteTentativas
+        ): void {
+            if ($repeticoes >= $melhorRepeticoes) {
+                return; // poda: já pior que a melhor solução conhecida
+            }
+            if ($indice >= count($pessoas)) {
+                $melhor = $nova;
+                $melhorRepeticoes = $repeticoes;
+                return;
+            }
+            if (++$visitados > $limiteTentativas) {
+                return;
+            }
+            $idPessoa = $pessoas[$indice];
+
+            $candidatas = [];
+
+            foreach ($idsDivisoes as $idDivisao) {
+                if ($capacidade[$idDivisao] > 0) {
+                    $candidatas[] = $idDivisao;
+                }
+            }
+
+            shuffle($candidatas);
+
+            /*
+             Prefere divisões diferentes da anterior (regra 1) e, em
+             empate, a divisão com mais vagas restantes.
+             */
+            usort($candidatas, function ($a, $b) use ($capacidade, $divisaoAnterior, $idPessoa) {
+                $repeteA = ($a == $divisaoAnterior[$idPessoa]) ? 1 : 0;
+                $repeteB = ($b == $divisaoAnterior[$idPessoa]) ? 1 : 0;
+                return $repeteA <=> $repeteB ?: $capacidade[$b] <=> $capacidade[$a];
+            });
+
+            foreach ($candidatas as $idDivisao) {
+                $nova[$idPessoa] = $idDivisao;
+                $capacidade[$idDivisao]--;
+                $buscaComRepeticao(
+                    $indice + 1,
+                    $capacidade,
+                    $nova,
+                    $repeticoes + ($idDivisao == $divisaoAnterior[$idPessoa] ? 1 : 0)
+                );
+                unset($nova[$idPessoa]);
+                $capacidade[$idDivisao]++;
+            }
+        };
+
+        $buscaComRepeticao(0, $tamanhos, [], 0);
+
+        if ($melhor !== null) {
+            return $melhor;
+        }
+
+        /*
+         Último recurso (não deve ocorrer com tamanhos válidos): mantém
+         a distribuição anterior.
+         */
+        return $divisaoAnterior;
     }   
 
     public function incluirAlocacao(AgendaAlocacao $alocacao)
