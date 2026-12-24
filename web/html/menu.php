@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
+require_once ROOT . '/Functions/ehAlmoxarife.php';
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTORY_SEPARATOR . 'permissoes_sessao.php';
 ?>
 <style>
@@ -238,7 +239,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
 
 
 
-				<?php if (usuarioTemQualquerRecurso([2, 21, 22, 23, 24, 25, 26])): ?>
+				<?php if (usuarioTemQualquerRecurso([2, 21, 22, 23, 24, 25, 26, 27])): ?>
 				<li class="nav-parent nav-active" id="2">
 					<a>
 						<i class="fa fa-copy" aria-hidden="true"></i>
@@ -264,6 +265,39 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
 										<span>Cotações</span>
 									</a>
 								</li>
+							</ul>
+						</li>
+						<?php endif; ?>
+
+						<?php if (usuarioTemRecurso(27)): ?>
+						<li class="nav-parent nav-active">
+							<a>
+								<i class="fa fa-clipboard" aria-hidden="true"></i>
+								<span>Requisição</span>
+							</a>
+
+							<ul class="nav nav-children">
+								<?php if (usuarioTemRecurso(27, 3)): ?>
+								<li>
+									<a href="<?= WWW ?>html/matPat/cadastro_requisicao.php">
+										<span>Cadastrar requisições</span>
+									</a>
+								</li>
+								<?php endif; ?>
+								<?php if (usuarioTemRecurso(27, 5)): ?>
+								<li>
+									<a href="<?= WWW ?>html/matPat/minhasRequisicoes.php">
+										<span>Minhas requisições</span>
+									</a>
+								</li>
+								<?php endif; ?>
+								<?php if (usuarioTemRecurso(27, 5) && isset($_SESSION['id_pessoa']) && ehAlmoxarife((int) $_SESSION['id_pessoa'])): ?>
+								<li>
+									<a href="<?= WWW ?>html/matPat/listarRequisicoes.php">
+										<span>Listar requisições</span>
+									</a>
+								</li>
+								<?php endif; ?>
 							</ul>
 						</li>
 						<?php endif; ?>

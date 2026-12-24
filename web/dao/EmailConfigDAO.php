@@ -6,12 +6,13 @@
  * relacionadas às configurações de email SMTP.
  */
 
-require_once 'Conexao.php';
-
 class EmailConfigDAO {
     private $pdo;
     
     public function __construct($pdo = null) {
+        if ($pdo === null) {
+            require_once __DIR__ . '/Conexao.php';
+        }
         $this->pdo = $pdo ?: Conexao::connect();
     }
     

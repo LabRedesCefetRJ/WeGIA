@@ -18,9 +18,11 @@ try {
     //Validação de entrada
     $cpf = $_POST['cpf'] ?? null;
     $senha = $_POST['pwd'] ?? null;
+    $destino = LoginHelper::destinoInterno($_POST['destino'] ?? null);
+    $retorno = $destino !== null ? '&destino=' . rawurlencode($destino) : '';
 
     if (!$cpf || !$senha) {
-        header("Location: ../index.php?erro=dados_invalidos");
+        header("Location: ../index.php?erro=dados_invalidos" . $retorno);
         exit;
     }
 
@@ -41,7 +43,7 @@ try {
 
     //Usuário não encontrado
     if (!$usuario) {
-        header("Location: ../index.php?erro=erro");
+        header("Location: ../index.php?erro=erro" . $retorno);
         exit;
     }
 
@@ -53,14 +55,14 @@ try {
 
     // Se o funcionário existir na tabela e o ID for 2, bloqueia
     if ($situacao !== false && (int)$situacao === 2) {
-        header("Location: ../index.php?erro=usuario_inativo");
+        header("Location: ../index.php?erro=usuario_inativo" . $retorno);
         exit;
     }
 
     $passwordCheck = LoginHelper::verifyAndMigrate($senha, $usuario['senha'] ?? null);
 
     if (!$passwordCheck['valid']) {
-        header("Location: ../index.php?erro=erro");
+        header("Location: ../index.php?erro=erro" . $retorno);
         exit;
     }
 
@@ -118,7 +120,7 @@ try {
         exit;
     }
 
-    header("Location: ../html/home.php");
+    header('Location: ../' . ($destino ?? 'html/home.php'));
     exit;
 
 } catch (Throwable $e) {

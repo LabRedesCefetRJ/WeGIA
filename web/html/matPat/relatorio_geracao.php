@@ -18,82 +18,22 @@ permissao($_SESSION['id_pessoa'], 25, 5);
 // Adiciona a Função display_campo($nome_campo, $tipo_campo)
 require_once ROOT . "/html/personalizacao_display.php";
 
-require_once ROOT . "/dao/Conexao.php";
-
+require_once ROOT . '/controle/RelatorioMatPatControle.php';
 require_once ROOT . "/html/relatorios/Relatorio_item.php";
 
-$tipoMedia = $_POST['tipo_media'] ?? 'dia';
-$modoRequisicao = $_POST['modo_requisicao'] ?? 'movimentados';
-
-$mostrarZerados = isset($_POST['mostrarZerados']) && $_POST['mostrarZerados'] === 'on';
-
 try {
-    $tiposEntrada = $_POST['tipo_relatorio'] === 'entrada'
-        ? Item::normalizarTipos($_POST['tiposEntrada'] ?? []) : [];
-    $tiposSaida = $_POST['tipo_relatorio'] === 'saida'
-        ? Item::normalizarTipos($_POST['tiposSaida'] ?? []) : [];
+    [
+        'itens' => $itens, 'tipo' => $tipo, 'tipoMedia' => $tipoMedia,
+        'modoRequisicao' => $modoRequisicao, 'filtros' => $filtros,
+    ] = (new RelatorioMatPatControle())->gerar($_POST);
 } catch (InvalidArgumentException $erro) {
-    http_response_code(400);
-    exit('Seleção de tipos inválida. Volte ao formulário e selecione os tipos novamente.');
-}
-
-// Nas movimentações, a lista de tipos é o único filtro de tipo.
-$tipoFiltro = in_array($_POST['tipo_relatorio'], ['requisicao', 'estoque', 'itens_compra'], true)
-    ? ($_POST['categoria_produto'] ?? null) : null;
-
-$o_d = null;
-if ($_POST['tipo_relatorio'] == 'entrada') {
-	$o_d = $_POST['origem'];
-} else if ($_POST['tipo_relatorio'] == 'saida') {
-	$o_d = $_POST['destino'];
-}
-$post = [
-	$_POST['tipo_relatorio'] != '' ? $_POST['tipo_relatorio'] : null,
-	$o_d != '' ? $o_d : null,
-	$tipoFiltro ?: null,
-	$_POST['responsavel'] != '' ? $_POST['responsavel'] : null,
-	[
-		'inicio' => $_POST['data_inicio'] != '' ? $_POST['data_inicio'] : null,
-		'fim' => $_POST['data_fim'] != '' ? $_POST['data_fim'] : null
-	],
-	$_POST['almoxarifado'] != '' ? $_POST['almoxarifado'] : null,
-	$mostrarZerados
-];
-
-if(($_POST['tipo_relatorio'] ?? null) === 'itens_compra' && empty($_POST['almoxarifado'])) {
-	echo "<script>alert('Por favor, selecione um almoxarifado para gerar o relatório de itens de compra.'); window.history.back();</script>";
-	exit();
-}
-
-$item = new Item(
-	$_POST['tipo_relatorio'],
-	$o_d,
-	$tipoFiltro,
-	$tiposEntrada,
-    $tiposSaida,
-	$_POST['responsavel'],
-	[
-		'inicio' => $_POST['data_inicio'],
-		'fim' => $_POST['data_fim']
-	],
-	$_POST['almoxarifado'],
-	$mostrarZerados,
-	$tipoMedia,
-	$modoRequisicao
-);
-
-require_once ROOT . '/html/relatorios/RelatorioMatPat.php';
-
-function quickQuery($query, $parametro, $column)
-{
-	$pdo = Conexao::connect();
-	$stmt = $pdo->prepare($query);
-	$chave = array_key_first($parametro);
-	$valor = $parametro[$chave];
-	$stmt->bindValue($chave, $valor);
-	$stmt->execute();
-	$res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-	return $res[0][$column] ?? null;
+    http_response_code($erro->getCode() ?: 400);
+    exit(htmlspecialchars($erro->getMessage()));
+} catch (Throwable $erro) {
+    error_log(sprintf('Erro ao gerar relatório de material e patrimônio: %s em %s:%d',
+        $erro->getMessage(), $erro->getFile(), $erro->getLine()));
+    http_response_code(500);
+    exit('Não foi possível gerar o relatório. Tente novamente mais tarde.');
 }
 
 ?>
@@ -179,8 +119,8 @@ function quickQuery($query, $parametro, $column)
 
 	<!-- javascript tab management script -->
 
-	<link rel="stylesheet" href="<?= WWW ?>css/relatorio-matpat.css">
-<script src="<?= WWW ?>assets/javascripts/relatorio-matpat.js" defer></script>
+	<link rel="stylesheet" href="<?= WWW ?>css/relatorio-matpat.css?v=<?= filemtime(ROOT . '/css/relatorio-matpat.css') ?>">
+<script src="<?= WWW ?>assets/javascripts/relatorio-matpat.js?v=<?= filemtime(ROOT . '/assets/javascripts/relatorio-matpat.js') ?>" defer></script>
 </head>
 
 <body class="relatorio-matpat relatorio-pagina-paisagem">
@@ -211,65 +151,23 @@ function quickQuery($query, $parametro, $column)
 				<div class="tab-content">
 
 					<?php
-                    $filtros = [];
-                    if (in_array($post[0], ['entrada', 'saida'], true)) {
-                        $entrada = $post[0] === 'entrada';
-                        $filtros[$entrada ? 'Origem' : 'Destino'] = $post[1]
-                            ? ($entrada
-                                ? quickQuery('SELECT nome_origem FROM origem WHERE id_origem = :id', [':id' => $post[1]], 'nome_origem')
-                                : quickQuery('SELECT nome_destino FROM destino WHERE id_destino = :id', [':id' => $post[1]], 'nome_destino'))
-                            : ($entrada ? 'Todas' : 'Todos');
-                        $nomesTipos = [];
-                        foreach ($entrada ? $tiposEntrada : $tiposSaida as $idTipo) {
-                            $nomesTipos[] = quickQuery('SELECT descricao FROM ' . ($entrada ? 'tipo_entrada' : 'tipo_saida') . ' WHERE id_tipo = :id', [':id' => $idTipo], 'descricao') ?? ('Tipo #' . $idTipo);
-                        }
-                        $filtros[$entrada ? 'Tipos de entrada' : 'Tipos de saída'] = $nomesTipos ? implode(', ', $nomesTipos) : 'Todos';
-                        $filtros['Responsável'] = $post[3]
-                            ? quickQuery('SELECT nome FROM pessoa WHERE id_pessoa = :id', [':id' => $post[3]], 'nome') : 'Todos';
-                    }
-                    if ($post[0] !== 'estoque') {
-                        if (!empty($post[4]['inicio']) && !empty($post[4]['fim']) && $post[4]['inicio'] > $post[4]['fim']) {
-                            exit('Aviso: A data de início é maior que a data de fim.');
-                        }
-                        $filtros['Período'] = RelatorioMatPat::periodo($post[4]['inicio'], $post[4]['fim']);
-                    }
-                    $filtros['Almoxarifado'] = $post[5]
-                        ? quickQuery('SELECT descricao_almoxarifado FROM almoxarifado WHERE id_almoxarifado = :id', [':id' => $post[5]], 'descricao_almoxarifado') : 'Todos';
-                    if (in_array($post[0], ['estoque', 'requisicao', 'itens_compra'], true)) {
-                        $filtros['Categoria de produto'] = $post[2]
-                            ? quickQuery('SELECT descricao_categoria FROM categoria_produto WHERE id_categoria_produto = :id', [':id' => $post[2]], 'descricao_categoria') : 'Todas';
-                    }
-                    if ($post[0] === 'estoque') {
-                        $filtros['Produtos fora de estoque'] = $post[6] ? 'Mostrar' : 'Ocultar';
-                    }
-                    if (in_array($post[0], ['saida', 'itens_compra'], true)) {
-                        $filtros['Média de saída'] = ['dia' => 'Por dia', 'mes' => 'Por mês', 'ano' => 'Por ano'][$tipoMedia] ?? 'Por dia';
-                    }
-                    if ($post[0] === 'requisicao') {
-                        $filtros['Modelo da requisição'] = $modoRequisicao === 'completo' ? 'Todos os produtos em estoque' : 'Produtos mais movimentados';
-                        if ($modoRequisicao !== 'completo') {
-                            $filtros['Critério'] = 'Saída total igual ou superior a 10 no período selecionado';
-                        }
-                    }
                     ob_start();
                     ?>
-                    <?php if ($_POST['tipo_relatorio'] == 'requisicao') { ?>
+                    <?php if ($tipo == 'requisicao') { ?>
 
-    					<?php $item->displayRequisicao(); ?>
+                    <?php Item::displayRequisicao($itens, $modoRequisicao); ?>
 
 					<?php } else { ?>
-
-					<h4>Resultado</h4>
 
 					<table class="table table-striped">
 						<thead class="thead-dark">
 							<tr>
 								<th scope="col" width="11%">Quantidade</th>
 								<?php
-								if($_POST['tipo_relatorio'] == 'itens_compra'){
+								if($tipo == 'itens_compra'){
 									echo ('<th scope="col" width="14%">Quantidade mínima</th>');
 								}
-								if($_POST['tipo_relatorio'] == 'saida' || $_POST['tipo_relatorio'] == 'itens_compra') {
+								if (in_array($tipo, ['saida', 'estoque', 'itens_compra'], true)) {
 									$labelMedia = [
 										'dia' => 'Média por dia',
 										'mes' => 'Média por mês',
@@ -279,8 +177,11 @@ function quickQuery($query, $parametro, $column)
 									echo ('<th scope="col" width="14%">' . htmlspecialchars($labelMedia[$tipoMedia] ?? 'Média por dia') . '</th>');
 								}?>
 								<th scope="col">Descrição</th>
+								<?php if ($tipo === 'estoque') { ?>
+									<th scope="col">Grupo</th>
+								<?php } ?>
 								<?php
-								if ($_POST['tipo_relatorio'] != 'estoque' && $_POST['tipo_relatorio'] != 'requisicao' && $_POST['tipo_relatorio'] != 'itens_compra') {
+								if ($tipo != 'estoque' && $tipo != 'requisicao' && $tipo != 'itens_compra') {
 									echo ('<th scope="col" width="12%">Tipo</th>');
 									echo ('<th scope="col" width="12%">Data de Registro</th>');
 									echo ('<th scope="col" width="12%">Valor Unitário</th>');
@@ -294,7 +195,7 @@ function quickQuery($query, $parametro, $column)
 						</thead>
 						<tbody>
 							<?php
-							$item->display();
+							Item::display($itens, $tipo, $tipoMedia);
 							?>
 						</tbody>
 					</table>
@@ -306,7 +207,7 @@ function quickQuery($query, $parametro, $column)
                         'estoque' => 'Relatório de Estoque', 'itens_compra' => 'Relatório de Itens de Compra',
                         'requisicao' => 'Ficha de Requisição',
                     ];
-                    $relatorio = new RelatorioMatPat($filtros, $corpoRelatorio, $titulos[$post[0]] ?? 'Relatório', $post[0], trim(($_SESSION['nome'] ?? '') . ' ' . ($_SESSION['sobrenome'] ?? '')));
+                    $relatorio = new RelatorioMatPat($filtros, $corpoRelatorio, $titulos[$tipo] ?? 'Relatório', $tipo, trim(($_SESSION['nome'] ?? '') . ' ' . ($_SESSION['sobrenome'] ?? '')));
                     echo $relatorio->getHtml();
                     ?>
 				</div>

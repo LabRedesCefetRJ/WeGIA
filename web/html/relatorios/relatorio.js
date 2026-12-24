@@ -4,7 +4,7 @@ function changeType(tipo) {
     const entrada = tipo === 'entrada';
     const saida = tipo === 'saida';
     const relatorioProduto = produto || grupo;
-    const usaPeriodo = entrada || saida || tipo === 'requisicao' || tipo === 'itens_compra';
+    const usaPeriodo = entrada || saida || tipo === 'estoque' || tipo === 'requisicao' || tipo === 'itens_compra';
 
     const campos = {
         per: usaPeriodo,
@@ -18,6 +18,7 @@ function changeType(tipo) {
         gerar: !relatorioProduto,
         gerar3: false,
         per2: relatorioProduto,
+        'media-produto': produto,
         almoxarifado2: relatorioProduto,
         gerar2: relatorioProduto,
         produto,
@@ -34,6 +35,7 @@ function changeType(tipo) {
     document.getElementById('tipoSaidaSelect').disabled = !saida;
     document.getElementById('tiposSaidaValores').disabled = !saida;
 
+    document.getElementById('mediaProduto').disabled = !produto;
     document.getElementById('produtoSelect').required = produto;
     document.getElementById('grupoSelect').required = grupo;
 

@@ -60,7 +60,7 @@ class RelatorioMatPat
         return 'Todo o período';
     }
 
-    private function renderizar()
+    private function renderizar($tela = false)
     {
         $html = '<article class="relatorio-documento relatorio-' . self::escapar($this->tipo) . '">';
         $html .= '<header class="relatorio-cabecalho">';
@@ -77,7 +77,22 @@ class RelatorioMatPat
             }
             $html .= '</dl></section>';
         }
-        return $html . '<div class="relatorio-conteudo">' . $this->body . '</div></article>';
+        $html .= '<div class="relatorio-conteudo">';
+        if (in_array($this->tipo, ['entrada', 'saida', 'estoque', 'itens_compra', 'grupo'], true)) {
+            $html .= '<div class="relatorio-resultados">';
+            if ($this->tipo !== 'grupo') {
+                $html .= '<h4>Resultado</h4>';
+            }
+            if ($tela) {
+                $html .= '<label class="relatorio-pesquisa print-hide"><i class="fa fa-search" aria-hidden="true"></i> Buscar'
+                    . '<input type="search" class="form-control relatorio-busca" placeholder="Pesquisar no relatório"></label>';
+            }
+            $html .= '</div>';
+            if ($tela) {
+                $html .= '<div role="status" class="relatorio-resultado print-hide"></div>';
+            }
+        }
+        return $html . $this->body . '</div></article>';
     }
 
     public function getPrinter()
@@ -88,6 +103,6 @@ class RelatorioMatPat
     public function getHtml()
     {
         return '<div class="relatorio-tela"><div class="relatorio-acoes print-hide"><button type="button" class="btn btn-default" onclick="window.print()">Imprimir</button></div>'
-            . $this->renderizar() . '</div><template class="relatorio-template">' . $this->getPrinter() . '</template>';
+            . $this->renderizar(true) . '</div><template class="relatorio-template">' . $this->getPrinter() . '</template>';
     }
 }
