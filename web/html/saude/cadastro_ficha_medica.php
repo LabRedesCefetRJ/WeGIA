@@ -129,6 +129,13 @@ foreach($nome_funcionario as $va2)
 
 require_once ROOT."/controle/SaudeControle.php";
 require_once ROOT."/html/personalizacao_display.php";
+
+require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'controle' . DIRECTORY_SEPARATOR . 'AtendimentoPacienteControle.php';
+
+$atendimentoPacienteControle = new AtendimentoPacienteControle();
+
+$medtiposmedicacoes = $atendimentoPacienteControle->listarTipoMedicacao();
+$medtiposuso = $atendimentoPacienteControle->listarTipoUsoMedicacao();
 ?>
 
 <!DOCTYPE html>
@@ -315,6 +322,38 @@ require_once ROOT."/html/personalizacao_display.php";
         .col-md-3 {
             width: 10%;
         }
+
+        #panel-medicacoes-anteriores .col-md-3 {
+            width: 25%;
+            padding-left: 15px;
+            padding-right: 15px;
+        }
+
+        #panel-medicacoes-anteriores .col-md-6,
+        #panel-medicacoes-anteriores .col-md-8 {
+            padding-left: 15px;
+            padding-right: 15px;
+        }
+
+        #panel-medicacoes-anteriores .horario-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        #panel-medicacoes-anteriores .horario-item input[type="time"] {
+            max-width: 180px;
+        }
+
+        #panel-medicacoes-anteriores .btn-horario {
+            flex-shrink: 0;
+            padding: 6px 12px;
+        }
+
+        #panel-medicacoes-anteriores .form-group {
+            margin-bottom: 15px;
+        }
     </style>
 </head>
 
@@ -400,12 +439,131 @@ require_once ROOT."/html/personalizacao_display.php";
                                                     <textarea cols='30' rows='5' required id='despacho' name='texto' class='form-control'></textarea>
                                                 </div>
                                             </div>
+
+                                            <section class="panel" id="panel-medicacoes-anteriores">
+                                                <header class="panel-heading">
+                                                    <div class="panel-actions">
+                                                        <a href="#" class="fa fa-caret-down"></a>
+                                                    </div>
+                                                    <h2 class="panel-title">Medicações de uso anterior</h2>
+                                                </header>
+                                                <div class="panel-body">
+                                                    <h5>Medicações que o paciente já fazia uso antes de entrar na instituição</h5>
+
+                                                    <div class="form-group" id="primeira_medicacao">
+                                                        <div class="form-group">
+                                                            <label class="col-md-3 control-label" for="tipo_medicacao">
+                                                                Tipo Medicação:<sup class="obrig">*</sup>
+                                                            </label>
+                                                            <div class="col-md-6">
+                                                                <select class="form-control input-lg mb-md" name="tipo_medicacao_ficha" id="tipo_medicacao" onchange="return exibir_campos()">
+                                                                    <option value="" selected>Selecionar</option>
+                                                                    <?php foreach ($medtiposmedicacoes as $medtipomedicacao): ?>
+                                                                        <option value="<?= htmlspecialchars((string) $medtipomedicacao['id_tipo_medicacao'], ENT_QUOTES, 'UTF-8') ?>">
+                                                                            <?= htmlspecialchars($medtipomedicacao['descricao'], ENT_QUOTES, 'UTF-8') ?>
+                                                                        </option>
+                                                                    <?php endforeach; ?>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <label class="col-md-3 control-label" for="inputSuccess">Medicamento:<sup class="obrig">*</sup></label>
+                                                        <div class="col-md-8">
+                                                            <input type="text" class="form-control" name="nome_medicacao" id="nome_medicacao">
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="form-group">
+                                                        <label class="col-md-3 control-label" for="profileCompany">Dosagem:<sup class="obrig">*</sup></label>
+                                                        <div class="col-md-8">
+                                                            <input type="text" class="form-control" name="dosagem_ficha" id="dosagem">
+                                                        </div>
+                                                    </div>
+
+                                                    <div id="campos-med-comum" style="display: none">
+                                                        <div class="form-group">
+                                                            <label class="col-md-3 control-label">Horários:<sup class="obrig">*</sup></label>
+                                                            <div class="col-md-8" id="container_horarios_atd" style="overflow:visible;">
+                                                                <div class="horario-item">
+                                                                    <input type="time" class="form-control horario_medicacao_atd" name="horario_medicacao[]">
+                                                                    <button type="button" class="btn btn-success btn-horario" id="btn_add_horario_atd" title="Adicionar horário"><i class="fas fa-plus"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="form-group">
+                                                            <label class="col-md-3 control-label" for="profileCompany">Duração:</label>
+                                                            <div class="col-md-8">
+                                                                <input type="text" class="form-control" name="duracao_medicacao" id="duracao_medicacao">
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="form-group">
+                                                            <label class="col-md-3 control-label" for="tipo_uso_medicacao">
+                                                                Tipo de Uso:<sup class="obrig">*</sup>
+                                                            </label>
+                                                            <div class="col-md-6">
+                                                                <select class="form-control input-lg mb-md" name="tipo_uso_medicacao" id="tipo_uso_medicacao" onchange="return solicitar_data_termino()">
+                                                                    <option value="" selected disabled>Selecionar</option>
+                                                                    <?php foreach ($medtiposuso as $medtipouso): ?>
+                                                                        <option value="<?= htmlspecialchars((string) $medtipouso['id_tipo_uso'], ENT_QUOTES, 'UTF-8') ?>">
+                                                                            <?= strtoupper(htmlspecialchars($medtipouso['descricao'], ENT_QUOTES, 'UTF-8')) ?>
+                                                                        </option>
+                                                                    <?php endforeach; ?>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="form-group" id="data_termino_med" style="display: none">
+                                                        <div class="form-group">
+                                                            <label class="col-md-3 control-label" for="data_termino_medicacao">
+                                                                Data Término:<sup class="obrig">*</sup>
+                                                            </label>
+                                                            <div class="col-md-6">
+                                                                <input type="date" placeholder="dd/mm/aaaa" maxlength="10" class="form-control" name="data_termino" id="data_termino_medicacao" min="<?php echo date('Y-m-d'); ?>" value="">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <br>
+                                                    <div id="mensagem-medicacao" class="alert alert-danger alert-dismissible" role="alert" style="display: none;">
+                                                        <button type="button" class="close" aria-label="Fechar" onclick="ocultarMensagemMedicacao(); return false;">
+                                                            <span aria-hidden="true">&times;</span>
+                                                        </button>
+                                                        <span id="mensagem-medicacao-texto"></span>
+                                                    </div>
+                                                    <br>
+                                                    <button type="button" class="btn btn-success" id="botao">Cadastrar medicação</button>
+
+                                                    <br>
+                                                    <hr class="dotted short">
+                                                    <div class="table-responsive">
+                                                        <table class="table table-bordered table-striped mb-none" id="tabmed">
+                                                            <thead>
+                                                                <tr style="font-size:15px;">
+                                                                    <th>Tipo Medicação</th>
+                                                                    <th>Medicação</th>
+                                                                    <th>Dosagem</th>
+                                                                    <th>Horário</th>
+                                                                    <th>Duração</th>
+                                                                    <th>Tipo de Uso</th>
+                                                                    <th>Data de Término</th>
+                                                                    <th>Ação</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody style="font-size:15px">
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </section>
                                             <br>
                                             <div class="panel-footer">
                                                 <div class='row'>
                                                     <div class="col-md-9 col-md-offset-3">
                                                         <input type="hidden" name="nomeClasse" value="SaudeControle">
                                                         <input type="hidden" name="metodo" value="incluir">
+                                                        <input type="hidden" name="medicacoes_anteriores" value="[]">
                                                         <input id="enviar" type="submit" class="btn btn-primary" value="Enviar">
                                                     </div>
                                                 </div>
@@ -413,16 +571,15 @@ require_once ROOT."/html/personalizacao_display.php";
                                             </div>
                                         </div>
                                     </section>
-                                </div>      <!-- </form> -->
+                                </div>
                             </div> 
                         </div>
                     </div>
                 </div>
-                <!-- </div> -->
             
             </section>
         </div>
-    </section><!--section do body-->
+    </section>
     <?php
           $nomesCertos = json_encode($nomesCertos);
           $nomesCertos2 = json_encode($nomesCertos2);
@@ -449,6 +606,296 @@ require_once ROOT."/html/personalizacao_display.php";
             $("#clicado").show();
         }
 
+    </script>
+
+    <script>
+        let _mensagemMedicacaoTimer = null;
+
+        function mostrarMensagemMedicacao(mensagem, tipo = "danger") {
+            const alerta = document.getElementById("mensagem-medicacao");
+            const texto = document.getElementById("mensagem-medicacao-texto");
+            if (!alerta || !texto) return;
+            clearTimeout(_mensagemMedicacaoTimer);
+            alerta.classList.remove("alert-success", "alert-danger", "alert-warning");
+            alerta.classList.add("alert-" + tipo);
+            texto.textContent = mensagem;
+            alerta.style.display = "block";
+            alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+            _mensagemMedicacaoTimer = setTimeout(ocultarMensagemMedicacao, 10000);
+        }
+
+        function ocultarMensagemMedicacao() {
+            clearTimeout(_mensagemMedicacaoTimer);
+            const alerta = document.getElementById("mensagem-medicacao");
+            if (alerta) alerta.style.display = "none";
+        }
+
+        function exibir_campos() {
+            const tipoMedicacao = document.getElementById('tipo_medicacao')?.value;
+            const camposComuns = document.getElementById('campos-med-comum');
+
+            const inputDuracao = document.getElementById('duracao_medicacao');
+            const selectTipoUso = document.getElementById('tipo_uso_medicacao');
+
+            if (!camposComuns || !inputDuracao || !selectTipoUso) {
+                return;
+            }
+
+            // Tipo 1 = SOS: não exige horários, duração ou tipo de uso.
+            const exigeHorarios = tipoMedicacao !== "" && Number(tipoMedicacao) !== 1;
+
+            camposComuns.style.display = exigeHorarios ? 'block' : 'none';
+
+            document.querySelectorAll('.horario_medicacao_atd').forEach(input => {
+                input.required = exigeHorarios;
+
+                if (!exigeHorarios) {
+                    input.value = '';
+                }
+            });
+
+            // Duração é sempre opcional.
+            inputDuracao.required = false;
+            selectTipoUso.required = exigeHorarios;
+
+            if (!exigeHorarios) {
+                inputDuracao.value = '';
+                selectTipoUso.value = '';
+            }
+
+            solicitar_data_termino();
+        }
+
+        function solicitar_data_termino() {
+            const tipoMedicacao = document.getElementById('tipo_medicacao')?.value;
+            const tipoUso = document.getElementById('tipo_uso_medicacao')?.value;
+            const divDataTermino = document.getElementById('data_termino_med');
+            const inputDataTermino = document.getElementById('data_termino_medicacao');
+
+            if (!divDataTermino || !inputDataTermino) {
+                return;
+            }
+
+            // Tipo de uso 1 = Contínuo, não tem data de término.
+            const exigeDataTermino = tipoMedicacao !== "" && tipoMedicacao > 1 && tipoUso !== "" && tipoUso !== "1";
+
+            divDataTermino.style.display = exigeDataTermino ? 'block' : 'none';
+            inputDataTermino.required = exigeDataTermino;
+
+            if (!exigeDataTermino) {
+                inputDataTermino.value = '';
+            }
+        }
+
+        function adicionarCampoHorario() {
+            const container = document.getElementById('container_horarios_atd');
+
+            if (!container) {
+                return;
+            }
+
+            const div = document.createElement('div');
+            div.className = 'horario-item';
+
+            div.innerHTML = `
+                <input type="time" class="form-control horario_medicacao_atd" name="horario_medicacao[]">
+                <button type="button" class="btn btn-danger btn-horario remover-horario-atd" title="Remover horário">
+                    <i class="fas fa-minus"></i>
+                </button>
+            `;
+
+            container.appendChild(div);
+        }
+
+        $(function() {
+            function lerCamposMedicacao() {
+                const horarios = Array.from(document.querySelectorAll('.horario_medicacao_atd'))
+                    .map(input => input.value.trim())
+                    .filter(horario => horario !== "");
+
+                return {
+                    id_tipo_medicacao: $("#tipo_medicacao").val() || "",
+                    tipo_medicacao_descricao: $("#tipo_medicacao option:selected").text(),
+                    nome_medicacao: $("#nome_medicacao").val().trim(),
+                    dosagem: $("#dosagem").val().trim(),
+                    horarios: horarios,
+                    tempo: $("#duracao_medicacao").val().trim(),
+                    id_tipo_uso: $("#tipo_uso_medicacao").val() || "",
+                    tipo_uso_descricao: $("#tipo_uso_medicacao option:selected").text(),
+                    data_termino: $("#data_termino_medicacao").val() || ""
+                };
+            }
+
+            function limparCamposMedicacao() {
+                $("#tipo_medicacao").val("");
+                $("#nome_medicacao").val("");
+                $("#dosagem").val("");
+                $("#duracao_medicacao").val("");
+                $("#tipo_uso_medicacao").val("");
+                $("#data_termino_medicacao").val("");
+
+                // Restaura a exibição inicial dos campos.
+                exibir_campos();
+
+                const container = document.getElementById('container_horarios_atd');
+                container.innerHTML = `
+                    <div class="horario-item">
+                        <input type="time" class="form-control horario_medicacao_atd" name="horario_medicacao[]">
+                        <button type="button" class="btn btn-success btn-horario" id="btn_add_horario_atd" title="Adicionar horário"><i class="fas fa-plus"></i></button>
+                    </div>`;
+                container.querySelector('#btn_add_horario_atd').addEventListener('click', adicionarCampoHorario);
+            }
+
+            function camposObrigatoriosPreenchidos(medicacao) {
+                return (
+                    medicacao.id_tipo_medicacao !== "" &&
+                    medicacao.nome_medicacao !== "" &&
+                    medicacao.dosagem !== ""
+                );
+            }
+
+            function possuiHorarioDuplicado(horarios) {
+                const horariosJaInformados = new Set();
+                return horarios.some(horario => {
+                    if (horariosJaInformados.has(horario)) {
+                        return true;
+                    }
+                    horariosJaInformados.add(horario);
+                    return false;
+                });
+            }
+
+            function todosCamposMedicacaoPreenchidos(medicacao) {
+                const camposBasicosPreenchidos =
+                    medicacao.id_tipo_medicacao !== "" &&
+                    medicacao.nome_medicacao !== "" &&
+                    medicacao.dosagem !== "" &&
+                    medicacao.horarios.length > 0 &&
+                    medicacao.id_tipo_uso !== "";
+
+                if (!camposBasicosPreenchidos) {
+                    return false;
+                }
+
+                if (Number(medicacao.id_tipo_uso) !== 1 && medicacao.data_termino === "") {
+                    return false;
+                }
+
+                return true;
+            }
+
+            function algumCampoMedicacaoPreenchido(medicacao) {
+                return (
+                    medicacao.id_tipo_medicacao !== "" ||
+                    medicacao.nome_medicacao !== "" ||
+                    medicacao.dosagem !== "" ||
+                    medicacao.horarios.length > 0 ||
+                    medicacao.tempo !== "" ||
+                    medicacao.id_tipo_uso !== "" ||
+                    medicacao.data_termino !== ""
+                );
+            }
+
+            function adicionarLinhaMedicacao(medicacao) {
+                const horarioTexto = medicacao.horarios.join(", ");
+
+                $("#tabmed tbody").append(
+                    $("<tr>")
+                        .addClass("tabmed")
+                        .data("medicacao", {
+                            id_tipo_medicacao: medicacao.id_tipo_medicacao,
+                            nome_medicacao: medicacao.nome_medicacao,
+                            dosagem: medicacao.dosagem,
+                            horarios: medicacao.horarios,
+                            tempo: medicacao.tempo,
+                            id_tipo_uso: medicacao.id_tipo_uso,
+                            data_termino: medicacao.data_termino
+                        })
+                        .append($("<td>").text(medicacao.tipo_medicacao_descricao))
+                        .append($("<td>").text(medicacao.nome_medicacao))
+                        .append($("<td>").text(medicacao.dosagem))
+                        .append($("<td>").text(horarioTexto))
+                        .append($("<td>").text(medicacao.tempo))
+                        .append($("<td>").text(medicacao.tipo_uso_descricao))
+                        .append($("<td>").text(medicacao.data_termino))
+                        .append(
+                            $("<td style='display: flex; justify-content: space-evenly;'>").append(
+                                $("<button type='button' class='btn btn-danger'><i class='fas fa-trash-alt'></i></button>")
+                            )
+                        )
+                );
+            }
+
+            function atualizarAcervoInputPelaTabela() {
+                const tabelaMedicacao = [];
+
+                $("#tabmed tbody tr.tabmed").each(function() {
+                    const medicacao = $(this).data("medicacao");
+
+                    if (medicacao) {
+                        tabelaMedicacao.push(medicacao);
+                    }
+                });
+
+                $("input[name=medicacoes_anteriores]").val(JSON.stringify(tabelaMedicacao));
+
+                return tabelaMedicacao;
+            }
+
+            document.getElementById('btn_add_horario_atd').addEventListener('click', adicionarCampoHorario);
+
+            document.getElementById('container_horarios_atd').addEventListener('click', function(e) {
+                const btn = e.target.closest('.remover-horario-atd');
+                if (btn) {
+                    btn.closest('.horario-item').remove();
+                }
+            });
+
+            $("#botao").on("click", function() {
+                const medicacao = lerCamposMedicacao();
+
+                if (Number(medicacao.id_tipo_medicacao) !== 1 && possuiHorarioDuplicado(medicacao.horarios)) {
+                    mostrarMensagemMedicacao("Não é possível cadastrar horários repetidos para a mesma medicação.", "danger");
+                    return;
+                }
+
+                if (!camposObrigatoriosPreenchidos(medicacao)) {
+                    mostrarMensagemMedicacao("Por favor, informe a medicação corretamente!", "danger");
+                    return;
+                }
+
+                if (Number(medicacao.id_tipo_medicacao) !== 1) {
+                    if (!todosCamposMedicacaoPreenchidos(medicacao)) {
+                        mostrarMensagemMedicacao("Por favor, informe a medicação corretamente!", "danger");
+                        return;
+                    }
+
+                }
+
+                adicionarLinhaMedicacao(medicacao);
+                limparCamposMedicacao();
+                atualizarAcervoInputPelaTabela();
+            });
+
+            $("#tabmed").on("click", "button", function(e) {
+                e.preventDefault();
+                $(this).closest("tr").remove();
+                atualizarAcervoInputPelaTabela();
+            });
+
+            $("#doc").on("submit", function(e) {
+                // Garante que nada ficou digitado mas não adicionado na tabela.
+                const medicacaoDigitada = lerCamposMedicacao();
+
+                if (algumCampoMedicacaoPreenchido(medicacaoDigitada)) {
+                    e.preventDefault();
+                    mostrarMensagemFichaMedica('Para incluir esta medicação, clique em "Cadastrar medicação" antes de enviar o cadastro.', "danger");
+                    return;
+                }
+
+                atualizarAcervoInputPelaTabela();
+            });
+        });
     </script>
         
     <!-- end: page -->
