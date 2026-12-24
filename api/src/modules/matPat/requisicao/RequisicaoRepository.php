@@ -237,7 +237,7 @@ class RequisicaoRepository
         $idTipo = $stmt->fetchColumn();
         if ($idTipo === false) {
             $movimento = $tabela === 'tipo_entrada' ? 'entrada' : 'saída';
-            throw new \DomainException("Cadastre o tipo de {$movimento} Troca para registrar a transferência.");
+            throw new \DomainException("Cadastre o tipo de {$movimento} Troca para registrar a transferência.", 409);
         }
 
         return (int) $idTipo;

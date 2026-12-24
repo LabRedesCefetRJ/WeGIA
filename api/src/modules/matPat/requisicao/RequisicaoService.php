@@ -82,7 +82,7 @@ class RequisicaoService implements RequisicaoServiceInterface
         }
 
         if ($requisicao['status'] !== 'pendente') {
-            throw new DomainException('Somente requisições pendentes podem ser editadas ou excluídas.');
+            throw new DomainException('Somente requisições pendentes podem ser editadas ou excluídas.', 409);
         }
 
         return $requisicao;
@@ -116,11 +116,11 @@ class RequisicaoService implements RequisicaoServiceInterface
             }
 
             if (($dados['acao'] ?? 'entregar') !== 'entregar') {
-                throw new InvalidArgumentException('Ação de atendimento inválida.');
+                throw new InvalidArgumentException('Ação de atendimento inválida.', 400);
             }
 
             if ($requisicao['status'] !== 'pendente') {
-                throw new DomainException('Esta requisição já foi finalizada.');
+                throw new DomainException('Esta requisição já foi finalizada.', 409);
             }
 
             $resultado = $this->confirmarEntrega($requisicao, $idPessoa, $dados);
@@ -154,13 +154,13 @@ class RequisicaoService implements RequisicaoServiceInterface
 
         $idDestino = $requisicao['id_almoxarifado_destino'];
         if ($idDestino === null && !$idTipo) {
-            throw new InvalidArgumentException('Informe o tipo de saída.');
+            throw new InvalidArgumentException('Informe o tipo de saída.', 400);
         }
         if (!is_array($quantidades) || !$itens || count($itens) !== count($quantidades)) {
-            throw new InvalidArgumentException('Informe a quantidade entregue de cada produto.');
+            throw new InvalidArgumentException('Informe a quantidade entregue de cada produto.', 400);
         }
         if ($idDestino !== null && !$this->requisicoes->almoxarifadosAtivos((int) $requisicao['id_almoxarifado'], (int) $idDestino)) {
-            throw new DomainException('Os almoxarifados de origem e destino precisam estar ativos para transferir produtos.');
+            throw new DomainException('Os almoxarifados de origem e destino precisam estar ativos para transferir produtos.', 409);
         }
 
         $estoque = $this->requisicoes->bloquearEstoque(
@@ -174,7 +174,7 @@ class RequisicaoService implements RequisicaoServiceInterface
             $quantidade = ItemRequisicao::validarEntrega($quantidades[$idItem] ?? null, $solicitada);
 
             if ($quantidade > max(0, (int) ($estoque[$item['id_produto']] ?? 0))) {
-                throw new DomainException('O estoque mudou e é insuficiente para a entrega informada.');
+                throw new DomainException('O estoque mudou e é insuficiente para a entrega informada.', 409);
             }
 
             $quantidades[$idItem] = $quantidade;
@@ -184,12 +184,12 @@ class RequisicaoService implements RequisicaoServiceInterface
         }
 
         if (max($quantidades) === 0) {
-            throw new InvalidArgumentException('Informe uma quantidade entregue maior que zero para pelo menos um produto.');
+            throw new InvalidArgumentException('Informe uma quantidade entregue maior que zero para pelo menos um produto.', 400);
         }
 
         $idSaida = $this->requisicoes->registrarSaida($requisicao, $idPessoa, $idTipo ?: null);
         if ($idSaida === null) {
-            throw new InvalidArgumentException('Tipo de saída inválido.');
+            throw new InvalidArgumentException('Tipo de saída inválido.', 400);
         }
 
         $idEntrada = $idDestino === null ? null : $this->requisicoes->registrarEntrada(
@@ -265,15 +265,15 @@ class RequisicaoService implements RequisicaoServiceInterface
         $idAlmoxarifado = $this->inteiroPositivo($dados['id_almoxarifado'] ?? null);
 
         if (!$idDestino || $idDestino === $idAlmoxarifado) {
-            throw new InvalidArgumentException('Selecione um almoxarifado de destino diferente do almoxarifado de origem.');
+            throw new InvalidArgumentException('Selecione um almoxarifado de destino diferente do almoxarifado de origem.', 400);
         }
 
         if (!$idAlmoxarifado) {
-            throw new InvalidArgumentException('Almoxarifado inválido.');
+            throw new InvalidArgumentException('Almoxarifado inválido.', 400);
         }
 
         if (!is_array($dados['itens'] ?? null)) {
-            throw new InvalidArgumentException('A lista de produtos é inválida.');
+            throw new InvalidArgumentException('A lista de produtos é inválida.', 400);
         }
 
         $itens = $this->validarItens($dados['itens']);
@@ -298,18 +298,18 @@ class RequisicaoService implements RequisicaoServiceInterface
             $requisicao->setDataEntregaDesejada($dataEntregaDesejada);
 
             if (!$this->requisicoes->almoxarifadosAtivos($idAlmoxarifado, $idDestino)) {
-                throw new InvalidArgumentException('Selecione almoxarifados ativos para a origem e o destino.');
+                throw new InvalidArgumentException('Selecione almoxarifados ativos para a origem e o destino.', 400);
             }
 
             $estoque = $this->requisicoes->listarEstoque($idAlmoxarifado);
             foreach ($itens as $item) {
                 $idProduto = $item['id_produto'];
                 if (!array_key_exists($idProduto, $estoque)) {
-                    throw new InvalidArgumentException('Produto sem estoque no almoxarifado selecionado.');
+                    throw new InvalidArgumentException('Produto sem estoque no almoxarifado selecionado.', 400);
                 }
 
                 if ((int) $estoque[$idProduto] < $item['qtd_solicitada']) {
-                    throw new InvalidArgumentException('Quantidade solicitada maior que o estoque disponível.');
+                    throw new InvalidArgumentException('Quantidade solicitada maior que o estoque disponível.', 400);
                 }
             }
 
@@ -324,7 +324,7 @@ class RequisicaoService implements RequisicaoServiceInterface
             foreach ($itens as $item) {
                 $registro = new ItemRequisicao($idRequisicao, $item['id_produto'], $item['qtd_solicitada']);
                 if ($this->itens->incluir($registro, $idSolicitante) === null) {
-                    throw new RuntimeException('Erro ao cadastrar item da requisição.');
+                    throw new RuntimeException('Erro ao cadastrar item da requisição.', 500);
                 }
             }
 
@@ -382,7 +382,7 @@ class RequisicaoService implements RequisicaoServiceInterface
     {
         if ($itens === [] || !array_is_list($itens)) {
             throw new InvalidArgumentException(
-                'A requisição precisa ter pelo menos um produto.'
+                'A requisição precisa ter pelo menos um produto.', 400
             );
         }
 
@@ -392,7 +392,7 @@ class RequisicaoService implements RequisicaoServiceInterface
         foreach ($itens as $item) {
             if (!is_array($item)) {
                 throw new InvalidArgumentException(
-                    'Formato de item inválido.'
+                    'Formato de item inválido.', 400
                 );
             }
 
@@ -402,13 +402,13 @@ class RequisicaoService implements RequisicaoServiceInterface
 
             if (!$idProduto || $idProduto < 1) {
                 throw new InvalidArgumentException(
-                    'Produto inválido.'
+                    'Produto inválido.', 400
                 );
             }
 
             if (isset($produtosEncontrados[$idProduto])) {
                 throw new InvalidArgumentException(
-                    'Produto duplicado na requisição.'
+                    'Produto duplicado na requisição.', 400
                 );
             }
 
