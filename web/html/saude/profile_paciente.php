@@ -277,7 +277,7 @@ try {
 
 <script>
   function ajustarLarguraEditores() {
-    ['despacho', 'despacho_evolucao', 'prontuario'].forEach(function(id) {
+    ['despacho', 'prontuario'].forEach(function(id) {
       const instancia = CKEDITOR.instances[id];
       if (instancia && instancia.container) {
         instancia.container.setStyle('width', '100%');
@@ -400,24 +400,10 @@ try {
       e.cancel();
     });
 
-
-
     editor.on('instanceReady', function() {
       ajustarLarguraEditores();
       ajustarEspacamentoConteudoEditor(editor);
     });
-
-    if (!CKEDITOR.instances.despacho_evolucao) {
-      var editorEvolucao = CKEDITOR.replace('despacho_evolucao', {
-        width: '100%',
-        resize_enabled: false,
-        toolbarCanCollapse: false
-      });
-      editorEvolucao.on('instanceReady', function() {
-        ajustarLarguraEditores();
-        ajustarEspacamentoConteudoEditor(editorEvolucao);
-      });
-    }
 
     $(document).on('shown.bs.tab', 'a[data-toggle="tab"]', function() {
       ajustarLarguraEditores();
@@ -472,14 +458,6 @@ try {
     min-height: 320px;
   }
 
-  #cke_despacho_evolucao {
-    margin-bottom: 15px;
-  }
-
-  #cke_despacho_evolucao .cke_contents {
-    min-height: 320px;
-  }
-
   #cke_prontuario {
     margin-bottom: 15px;
   }
@@ -526,7 +504,12 @@ try {
 </style>
 
 
+<!DOCTYPE html>
+<html class="fixed">
+
+<head>
   <!-- Basic -->
+  <meta charset="UTF-8">
   <title>Informações paciente</title>
   <!-- Mobile Metas -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -718,12 +701,14 @@ try {
       gerar_alergia();
     }
 
-    function criarCelulaDescricaoLimitada(conteudo, isHtml = false) {
-      const celula = $("<td style='vertical-align: middle;'>");
-      const descricao = $("<div class='descricao-tabela-limitada'>");
-      if (isHtml) descricao.html(conteudo || "");
-      else descricao.text(conteudo || "");
-      return celula.append(descricao);
+    const LIMITE_CARACTERES = 30;
+
+    function truncarTexto(texto, limite = LIMITE_CARACTERES) {
+      texto = String(texto || "");
+      if (texto.length <= limite) {
+        return { texto: texto, truncado: false };
+      }
+      return { texto: texto.slice(0, limite).trimEnd() + "...", truncado: true };
     }
 
     function criarCelulaTruncada(conteudoCompleto, isHtml = false, aoClicar = null, expandirAoClicar = true) {
@@ -851,10 +836,6 @@ try {
 
       aplicarFiltroHistoricoAtendimento();
     });
-
-    // registros de evolucao (aba evolucao)
-    // A listagem será implementada futuramente com DAO e controller próprios,
-    // buscando dados de tabelas específicas de evolução.
 
     function aplicarFiltroHistoricoAtendimento() {
       const filtro = document.getElementById("filtro-historico-atendimento");
@@ -1335,15 +1316,22 @@ try {
       white-space: nowrap;
     }
 
-    /* Limita visualmente descrições longas nas tabelas do histórico e evolução. */
-    .tabela-texto-limitado .descricao-tabela-limitada {
-      max-width: 100%;
-      overflow: hidden;
+    /* Texto truncado com reticências */
+    .texto-truncado {
       display: -webkit-box;
-      -webkit-line-clamp: 4;
-      line-clamp: 4;
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
       -webkit-box-orient: vertical;
+      overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .texto-truncado.expandido {
+      display: block;
+      -webkit-line-clamp: unset;
+      line-clamp: unset;
+      overflow: visible;
     }
 
     @media (max-width: 767px) {
@@ -1412,7 +1400,7 @@ try {
 
   </style>
 
-  <link rel="stylesheet" href="../../css/saude/profile_paciente.css">
+<link rel="stylesheet" href="../../css/saude/profile_paciente.css">
 
 </head>
 
@@ -2382,11 +2370,7 @@ try {
                       <div class="form-group">
                         <hr class="dotted short">
                         <div class="table-responsive">
-<<<<<<< HEAD
                           <table class="table table-bordered table-striped mb-none tabela-cards-mobile">
-=======
-                          <table class="table table-bordered table-striped mb-none tabela-texto-limitado">
->>>>>>> origin/pre-release-4.4.0
                             <thead>
                               <tr style="font-size:15px;">
                                 <th>Data do atendimento</th>
@@ -2696,8 +2680,7 @@ try {
                     </div>
                   </div>
                 </div>
-
-                <?php
+<?php
                 define('PROFILE_PACIENTE_EVOLUCAO_PARCIAL', true);
                 require __DIR__ . '/profile_paciente_evolucao.php';
                 ?>
@@ -4283,21 +4266,21 @@ try {
         carregarDocumentosParaDownload(<?= (int)$id_fichamedica ?>);
       });
 
+
+
       var editor2 = CKEDITOR.replace('prontuario', {
         readOnly: true,
-        width: '100%',
-        resize_enabled: false,
-        toolbarCanCollapse: false
-      });
-
-      editor2.on('instanceReady', function() {
-        ajustarLarguraEditores();
-        ajustarEspacamentoConteudoEditor(editor2);
+        width: '100%'
       });
 
       editor2.on('required', function(e) {
         mostrarMensagemProntuario("Por favor, informe a descrição!", "danger");
         e.cancel();
+      });
+
+      editor2.on('instanceReady', function() {
+        ajustarLarguraEditores();
+        ajustarEspacamentoConteudoEditor(editor2);
       });
 
 
