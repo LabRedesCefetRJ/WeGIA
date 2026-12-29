@@ -33,13 +33,12 @@ function adicionarTurma() {
                 $('#nova_turma_descricao').val('');
                 recarregarListaTurmas();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         }
     });
@@ -63,12 +62,11 @@ function removerTurma(id_turma) {
             if (response.success) {
                 recarregarListaTurmas();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }
@@ -87,7 +85,9 @@ function recarregarListaTurmas() {
             tabelaTurmas.clear();
             if (response.success && response.data) {
                 $.each(response.data, function(i, turma) {
-                    const descricao = turma.descricao || '--';
+                    // Os textos vêm gravados com entidades HTML; decodifica antes de escapar
+                    const nome      = WegiaTexto.decodificar(turma.nome);
+                    const descricao = WegiaTexto.decodificar(turma.descricao) || '--';
                     const turmaId = parseInt(turma.id_turma, 10);
                     if(!Number.isFinite(turmaId)){
                         return;
@@ -104,7 +104,7 @@ function recarregarListaTurmas() {
                         '<i class="fa fa-trash"></i></button>';
 
                     tabelaTurmas.row.add([
-                        escapeHtml(turma.nome),
+                        escapeHtml(nome),
                         escapeHtml(descricao),
                         acoes
                     ]).nodes().to$().attr('id', 'turma-' + turmaId);

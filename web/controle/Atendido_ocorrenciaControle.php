@@ -266,14 +266,10 @@ class Atendido_ocorrenciaControle
 	public function listarUm()
 	{
 		extract($_REQUEST);
-		$cache = new Cache();
-		$inf = $cache->read($id);
-
+		// Sem cache: a chave era só o id e sobrescrevia o cache do perfil do
+		// atendido com o mesmo número (issue #1601).
 		$atendido_ocorrenciaDAO = new Atendido_ocorrenciaDAO();
-		$inf = $atendido_ocorrenciaDAO->listar($id);
-
-		$_SESSION['atendido_ocorrencia'] = $inf;
-		$cache->save($id, $inf, '15 seconds');
+		$_SESSION['atendido_ocorrencia'] = $atendido_ocorrenciaDAO->listar($id);
 		exit;
 	}
 

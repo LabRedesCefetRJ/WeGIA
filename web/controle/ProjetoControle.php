@@ -5,12 +5,23 @@ if (session_status() === PHP_SESSION_NONE)
 
 require_once ROOT . "/dao/ProjetoDAO.php";
 require_once ROOT . "/classes/projetos/Projeto.php";
+require_once ROOT . "/classes/projetos/CatalogoProjeto.php";
 require_once ROOT . "/classes/Util.php";
 require_once ROOT . "/classes/Csrf.php";
 require_once ROOT . "/controle/FuncionarioControle.php";
+require_once ROOT . "/html/permissao/permissao.php";
 
+/**
+ * Padrão de resposta das requisições AJAX deste controller:
+ * - sucesso: HTTP 200 com o JSON do método;
+ * - erro: lança InvalidArgumentException('mensagem', código HTTP) e o catch chama
+ *   Util::tratarException(), que responde {"erro": "mensagem"} com o código certo
+ *   (403 CSRF, 404 não encontrado, 409 conflito, 422 dado inválido, 500 erro interno).
+ */
 class ProjetoControle
 {
+    private const ERRO_INTERNO = 'Ocorreu um erro interno. Tente novamente.';
+
     private $projetoDAO;
     private $projetoClasse;
 
@@ -35,118 +46,128 @@ class ProjetoControle
         return $this->projetoDAO->listarStatusProjeto();
     }
 
-    public function adicionarTipo()
+    // ================== LISTAS DE APOIO (tela html/projetos/itens_projeto.php e modal do "+") ==================
+    // Status, tipo e local de projeto, status do atendido no projeto e função da equipe (CatalogoProjeto).
+
+    /** Escrita nas listas exige POST e gravar no recurso 81 (Projetos), como o cadastro de projeto. */
+    private function exigirEscritaLista(): void
     {
-        $data  = $this->lerJSON();
-        $token = $data['csrf_token'] ?? null;
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
+            throw new InvalidArgumentException('Método não permitido.', 405);
 
-        if (!Csrf::validateToken($token)) {
-            http_response_code(403);
-            header('Content-Type: application/json');
-            echo json_encode(['erro' => 'Token CSRF inválido.']);
-            exit();
-        }
-
-        $tipo = trim(filter_var($data['tipo'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-
-        if (empty($tipo)) {
-            http_response_code(422);
-            echo json_encode(['erro' => 'Tipo não informado.']);
-            exit();
-        }
-
-        $this->projetoDAO->adicionarTipoProjeto($tipo);
-        header('Content-Type: application/json');
-        echo json_encode(['sucesso' => true, 'tipos' => $this->projetoDAO->listarTiposProjeto()]);
-        exit();
+        exigirPermissao($_SESSION['id_pessoa'], 81, 3);
     }
 
-    public function adicionarLocal()
+    /**
+     * Valida o texto do item. Ele é gravado com FILTER_SANITIZE_SPECIAL_CHARS, como sempre foi,
+     * porque as telas de projetos montam o HTML com esse valor.
+     */
+    private function exigirDescricaoItem(array $lista, $valor): string
     {
-        $data  = $this->lerJSON();
-        $token = $data['csrf_token'] ?? null;
+        $descricao = Util::exigirTexto(
+            filter_var(is_string($valor) ? $valor : '', FILTER_SANITIZE_SPECIAL_CHARS),
+            'Informe ' . $lista['artigo'] . ' ' . $lista['singular'] . '.'
+        );
 
-        if (!Csrf::validateToken($token)) {
-            http_response_code(403);
-            header('Content-Type: application/json');
-            echo json_encode(['erro' => 'Token CSRF inválido.']);
-            exit();
-        }
+        if (mb_strlen($descricao) > $lista['tamanho'])
+            throw new InvalidArgumentException('O texto é muito longo (máximo de ' . $lista['tamanho'] . ' caracteres).', 422);
 
-        $local = trim(filter_var($data['local'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-
-        if (empty($local)) {
-            http_response_code(422);
-            echo json_encode(['erro' => 'Local não informado.']);
-            exit();
-        }
-
-        $this->projetoDAO->adicionarLocalProjeto($local);
-        header('Content-Type: application/json');
-        echo json_encode(['sucesso' => true, 'locais' => $this->projetoDAO->listarLocaisProjeto()]);
-        exit();
+        return $descricao;
     }
 
-    public function adicionarStatus()
+    private function exigirDescricaoNova(array $lista, string $descricao, ?int $ignorarId = null): void
     {
-        $data   = $this->lerJSON();
-        $token  = $data['csrf_token'] ?? null;
-
-        if (!Csrf::validateToken($token)) {
-            http_response_code(403);
-            header('Content-Type: application/json');
-            echo json_encode(['erro' => 'Token CSRF inválido.']);
-            exit();
-        }
-
-        $status = trim(filter_var($data['status'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-
-        if (empty($status)) {
-            http_response_code(422);
-            echo json_encode(['erro' => 'Status não informado.']);
-            exit();
-        }
-
-        $this->projetoDAO->adicionarStatusProjeto($status);
-        header('Content-Type: application/json');
-        echo json_encode(['sucesso' => true, 'status' => $this->projetoDAO->listarStatusProjeto()]);
-        exit();
+        if ($this->projetoDAO->itemComDescricaoExiste($lista, $descricao, $ignorarId))
+            throw new InvalidArgumentException('Já existe ' . ($lista['artigo'] === 'a' ? 'uma' : 'um') . ' ' . $lista['singular'] . ' com esse nome.', 409);
     }
 
+    private function exigirItemExistente(array $lista, int $id): void
+    {
+        if (!$this->projetoDAO->itemExiste($lista, $id))
+            throw new InvalidArgumentException(ucfirst($lista['singular']) . ' não ' . ($lista['artigo'] === 'a' ? 'encontrada' : 'encontrado') . '.', 404);
+    }
+
+    private function exigirItemAlteravel(array $lista, int $id, string $acao): void
+    {
+        if (in_array($id, $lista['protegidos'], true))
+            throw new InvalidArgumentException('Este item é usado pelo sistema e não pode ser ' . $acao . '.', 409);
+    }
+
+    /** Cadastra um item (JSON ou formulário: lista, descricao). Responde o item novo. */
+    public function adicionarItem()
+    {
+        try {
+            $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $lista = CatalogoProjeto::obter($dados['lista'] ?? null);
+            $descricao = $this->exigirDescricaoItem($lista, $dados['descricao'] ?? '');
+            $this->exigirDescricaoNova($lista, $descricao);
+
+            $id = $this->projetoDAO->adicionarItem($lista, $descricao);
+            Util::responderJson(['sucesso' => true, 'novo' => ['id' => $id, 'descricao' => $descricao]]);
+        } catch (Exception $e) {
+            Util::tratarException($e, self::ERRO_INTERNO);
+        }
+    }
+
+    /** Renomeia um item (POST lista, id, descricao). */
+    public function renomearItem()
+    {
+        try {
+            $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $lista = CatalogoProjeto::obter($dados['lista'] ?? null);
+            $id = Util::exigirId($dados['id'] ?? null, 'Item inválido.');
+            $this->exigirItemExistente($lista, $id);
+            $this->exigirItemAlteravel($lista, $id, 'renomeado');
+            $descricao = $this->exigirDescricaoItem($lista, $dados['descricao'] ?? '');
+            $this->exigirDescricaoNova($lista, $descricao, $id);
+
+            $this->projetoDAO->renomearItem($lista, $id, $descricao);
+            Util::responderJson(['success' => true]);
+        } catch (Exception $e) {
+            Util::tratarException($e, self::ERRO_INTERNO);
+        }
+    }
+
+    /** Exclui um item que não está em uso (POST lista, id). */
+    public function removerItem()
+    {
+        try {
+            $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $lista = CatalogoProjeto::obter($dados['lista'] ?? null);
+            $this->excluirItem($lista, Util::exigirId($dados['id'] ?? null, 'Item inválido.'));
+            Util::responderJson(['success' => true]);
+        } catch (Exception $e) {
+            Util::tratarException($e, self::ERRO_INTERNO);
+        }
+    }
+
+    private function excluirItem(array $lista, int $id): void
+    {
+        $this->exigirItemExistente($lista, $id);
+        $this->exigirItemAlteravel($lista, $id, 'excluído');
+
+        if ($this->projetoDAO->itemEmUso($lista, $id))
+            throw new InvalidArgumentException('Não é possível excluir: ' . $lista['artigo'] . ' ' . $lista['singular'] . ' está em uso em ' . $lista['rotuloUso'] . '.', 409);
+
+        $this->projetoDAO->removerItem($lista, $id);
+    }
+
+    /** Exclusão de status pelo filtro de html/projetos/informacao_projeto.php (POST id_status). */
     public function removerStatus()
     {
         try {
-            header('Content-Type: application/json');
-
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_status = filter_input(INPUT_POST, 'id_status', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_status || $id_status < 1) {
-                echo json_encode(['success' => false, 'message' => 'Status inválido']);
-                return;
-            }
-
-            if ($this->projetoDAO->statusEmUso($id_status)) {
-                echo json_encode(['success' => false, 'message' => 'Não é possível excluir: este status está sendo utilizado por um ou mais projetos.']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->removerStatusProjeto($id_status);
-
-            if (!$resultado) {
-                echo json_encode(['success' => false, 'message' => 'Status não encontrado.']);
-                return;
-            }
-
-            echo json_encode(['success' => true, 'status' => $this->projetoDAO->listarStatusProjeto()]);
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $this->exigirEscritaLista();
+            $this->excluirItem(CatalogoProjeto::obter('status'), Util::exigirId($_POST['id_status'] ?? null, 'Status inválido'));
+            Util::responderJson(['success' => true, 'status' => $this->projetoDAO->listarStatusProjeto()]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
@@ -181,6 +202,8 @@ class ProjetoControle
 
         if (empty($nome) || strlen($nome) < 3)
             throw new InvalidArgumentException('Nome não informado ou inválido.', 422);
+
+        $this->exigirTamanho($nome, 150, 'O nome do projeto');
 
         if (!$id_tipo || $id_tipo < 1)
             throw new InvalidArgumentException('Tipo de projeto não informado ou inválido.', 422);
@@ -221,11 +244,7 @@ class ProjetoControle
     {
         try {
             $dados = $this->obterDadosRequisicao();
-
-            $csrf_token = $dados['csrf_token'] ?? null;
-
-            if (!Csrf::validateToken($csrf_token))
-                throw new InvalidArgumentException('Token CSRF inválido ou ausente.', 401);
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
 
             $this->validarDadosProjeto($dados);
 
@@ -239,22 +258,9 @@ class ProjetoControle
                 $this->projetoClasse->getDataFim()
             );
 
-            header('Content-Type: application/json');
-            echo json_encode(['sucesso' => true, 'mensagem' => 'Projeto cadastrado com sucesso!']);
-            exit();
+            Util::responderJson(['sucesso' => true, 'mensagem' => 'Projeto cadastrado com sucesso!']);
         } catch (Exception $e) {
-            $code = $e->getCode();
-            if ($code >= 400 && $code < 500) {
-                http_response_code($code);
-                header('Content-Type: application/json');
-                echo json_encode(['erro' => $e->getMessage()]);
-            } else {
-                $this->logErro($e, 'incluir');
-                http_response_code(500);
-                header('Content-Type: application/json');
-                echo json_encode(['erro' => 'Não foi possível cadastrar o projeto. Tente novamente.']);
-            }
-            exit();
+            Util::tratarException($e, 'Não foi possível cadastrar o projeto. Tente novamente.');
         }
     }
 
@@ -302,16 +308,9 @@ class ProjetoControle
     {
         try {
             $dados = $this->obterDadosRequisicao();
+            Csrf::exigirToken($dados['csrf_token'] ?? null);
 
-            $csrf_token = $dados['csrf_token'] ?? null;
-
-            if (!Csrf::validateToken($csrf_token))
-                throw new InvalidArgumentException('Token CSRF inválido ou ausente.', 401);
-
-            $id_projeto = filter_var($dados['id_projeto'] ?? null, FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_projeto || $id_projeto < 1)
-                throw new InvalidArgumentException('ID do projeto inválido.', 422);
+            $id_projeto = Util::exigirId($dados['id_projeto'] ?? null, 'ID do projeto inválido.');
 
             $this->validarDadosProjeto($dados);
 
@@ -326,47 +325,42 @@ class ProjetoControle
                 $this->projetoClasse->getDataFim()
             );
 
-            header('Content-Type: application/json');
-            echo json_encode(['sucesso' => true, 'mensagem' => 'Projeto alterado com sucesso!']);
-            exit();
+            Util::responderJson(['sucesso' => true, 'mensagem' => 'Projeto alterado com sucesso!']);
         } catch (Exception $e) {
-            $code = $e->getCode();
-            if ($code >= 400 && $code < 500) {
-                http_response_code($code);
-                header('Content-Type: application/json');
-                echo json_encode(['erro' => $e->getMessage()]);
-            } else {
-                $this->logErro($e, 'alterarProjeto');
-                http_response_code(500);
-                header('Content-Type: application/json');
-                echo json_encode(['erro' => 'Não foi possível alterar o projeto. Tente novamente.']);
-            }
-            exit();
+            Util::tratarException($e, 'Não foi possível alterar o projeto. Tente novamente.');
         }
+    }
+
+    /**
+     * Os textos são gravados com FILTER_SANITIZE_SPECIAL_CHARS, que troca quebras de linha,
+     * aspas, & e < > por entidades (ex.: "&#10;"). O limite da coluna vale para o texto já
+     * codificado, então a checagem é feita nele: sem ela o banco recusa e a resposta é um 500.
+     */
+    private function exigirTamanho(string $valorCodificado, int $maximo, string $campo): string
+    {
+        if (mb_strlen($valorCodificado) > $maximo)
+            throw new InvalidArgumentException("$campo passou do limite de $maximo caracteres (quebras de linha, aspas, & e < > ocupam mais de um).", 422);
+
+        return $valorCodificado;
     }
 
     private function lerJSON(): array
     {
-        $json = file_get_contents('php://input');
-        $data = json_decode($json, true);
-        if (!is_array($data)) {
-            http_response_code(400);
-            echo json_encode(['erro' => 'JSON inválido.']);
-            exit();
-        }
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        if (!is_array($data))
+            throw new InvalidArgumentException('JSON inválido.', 400);
+
         return $data;
     }
 
-    private function logErro(Exception $e, string $contexto = ''): void
+    /** Lê os ids de turma opcionais da query string (turma_ids[]). */
+    private function turmaIdsDaRequisicao(): array
     {
-        $origem = $contexto ?: debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['function'] ?? 'desconhecido';
-        error_log(sprintf(
-            '[ProjetoControle::%s] %s em %s:%d',
-            $origem,
-            $e->getMessage(),
-            $e->getFile(),
-            $e->getLine()
-        ));
+        if (!isset($_GET['turma_ids']) || !is_array($_GET['turma_ids']))
+            return [];
+
+        return array_values(array_filter(array_map('intval', $_GET['turma_ids']), fn($v) => $v > 0));
     }
 
     // ================== FUNÇÕES PARA EQUIPE ==================
@@ -374,223 +368,92 @@ class ProjetoControle
     public function adicionarMembroEquipe()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_pessoa  = Util::exigirId($_POST['funcionario_id'] ?? null, 'Pessoa inválida');
+            $id_funcao  = Util::exigirId($_POST['funcao_id'] ?? null, 'Função inválida');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $id_pessoa  = filter_input(INPUT_POST, 'funcionario_id', FILTER_SANITIZE_NUMBER_INT);
-            $id_funcao  = filter_input(INPUT_POST, 'funcao_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (!$id_pessoa || $id_pessoa < 1) {
-                echo json_encode(['success' => false, 'message' => 'Pessoa inválida']);
-                return;
-            }
-
-            if (!$id_funcao || $id_funcao < 1) {
-                echo json_encode(['success' => false, 'message' => 'Função inválida']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->adicionarMembroEquipe($projeto_id, $id_pessoa, $id_funcao);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->adicionarMembroEquipe($projeto_id, $id_pessoa, $id_funcao)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function removerMembroEquipe()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id         = filter_input(INPUT_POST, 'id', FILTER_SANITIZE_NUMBER_INT);
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id || $id < 1) {
-                echo json_encode(['success' => false, 'message' => 'ID inválido']);
-                return;
-            }
-
-            if (!$projeto_id || $projeto_id < 1){
-                echo json_encode(['success'  => false, 'message ' => 'ID de projeto inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->removerMembroEquipe($id, $projeto_id);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->removerMembroEquipe($id, $projeto_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarFuncionariosAtivosAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $termo = is_string($_GET['termo'] ?? null) ? trim($_GET['termo']) : '';
 
-            $termoInput = filter_input(INPUT_GET, 'termo', FILTER_DEFAULT);
-            $termo      = is_string($termoInput) ? trim($termoInput) : '';
-
-            $executantes = $this->projetoDAO->listarFuncionariosAtivos($termo !== '' ? $termo : null);
-
-            echo json_encode(['success' => true, 'data' => $executantes]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarFuncionariosAtivos($termo !== '' ? $termo : null)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarEquipeAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Projeto inválido');
+            $turma_ids  = $this->turmaIdsDaRequisicao();
 
-            $projeto_id = filter_input(INPUT_GET, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $turma_ids  = isset($_GET['turma_ids']) && is_array($_GET['turma_ids'])
-                ? array_filter(array_map('intval', $_GET['turma_ids']), fn($v) => $v > 0)
-                : [];
+            $equipe = !empty($turma_ids)
+                ? $this->projetoDAO->listarEquipeProjetoPorTurmas($projeto_id, $turma_ids)
+                : $this->projetoDAO->listarEquipeProjeto($projeto_id);
 
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (!empty($turma_ids)) {
-                $equipe = $this->projetoDAO->listarEquipeProjetoPorTurmas($projeto_id, array_values($turma_ids));
-            } else {
-                $equipe = $this->projetoDAO->listarEquipeProjeto($projeto_id);
-            }
-
-            echo json_encode(['success' => true, 'data' => $equipe]);
+            Util::responderJson(['success' => true, 'data' => $equipe]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarUmMembroEquipeAjax()
     {
         try {
-            header('Content-Type: application/json');
-
-            $id = filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id || $id < 1) {
-                echo json_encode(['success' => false, 'message' => 'ID inválido']);
-                return;
-            }
-
+            $id     = Util::exigirId($_GET['id'] ?? null, 'ID inválido');
             $membro = $this->projetoDAO->buscarMembroEquipe($id);
 
-            if (!$membro) {
-                echo json_encode(['success' => false, 'message' => 'Membro não encontrado']);
-                return;
-            }
+            if (!$membro)
+                throw new InvalidArgumentException('Membro não encontrado', 404);
 
-            echo json_encode(['success' => true, 'data' => $membro]);
+            Util::responderJson(['success' => true, 'data' => $membro]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function alterarFuncaoMembroEquipe()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_funcao  = Util::exigirId($_POST['id_funcao'] ?? null, 'Função inválida');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id         = filter_input(INPUT_POST, 'id', FILTER_SANITIZE_NUMBER_INT);
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $id_funcao  = filter_input(INPUT_POST, 'id_funcao', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id || $id < 1) {
-                echo json_encode(['success' => false, 'message' => 'ID inválido']);
-                return;
-            }
-
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (!$id_funcao || $id_funcao < 1) {
-                echo json_encode(['success' => false, 'message' => 'Função inválida']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->alterarFuncaoMembroEquipe($id, $projeto_id, $id_funcao);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->alterarFuncaoMembroEquipe($id, $projeto_id, $id_funcao)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
-        }
-    }
-
-    public function adicionarFuncaoProjeto()
-    {
-        try {
-            header('Content-Type: application/json');
-
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $descricao = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-
-            if (empty($descricao)) {
-                echo json_encode(['success' => false, 'message' => 'Descrição da função não informada']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->adicionarFuncaoProjeto($descricao);
-
-            echo json_encode(['success' => $resultado]);
-        } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarFuncoesAjax()
     {
         try {
-            header('Content-Type: application/json');
-
-            $funcoes = $this->projetoDAO->listarFuncoesProjeto();
-
-            echo json_encode(['success' => true, 'data' => $funcoes]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarFuncoesProjeto()]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
@@ -599,216 +462,92 @@ class ProjetoControle
     public function listarAtendidosAjax()
     {
         try {
-            header('Content-Type: application/json');
-            $termoInput = filter_input(INPUT_GET, 'termo', FILTER_DEFAULT);
-            $termo      = is_string($termoInput) ? trim($termoInput) : '';
+            $termo = is_string($_GET['termo'] ?? null) ? trim($_GET['termo']) : '';
 
-            $atendidos = $this->projetoDAO->listarTodosAtendidos($termo !== '' ? $termo : null);
-            echo json_encode(['success' => true, 'data' => $atendidos]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarTodosAtendidos($termo !== '' ? $termo : null)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarAtendidosProjetoAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Projeto inválido');
+            $turma_ids  = $this->turmaIdsDaRequisicao();
 
-            $projeto_id = filter_input(INPUT_GET, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $turma_ids  = isset($_GET['turma_ids']) && is_array($_GET['turma_ids'])
-                ? array_filter(array_map('intval', $_GET['turma_ids']), fn($v) => $v > 0)
-                : [];
+            $atendidos = !empty($turma_ids)
+                ? $this->projetoDAO->listarAtendidosProjetoPorTurmas($projeto_id, $turma_ids)
+                : $this->projetoDAO->listarAtendidosProjeto($projeto_id);
 
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (!empty($turma_ids)) {
-                $atendidos = $this->projetoDAO->listarAtendidosProjetoPorTurmas($projeto_id, array_values($turma_ids));
-            } else {
-                $atendidos = $this->projetoDAO->listarAtendidosProjeto($projeto_id);
-            }
-
-            echo json_encode(['success' => true, 'data' => $atendidos]);
+            Util::responderJson(['success' => true, 'data' => $atendidos]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarUmAtendidoProjetoAjax()
     {
         try {
-            header('Content-Type: application/json');
-
-            $id = filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id || $id < 1) {
-                echo json_encode(['success' => false, 'message' => 'ID inválido']);
-                return;
-            }
-
+            $id       = Util::exigirId($_GET['id'] ?? null, 'ID inválido');
             $atendido = $this->projetoDAO->buscarAtendidoProjeto($id);
 
-            if (!$atendido) {
-                echo json_encode(['success' => false, 'message' => 'Atendido não encontrado']);
-                return;
-            }
+            if (!$atendido)
+                throw new InvalidArgumentException('Atendido não encontrado', 404);
 
-            echo json_encode(['success' => true, 'data' => $atendido]);
+            Util::responderJson(['success' => true, 'data' => $atendido]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarStatusAtendidosAjax()
     {
         try {
-            header('Content-Type: application/json');
-
-            $status = $this->projetoDAO->listarStatusAtendidoProjeto();
-
-            echo json_encode(['success' => true, 'data' => $status]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarStatusAtendidoProjeto()]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function adicionarAtendidoProjeto()
     {
         try {
-            header('Content-Type: application/json');
-
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $projeto_id  = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $id_atendido = filter_input(INPUT_POST, 'atendido_id', FILTER_SANITIZE_NUMBER_INT);
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $projeto_id  = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_atendido = Util::exigirId($_POST['atendido_id'] ?? null, 'Atendido inválido');
             $id_status   = 1; // Status "Ativo" fixo ao vincular um atendido ao projeto
 
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (!$id_atendido || $id_atendido < 1) {
-                echo json_encode(['success' => false, 'message' => 'Atendido inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->adicionarAtendidoProjeto($projeto_id, $id_atendido, $id_status);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->adicionarAtendidoProjeto($projeto_id, $id_atendido, $id_status)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function removerAtendidoProjeto()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id         = filter_input(INPUT_POST, 'id', FILTER_SANITIZE_NUMBER_INT);
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id || $id < 1) {
-                echo json_encode(['success' => false, 'message' => 'ID inválido']);
-                return;
-            }
-
-            if (!$projeto_id || $projeto_id < 1){
-                echo json_encode(['success' => false, 'message' => 'ID de projeto inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->removerAtendidoProjeto($id, $projeto_id);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->removerAtendidoProjeto($id, $projeto_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function atualizarStatusAtendidoProjeto()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id         = Util::exigirId($_POST['id'] ?? null, 'ID inválido');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $id_status  = Util::exigirId($_POST['id_status'] ?? null, 'Status inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id         = filter_input(INPUT_POST, 'id', FILTER_SANITIZE_NUMBER_INT);
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $id_status  = filter_input(INPUT_POST, 'id_status', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id || $id < 1) {
-                echo json_encode(['success' => false, 'message' => 'ID inválido']);
-                return;
-            }
-
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (!$id_status || $id_status < 1) {
-                echo json_encode(['success' => false, 'message' => 'Status inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->atualizarStatusAtendidoProjeto($id, $projeto_id, $id_status);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->atualizarStatusAtendidoProjeto($id, $projeto_id, $id_status)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
-        }
-    }
-
-    public function adicionarStatusAtendidoProjeto()
-    {
-        try {
-            header('Content-Type: application/json');
-
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $descricao = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-
-            if (empty($descricao)) {
-                echo json_encode(['success' => false, 'message' => 'Descrição do status não informada']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->adicionarStatusAtendidoProjeto($descricao);
-
-            echo json_encode(['success' => $resultado]);
-        } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
@@ -817,369 +556,172 @@ class ProjetoControle
     public function listarExecutantesForaDaTurmaAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Parâmetros inválidos');
+            $turma_id   = Util::exigirId($_GET['turma_id'] ?? null, 'Parâmetros inválidos');
 
-            $projeto_id = filter_input(INPUT_GET, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $turma_id   = filter_input(INPUT_GET, 'turma_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$projeto_id || $projeto_id < 1 || !$turma_id || $turma_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Parâmetros inválidos']);
-                return;
-            }
-
-            $data = $this->projetoDAO->listarExecutantesForaDaTurma($projeto_id, $turma_id);
-            echo json_encode(['success' => true, 'data' => $data]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarExecutantesForaDaTurma($projeto_id, $turma_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarExecutantesDaTurmaAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $turma_id = Util::exigirId($_GET['turma_id'] ?? null, 'Turma inválida');
 
-            $turma_id = filter_input(INPUT_GET, 'turma_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$turma_id || $turma_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            $data = $this->projetoDAO->listarExecutantesDaTurma($turma_id);
-            echo json_encode(['success' => true, 'data' => $data]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarExecutantesDaTurma($turma_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarAtendidosForaDaTurmaAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Parâmetros inválidos');
+            $turma_id   = Util::exigirId($_GET['turma_id'] ?? null, 'Parâmetros inválidos');
 
-            $projeto_id = filter_input(INPUT_GET, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $turma_id   = filter_input(INPUT_GET, 'turma_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$projeto_id || $projeto_id < 1 || !$turma_id || $turma_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Parâmetros inválidos']);
-                return;
-            }
-
-            $data = $this->projetoDAO->listarAtendidosForaDaTurma($projeto_id, $turma_id);
-            echo json_encode(['success' => true, 'data' => $data]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarAtendidosForaDaTurma($projeto_id, $turma_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarAtendidosDaTurmaAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $turma_id = Util::exigirId($_GET['turma_id'] ?? null, 'Turma inválida');
 
-            $turma_id = filter_input(INPUT_GET, 'turma_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$turma_id || $turma_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            $data = $this->projetoDAO->listarAtendidosDaTurma($turma_id);
-            echo json_encode(['success' => true, 'data' => $data]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarAtendidosDaTurma($turma_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarTurmasAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $projeto_id = Util::exigirId($_GET['projeto_id'] ?? null, 'Projeto inválido');
 
-            $projeto_id = filter_input(INPUT_GET, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            $turmas = $this->projetoDAO->listarTurmasProjeto($projeto_id);
-
-            echo json_encode(['success' => true, 'data' => $turmas]);
+            Util::responderJson(['success' => true, 'data' => $this->projetoDAO->listarTurmasProjeto($projeto_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function listarUmaTurmaAjax()
     {
         try {
-            header('Content-Type: application/json');
+            $id_turma = Util::exigirId($_GET['id_turma'] ?? null, 'Turma inválida');
+            $turma    = $this->projetoDAO->listarUmaTurma($id_turma);
 
-            $id_turma = filter_input(INPUT_GET, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
+            if (!$turma)
+                throw new InvalidArgumentException('Turma não encontrada', 404);
 
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            $turma = $this->projetoDAO->listarUmaTurma($id_turma);
-
-            if (!$turma) {
-                echo json_encode(['success' => false, 'message' => 'Turma não encontrada']);
-                return;
-            }
-
-            echo json_encode(['success' => true, 'data' => $turma]);
+            Util::responderJson(['success' => true, 'data' => $turma]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function editarTurma()
     {
         try {
-            header('Content-Type: application/json');
-
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_turma   = filter_input(INPUT_POST, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $nome       = trim(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma   = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $nome       = Util::exigirTexto(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
             $descricao  = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
+            $this->exigirTamanho($nome, 150, 'O nome da turma');
+            $this->exigirTamanho($descricao, 255, 'A descrição da turma');
 
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (empty($nome)) {
-                echo json_encode(['success' => false, 'message' => 'Nome da turma não informado']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->editarTurma($id_turma, $projeto_id, $nome, $descricao !== '' ? $descricao : null);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->editarTurma($id_turma, $projeto_id, $nome, $descricao !== '' ? $descricao : null)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function adicionarTurma()
     {
         try {
-            header('Content-Type: application/json');
-
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-            $nome       = trim(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'Projeto inválido');
+            $nome       = Util::exigirTexto(filter_var($_POST['nome'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS), 'Nome da turma não informado');
             $descricao  = trim(filter_var($_POST['descricao'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-
-            if (!$projeto_id || $projeto_id < 1) {
-                echo json_encode(['success' => false, 'message' => 'Projeto inválido']);
-                return;
-            }
-
-            if (empty($nome)) {
-                echo json_encode(['success' => false, 'message' => 'Nome da turma não informado']);
-                return;
-            }
+            $this->exigirTamanho($nome, 150, 'O nome da turma');
+            $this->exigirTamanho($descricao, 255, 'A descrição da turma');
 
             $id_turma = $this->projetoDAO->adicionarTurma($projeto_id, $nome, $descricao !== '' ? $descricao : null);
 
-            echo json_encode(['success' => true, 'id_turma' => $id_turma]);
+            Util::responderJson(['success' => true, 'id_turma' => $id_turma]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function removerTurma()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma   = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $projeto_id = Util::exigirId($_POST['projeto_id'] ?? null, 'ID de projeto inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_turma   = filter_input(INPUT_POST, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
-            $projeto_id = filter_input(INPUT_POST, 'projeto_id', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            if (!$projeto_id || $projeto_id < 1){
-                echo json_encode(['success' => false, 'message' => 'ID de projeto inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->removerTurma($id_turma, $projeto_id);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->removerTurma($id_turma, $projeto_id)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function adicionarExecutanteTurma()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma  = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_pessoa = Util::exigirId($_POST['id_pessoa'] ?? null, 'Executante inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_turma  = filter_input(INPUT_POST, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
-            $id_pessoa = filter_input(INPUT_POST, 'id_pessoa', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            if (!$id_pessoa || $id_pessoa < 1) {
-                echo json_encode(['success' => false, 'message' => 'Executante inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->adicionarExecutanteTurma($id_turma, $id_pessoa);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->adicionarExecutanteTurma($id_turma, $id_pessoa)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function removerExecutanteTurma()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma  = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_pessoa = Util::exigirId($_POST['id_pessoa'] ?? null, 'ID de pessoa inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_turma  = filter_input(INPUT_POST, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
-            $id_pessoa = filter_input(INPUT_POST, 'id_pessoa', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            if (!$id_pessoa || $id_pessoa < 1){
-                echo json_encode(['success' => false, 'message' => 'ID de pessoa inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->removerExecutanteTurma($id_turma, $id_pessoa);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->removerExecutanteTurma($id_turma, $id_pessoa)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function adicionarAtendidoTurma()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma    = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_atendido = Util::exigirId($_POST['id_atendido'] ?? null, 'Atendido inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_turma    = filter_input(INPUT_POST, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
-            $id_atendido = filter_input(INPUT_POST, 'id_atendido', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            if (!$id_atendido || $id_atendido < 1) {
-                echo json_encode(['success' => false, 'message' => 'Atendido inválido']);
-                return;
-            }
-
-            $resultado = $this->projetoDAO->adicionarAtendidoTurma($id_turma, $id_atendido);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->adicionarAtendidoTurma($id_turma, $id_atendido)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 
     public function removerAtendidoTurma()
     {
         try {
-            header('Content-Type: application/json');
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $id_turma    = Util::exigirId($_POST['id_turma'] ?? null, 'Turma inválida');
+            $id_atendido = Util::exigirId($_POST['id_atendido'] ?? null, 'ID de atendido inválido');
 
-            $csrf_token = $_POST['csrf_token'] ?? null;
-            if (!Csrf::validateToken($csrf_token)) {
-                echo json_encode(['success' => false, 'message' => 'Token CSRF inválido']);
-                return;
-            }
-
-            $id_turma    = filter_input(INPUT_POST, 'id_turma', FILTER_SANITIZE_NUMBER_INT);
-            $id_atendido = filter_input(INPUT_POST, 'id_atendido', FILTER_SANITIZE_NUMBER_INT);
-
-            if (!$id_turma || $id_turma < 1) {
-                echo json_encode(['success' => false, 'message' => 'Turma inválida']);
-                return;
-            }
-
-            if (!$id_atendido || $id_atendido < 1){
-                echo json_encode(['success' => false, 'message' => 'ID de atendido inválido']);
-                return;
-            }
-            
-            $resultado = $this->projetoDAO->removerAtendidoTurma($id_turma, $id_atendido);
-
-            echo json_encode(['success' => $resultado]);
+            Util::responderJson(['success' => $this->projetoDAO->removerAtendidoTurma($id_turma, $id_atendido)]);
         } catch (Exception $e) {
-            $this->logErro($e);
-            echo json_encode(['success' => false, 'message' => 'Ocorreu um erro interno. Tente novamente.']);
+            Util::tratarException($e, self::ERRO_INTERNO);
         }
     }
 }
-?>

@@ -20,16 +20,10 @@ if (!$idPessoa || $idPessoa < 1) {
   exit();
 }
 
-if (!isset($_SESSION['id_fichamedica'])) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/aplicar_medicamento.php');
-  exit;
-}
-
 //verificar se o usuário possui as permissões necessárias para acessar a página
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
 permissao($_SESSION['id_pessoa'], 5);
 
-include_once '../../classes/Cache.php';
 require_once "../personalizacao_display.php";
 
 require_once ROOT . "/controle/SaudeControle.php";
@@ -57,15 +51,10 @@ if (!$paciente || !isset($paciente['id_pessoa'])) {
 }
 $idPessoaPaciente = $paciente['id_pessoa'];
 
-
-$cache = new Cache();
-$teste = $cache->read($id);
+// Busca sempre do banco pelo id da URL (antes vinha de um cache de arquivo
+// compartilhado entre usuários e entidades - issue #1601)
+$_SESSION['id_fichamedica'] = (new SaudeDAO())->listar($id);
 $_SESSION['id_upload_med'] = $id;
-
-if (!isset($teste)) {
-  header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=SaudeControle&nextPage=../html/saude/aplicar_medicamento.php?id_fichamedica=' . $id . '&id=' . $id);
-  exit;
-}
 
 $stmtExibirMedicamento = $pdo->prepare("
     SELECT sm.id_medicacao, sm.medicamento, sm.dosagem, sm.duracao,
@@ -102,7 +91,9 @@ $stmtProntuarioPublico = $pdo->prepare("SELECT descricao FROM saude_fichamedica_
 $stmtProntuarioPublico->bindValue('idFichaMedica', $id);
 $stmtProntuarioPublico->execute();
 
-$prontuariopublico = json_encode($stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC));
+// O prontuário é gravado em pedaços de 1000 caracteres e exibido como HTML: junta e limpa antes de enviar.
+$prontuarioSanitizado = Util::sanitizarHtmlRico(implode('', array_column($stmtProntuarioPublico->fetchAll(PDO::FETCH_ASSOC), 'descricao')));
+$prontuariopublico = json_encode([['descricao' => $prontuarioSanitizado]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $stmtAtendido = $pdo->prepare("SELECT p.data_nascimento FROM pessoa p JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.pessoa_id_pessoa = :idPessoa");
 $stmtAtendido->bindValue('idPessoa', $idPessoaPaciente, PDO::PARAM_INT);

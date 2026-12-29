@@ -196,6 +196,7 @@ try {
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
   <script src="../../Functions/especialidades_saude.js"></script>
+  <script src="<?php echo WWW; ?>Functions/cadastro_rapido.js"></script>
   <script src="<?php echo WWW; ?>Functions/modalControl.js" defer></script>
 
   <link rel="stylesheet" href="../../assets/vendor/bootstrap/css/bootstrap.css" />
@@ -1084,6 +1085,11 @@ try {
     }
 
     function adicionar_situacao() {
+      // Modal de cadastro rápido (Functions/cadastro_rapido.js)
+      if (window.WegiaCadastroRapido) {
+        WegiaCadastroRapido.situacao();
+        return;
+      }
       url = '../../dao/adicionar_situacao.php';
       var situacao = window.prompt("Cadastre uma Nova Situação:");
       if (!situacao) {
@@ -1670,7 +1676,7 @@ try {
                                 <?= htmlspecialchars($fieldErrors['situacao'], ENT_QUOTES, 'UTF-8') ?></div>
                             <?php endif; ?>
                           </div>
-                          <a onclick="adicionar_situacao()" aria-label="Adicionar situação"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                          <a href="#" role="button" onclick="adicionar_situacao(); return false;" title="Cadastrar situação" aria-label="Adicionar situação"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                         </div>
                         <div class="form-group">
                           <label class="col-md-3 control-label" style='text-align: right;  margin-top: 10px;' for="cargo">Cargo<sup class="obrig">*</sup></label>
@@ -1695,7 +1701,7 @@ try {
                                 <?= htmlspecialchars($fieldErrors['cargo'], ENT_QUOTES, 'UTF-8') ?></div>
                             <?php endif; ?>
                           </div>
-                          <a onclick="adicionar_cargo()" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                          <a href="#" role="button" onclick="adicionar_cargo(); return false;" title="Cadastrar cargo" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
                         </div>
 
                         <div class="form-group">

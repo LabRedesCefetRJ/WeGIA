@@ -33,13 +33,12 @@ function submeterEdicaoTurma() {
             if (response.success) {
                 window.location.href = 'editar_projeto.php?id_projeto=' + idProjeto + '&msg=Turma alterada com sucesso!';
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
                 $('#btn-salvar').prop('disabled', false).text('Salvar Alterações');
             }
         },
         error: function(xhr) {
-            alert('Erro ao salvar alterações.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr, 'Erro ao salvar alterações.');
             $('#btn-salvar').prop('disabled', false).text('Salvar Alterações');
         }
     });
@@ -101,13 +100,12 @@ function adicionarExecutanteNaTurma() {
                 recarregarExecutantesTurma();
                 carregarExecutantesDisponiveisTurma();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         }
     });
@@ -135,12 +133,11 @@ function removerExecutanteDaTurma(idPessoa) {
                 recarregarExecutantesTurma();
                 carregarExecutantesDisponiveisTurma();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }
@@ -241,13 +238,12 @@ function adicionarAtendidoNaTurma() {
                 recarregarAtendidosTurma();
                 carregarAtendidosDisponiveisTurma();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
             $btn.prop('disabled', false).html('<i class="fa fa-plus"></i>');
         }
     });
@@ -275,12 +271,11 @@ function removerAtendidoDaTurma(idAtendido) {
                 recarregarAtendidosTurma();
                 carregarAtendidosDisponiveisTurma();
             } else {
-                alert('Erro: ' + (response.message || 'Tente novamente.'));
+                WegiaAjax.alertarErro(response, 'Erro: Tente novamente.');
             }
         },
         error: function(xhr) {
-            alert('Erro ao conectar com o servidor.');
-            console.error(xhr.responseText);
+            WegiaAjax.alertarErro(xhr);
         }
     });
 }

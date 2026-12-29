@@ -303,13 +303,8 @@ class AtendidoControle
             if (!$id || $id < 1)
                 throw new InvalidArgumentException('O id fornecido é inválido.', 400);
 
-            $cache = new Cache();
-            $infAtendido = $cache->read($id);
-            if (!$infAtendido) {
-                $AtendidoDAO = new AtendidoDAO();
-                $infAtendido = $AtendidoDAO->listar($id);
-                $cache->save($id, $infAtendido, '15 seconds');
-            }
+            $AtendidoDAO = new AtendidoDAO();
+            $infAtendido = $AtendidoDAO->listar($id);
 
             $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido);
             $_SESSION['atendido'] = $infAtendido;
@@ -320,7 +315,7 @@ class AtendidoControle
         }
     }
 
-    public function verificaPermissaoSaude(int $idPessoaLogada): bool 
+    public function verificaPermissaoSaude(int $idPessoaLogada): bool
     {
         $middlewareDAO = new MiddlewareDAO();
         return $middlewareDAO->verificarPermissao($idPessoaLogada, 'SaudeControle', ['SaudeControle' => [5]]);
@@ -329,7 +324,7 @@ class AtendidoControle
     /**
      * Retorna o id_fichamedica vinculado a um atendido, ou null caso o atendido não possua ficha cadastrada.
      */
-    public function buscarFichaMedicaAtendido(int $idAtendido): ?int 
+    public function buscarFichaMedicaAtendido(int $idAtendido): ?int
     {
         $atendidoDAO = new AtendidoDAO();
         return $atendidoDAO->obterIdFichaMedicaPorAtendido($idAtendido);
@@ -730,7 +725,7 @@ class AtendidoControle
                         Util::validarNomePessoaOuLancar($_POST[$campo], $nomeCampo, 400);
                     }
                 }
-            } 
+            }
             // Validação de CNS
             $cns = isset($_POST['cns']) ? trim($_POST['cns']) : '';
             if ($cns !== '' && !Util::validaCNS($cns)) {
@@ -819,7 +814,7 @@ class AtendidoControle
             $email = $dados_atuais['email'] ?? '';
 
             $atendido = new Atendido(
-                $cpf_final, 
+                $cpf_final,
                 '',
                 '',
                 $sexo_final,
@@ -861,22 +856,25 @@ class AtendidoControle
 
     public function alterarImagem()
     {
-        extract($_REQUEST);
+        // Chamado por AJAX no perfil do atendido: responde JSON com a mensagem de sucesso ou {"erro"} (issue #1525)
         try {
-            if (!Csrf::validateToken($_POST['csrf_token'])) {
-                throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+                throw new InvalidArgumentException('Método não permitido.', 405);
             }
-            if (!$idatendido || $idatendido < 1)
-                throw new InvalidArgumentException('O id do atendido informado não é válido.', 412);
+            Csrf::exigirToken($_POST['csrf_token'] ?? null);
+            $idatendido = Util::exigirId($_POST['idatendido'] ?? null, 'O id do atendido informado não é válido.');
 
-            $img = file_get_contents($_FILES['imgperfil']['tmp_name']);
             $atendidoDAO = new AtendidoDAO();
+            if (!$atendidoDAO->existeAtendido($idatendido)) {
+                throw new InvalidArgumentException('Atendido não encontrado.', 404);
+            }
 
+            $img = Util::exigirImagem($_FILES['imgperfil'] ?? null);
             $atendidoDAO->alterarImagem($idatendido, $img);
-            header("Location: ../html/atendido/Profile_Atendido.php?idatendido=" . htmlspecialchars($idatendido));
-            exit;
+
+            Util::responderJson(['mensagem' => 'Foto atualizada com sucesso.']);
         } catch (Exception $e) {
-            Util::tratarException($e);
+            Util::tratarException($e, 'Não foi possível salvar a foto. Tente novamente.');
         }
     }
 
