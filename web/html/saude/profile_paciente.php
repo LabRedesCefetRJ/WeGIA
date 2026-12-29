@@ -206,7 +206,7 @@ $prontuarioPHP = Util::sanitizarHtmlRico(implode('', array_column($prontuariopub
 $prontuariopublico = json_encode([['descricao' => $prontuarioPHP]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
-$tabelacid_enfermidades = $mysqli->query("SELECT * FROM saude_tabelcid WHERE CID NOT LIKE 'T78.4%'");
+$tabelacid_enfermidades = $mysqli->query("SELECT * FROM saude_tabelacid WHERE CID NOT LIKE 'T78.4%'");
 $cargoMedico = $mysqli->query("SELECT * FROM pessoa p JOIN funcionario f ON (p.id_pessoa=f.id_pessoa) WHERE f.id_cargo = 3");
 $cargoEnfermeiro = $mysqli->query("SELECT * FROM pessoa p JOIN funcionario f ON (p.id_pessoa=f.id_pessoa) WHERE f.id_cargo = 4");
 
