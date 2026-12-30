@@ -1103,6 +1103,14 @@ require_once ROOT . "/Functions/permissoes_sessao.php";
 								<h4>Modelos de documento</h4>
 							</div>
 						</a>
+						<?php if (usuarioTemRecurso(9, 5)): ?>
+						<a href="<?= WWW ?>html/configuracao/especialidades_saude.php">
+							<div class="col-lg-2 col-md-8 i">
+								<i class="fa fa-stethoscope"></i>
+								<h4>Especialidades de Saúde</h4>
+							</div>
+						</a>
+						<?php endif; ?>
 						<a href="<?= WWW ?>html/geral/cadastrar_permissoes.php">
 							<div class="col-lg-2 col-md-8 i">
 								<i class="fa fa-key"></i>

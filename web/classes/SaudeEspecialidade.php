@@ -7,6 +7,9 @@ class SaudeEspecialidade
 
     public function __construct(string $descricao, ?int $id = null)
     {
+        if ($id !== null && $id < 1) {
+            throw new InvalidArgumentException('Especialidade inválida.', 400);
+        }
         $this->id = $id;
         $this->setDescricao($descricao);
     }
@@ -35,5 +38,16 @@ class SaudeEspecialidade
         }
 
         $this->descricao = $descricao;
+    }
+
+    public static function impedimentoExclusao(int $funcionarios, bool $usoClinico): ?string
+    {
+        if ($usoClinico) {
+            return 'Não é possível excluir esta especialidade porque existem pareceres ou evoluções vinculados a ela.';
+        }
+        if ($funcionarios > 0) {
+            return 'Não é possível excluir esta especialidade porque existem funcionários vinculados a ela.';
+        }
+        return null;
     }
 }

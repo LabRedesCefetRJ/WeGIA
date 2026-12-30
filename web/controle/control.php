@@ -72,6 +72,7 @@ function processaRequisicao($nomeClasse, $metodo, $modulo = null)
             'ReleaseControle' => [],
             'SaidaControle' => [22, 24],
             'SaudeControle' => [5, 12],
+            'SaudeEspecialidadeControle' => [9],
             'SinaisVitaisControle' => [5],
             'SituacaoControle' => [11],
             'SocioBenefitControle' => [4],

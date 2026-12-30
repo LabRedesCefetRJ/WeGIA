@@ -1,6 +1,21 @@
 (function (global) {
   'use strict';
 
+  global.validarEspecialidadeSaude = function (entrada) {
+    const descricao = entrada.replace(/\p{White_Space}+/gu, ' ').replace(/^ | $/g, '');
+    if (!descricao) {
+      throw new Error('Informe a descrição da especialidade.');
+    }
+    if (Array.from(descricao).length > 128) {
+      throw new Error('A especialidade deve ter no máximo 128 caracteres.');
+    }
+    if (!/^(?:\p{L}\p{M}*)+(?:[ -](?:\p{L}\p{M}*)+)*$/u.test(descricao)) {
+      throw new Error('O nome da especialidade deve conter apenas letras, espaços e hífens entre palavras.');
+    }
+
+    return descricao;
+  };
+
   global.adicionarEspecialidadeSaude = async function (selectId) {
     const select = document.getElementById(selectId);
     const form = select ? select.closest('form') : null;
@@ -15,21 +30,8 @@
       return;
     }
 
-    const descricao = entrada.replace(/\p{White_Space}+/gu, ' ').replace(/^ | $/g, '');
-    if (!descricao) {
-      global.alert('Informe a descrição da especialidade.');
-      return;
-    }
-    if (Array.from(descricao).length > 128) {
-      global.alert('A especialidade deve ter no máximo 128 caracteres.');
-      return;
-    }
-    if (!/^(?:\p{L}\p{M}*)+(?:[ -](?:\p{L}\p{M}*)+)*$/u.test(descricao)) {
-      global.alert('O nome da especialidade deve conter apenas letras, espaços e hífens entre palavras.');
-      return;
-    }
-
     try {
+      const descricao = global.validarEspecialidadeSaude(entrada);
       const resposta = await fetch('../../controle/control.php', {
         method: 'POST',
         credentials: 'same-origin',
