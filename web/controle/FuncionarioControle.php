@@ -12,6 +12,7 @@ include_once ROOT . '/classes/Funcionario.php';
 include_once ROOT . '/classes/QuadroHorario.php';
 include_once ROOT . '/dao/FuncionarioDAO.php';
 include_once ROOT . '/dao/IdentificadorRegistroProfissionalDAO.php';
+require_once ROOT . '/classes/SaudeEspecialidade.php';
 include_once ROOT . '/dao/SaudeEspecialidadeDAO.php';
 include_once ROOT . '/dao/QuadroHorarioDAO.php';
 include_once ROOT . '/dao/PermissaoDAO.php';
@@ -38,15 +39,20 @@ class FuncionarioControle
             throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
         }
 
-        $especialidade = (new SaudeEspecialidadeDAO($this->pdo))
-            ->criarOuObter((string) ($dados['descricao'] ?? ''));
+        $descricao = $dados['descricao'] ?? '';
+        if (!is_string($descricao)) {
+            throw new InvalidArgumentException('A descrição da especialidade deve ser um texto.', 400);
+        }
+
+        $especialidade = new SaudeEspecialidade($descricao);
+        $resultado = (new SaudeEspecialidadeDAO($this->pdo))->criarOuObter($especialidade);
 
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'status' => 'sucesso',
-            'id' => $especialidade['id'],
-            'descricao' => $especialidade['descricao'],
-            'reutilizada' => $especialidade['reutilizada'],
+            'id' => $resultado['id'],
+            'descricao' => $resultado['descricao'],
+            'reutilizada' => $resultado['reutilizada'],
         ], JSON_UNESCAPED_UNICODE);
     }
     /**

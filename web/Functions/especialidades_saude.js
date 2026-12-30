@@ -10,8 +10,22 @@
       return;
     }
 
-    const descricao = global.prompt('Cadastre uma nova especialidade de Saúde:');
-    if (!descricao || !descricao.trim()) {
+    const entrada = global.prompt('Cadastre uma nova especialidade de Saúde:');
+    if (entrada === null) {
+      return;
+    }
+
+    const descricao = entrada.replace(/\p{White_Space}+/gu, ' ').replace(/^ | $/g, '');
+    if (!descricao) {
+      global.alert('Informe a descrição da especialidade.');
+      return;
+    }
+    if (Array.from(descricao).length > 128) {
+      global.alert('A especialidade deve ter no máximo 128 caracteres.');
+      return;
+    }
+    if (!/^(?:\p{L}\p{M}*)+(?:[ -](?:\p{L}\p{M}*)+)*$/u.test(descricao)) {
+      global.alert('O nome da especialidade deve conter apenas letras, espaços e hífens entre palavras.');
       return;
     }
 
@@ -23,7 +37,7 @@
         body: JSON.stringify({
           nomeClasse: 'FuncionarioControle',
           metodo: 'incluirEspecialidadeSaude',
-          descricao: descricao.trim(),
+          descricao,
           csrf_token: token.value
         })
       });

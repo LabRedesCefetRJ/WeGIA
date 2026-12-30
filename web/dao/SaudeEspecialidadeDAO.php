@@ -37,20 +37,14 @@ class SaudeEspecialidadeDAO
     }
 
     /** @return array{id:int, descricao:string, reutilizada:bool} */
-    public function criarOuObter(string $descricao): array
+    public function criarOuObter(SaudeEspecialidade $especialidade): array
     {
-        $descricao = trim($descricao);
-        if ($descricao === '') {
-            throw new InvalidArgumentException('Informe a descrição da especialidade.', 400);
-        }
-        if (mb_strlen($descricao, 'UTF-8') > 128) {
-            throw new InvalidArgumentException('A especialidade deve ter no máximo 128 caracteres.', 400);
-        }
+        $descricao = $especialidade->getDescricao();
 
         $stmt = $this->pdo->prepare(
-            'SELECT id, descricao FROM saude_especialidade
-             WHERE LOWER(TRIM(descricao)) = LOWER(:descricao)
-             ORDER BY id ASC LIMIT 1'
+            "SELECT id, descricao FROM saude_especialidade
+             WHERE LOWER(TRIM(REGEXP_REPLACE(descricao, '[[:space:]]+', ' '))) = LOWER(:descricao)
+             ORDER BY id ASC LIMIT 1"
         );
         $stmt->execute([':descricao' => $descricao]);
         $existente = $stmt->fetch(PDO::FETCH_ASSOC);
