@@ -91,7 +91,8 @@ class Util
     public static function filtrarNomesInvalidosEmDadosLegados(
         $dados,
         array $campos = ['nome' => 'nome', 'sobrenome' => 'sobrenome'],
-        bool $valoresHtmlEscapados = false
+        bool $valoresHtmlEscapados = false,
+        bool $sobrenomeOpcional = false
     ) {
         $dadosEmJson = is_string($dados);
         if ($dadosEmJson) {
@@ -124,8 +125,15 @@ class Util
             try {
                 foreach ($campos as $campo => $nomeCampo) {
                     $nome = $registro[$campo] ?? null;
+
                     if ($valoresHtmlEscapados && is_string($nome)) {
                         $nome = html_entity_decode($nome, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                    
+                    // Permite sobrenome vazio quando este for opcional.
+                    if ($sobrenomeOpcional && $campo === 'sobrenome' && ($nome === null || (is_string($nome) && trim($nome) === ''))
+                    ) {
+                        continue;
                     }
                     self::validarNomePessoaOuLancar(is_string($nome) ? $nome : null, $nomeCampo);
                 }
@@ -143,6 +151,7 @@ class Util
 
         $dados = $registroAssociativo ? ($registros[0] ?? []) : array_values($registros);
         $json = json_encode($dados, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
         if ($json === false) {
             throw new UnexpectedValueException('Não foi possível codificar os dados retornados pelo DAO.');
         }

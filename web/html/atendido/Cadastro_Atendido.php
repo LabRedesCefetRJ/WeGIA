@@ -81,6 +81,9 @@ $fieldErrors = getSessionFormErrors();
 $dataNascimentoMaxima = Atendido::getDataNascimentoMaxima();
 $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
+//desativação dinâmica do required de sobrenome
+$requiredSobrenome = $_GET['semCpf'] == 1 ? false : true;
+
 ?>
 <!doctype html>
 <html class="fixed">
@@ -321,11 +324,11 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 									</div>
 										<div class="form-group">
 											<label class="col-md-3 control-label" for="sobrenome">
-												Sobrenome<sup class="obrig">*</sup>
+												Sobrenome <?php if($requiredSobrenome): ?> <sup class="obrig">*</sup> <?php endif;?>
 											</label>
 											<div class="col-md-6">
 												<input type="text" class="form-control" name="sobrenome" id="sobrenome" onkeypress="return Onlychars(event)"
-													required	
+													<?php if($requiredSobrenome): ?>required<?php endif;?>
 													value="<?= htmlspecialchars($oldInput['sobrenome'] ?? $sobrenome ?? '', ENT_QUOTES, 'UTF-8') ?>">
 												<?php if (!empty($fieldErrors['sobrenome'])): ?>
 													<p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['sobrenome'], ENT_QUOTES, 'UTF-8') ?></p>

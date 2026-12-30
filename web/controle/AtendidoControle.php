@@ -259,7 +259,8 @@ class AtendidoControle
 
             $AtendidoDAO = new AtendidoDAO();
             $atendidos = $AtendidoDAO->listarTodos($status);
-            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos);
+            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos, sobrenomeOpcional: true); 
+
 
             $_SESSION['atendidos'] = $atendidos;
 
@@ -306,7 +307,7 @@ class AtendidoControle
             $AtendidoDAO = new AtendidoDAO();
             $infAtendido = $AtendidoDAO->listar($id);
 
-            $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido);
+            $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido, sobrenomeOpcional: true);
             $_SESSION['atendido'] = $infAtendido;
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;

@@ -10,6 +10,7 @@ include_once ROOT . '/classes/Voluntario.php';
 include_once ROOT . '/dao/VoluntarioDAO.php';
 include_once ROOT . '/dao/PessoaDAO.php';
 require_once ROOT . '/classes/Util.php';
+require_once ROOT . '/html/geral/msg.php';
 
 class VoluntarioControle
 {
@@ -234,6 +235,30 @@ class VoluntarioControle
             $voluntario = new Voluntario('', $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae, $nome_pai, $sangue, '', '', $telefone, '', '', '', '', '', '', '', '', '');
             $voluntario->setId_voluntario($id_voluntario);
 
+            $erros = [];
+
+            $nome = $_POST['nome'] ?? null;
+            $sobrenome = $_POST['sobrenome'] ?? null;
+
+            if (!is_string($nome) || trim($nome) === '') {
+                $erros[] = "Nome do voluntário não pode ser vazio.";
+            } elseif (!Util::validarNomePessoa($nome)) {
+                $erros[] = Util::MENSAGEM_NOME_INVALIDO;
+            }
+
+            if (!is_string($sobrenome) || trim($sobrenome) === '') {
+                $erros[] = "Sobrenome do voluntário não pode ser vazio.";
+            } elseif (!Util::validarNomePessoa($sobrenome)) {
+                $erros[] = Util::MENSAGEM_SOBRENOME_INVALIDO;
+            }
+
+            if (!empty($erros)) {
+                setSessionMsg(implode(' ', $erros), 'err');
+
+                header("Location: ../html/voluntario/profile_voluntario.php?id_voluntario=" . urlencode($id_voluntario));
+                exit();
+            }
+    
             $voluntarioDAO = new VoluntarioDAO();
             $voluntarioDAO->alterarInfPessoal($voluntario);
 
