@@ -40,32 +40,22 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                             </div>
                           </div>
 
-                          <div class="row form-group-linha-campos form-group">
-                            <div class="col-md-6 col-xs-12 campo-especialidade">
+                          <div class="row">
+                            <div class="col-xs-12 col-md-6 form-group">
                               <label for="especialidade-evolucao">Especialidade:<sup class="obrig">*</sup></label>
                               <select class="form-control" id="especialidade-evolucao" required>
                                 <option value="">Carregando especialidades...</option>
                               </select>
                             </div>
-                            <div class="col-md-6 col-xs-12 campo-data-registro">
+                            <div class="col-xs-12 col-md-6 form-group">
                               <label for="data_registro">Data Registro:<sup class="obrig">*</sup></label>
                               <input type="date" class="form-control" maxlength="10" placeholder="dd/mm/aaaa" name="data_registro" id="data_registro" value="<?= htmlspecialchars(date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>" max="<?= htmlspecialchars(date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>" min="<?= htmlspecialchars($dataNascimentoEvolucao, ENT_QUOTES, 'UTF-8') ?>" required style="width: 100%;">
                             </div>
-                          </div>
-
-                          <div class="form-group">
-                            <div class="col-md-6">
-                              <label class="col-md-" for="texto">Descrição:<sup class="obrig">*</sup></label>
+                            <div class="col-xs-12 mb-md">
+                              <label for="editor-cadastro-evolucao">Descrição:<sup class="obrig">*</sup></label>
+                              <div id="campo-cadastro-evolucao"></div>
                             </div>
                           </div>
-
-                          <div class="form-group">
-                            <div class="col-md-6" id="div_texto">
-                              <textarea cols='30' rows='3' id='despacho_evolucao' name='texto' class='form-control' placeholder="teste" required></textarea>
-                            </div>
-                          </div>                       
-                      <br>
-                      <br>
                       <input type="hidden" id="id-fichamedica-evolucao" value="<?= $idFichaMedicaEvolucao ?>">
                       <div id="mensagem-evolucao-api" class="alert alert-danger alert-dismissible" role="alert" style="display: none;">
                         <button type="button" class="close" aria-label="Fechar" onclick="document.getElementById('mensagem-evolucao-api').style.display='none'; return false;">
@@ -73,7 +63,7 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                         </button>
                         <span id="mensagem-evolucao-api-texto"></span>
                       </div>
-                      <input type="submit" class="btn btn-primary" value="Cadastrar Evolução" id="salvar_bd_evolucao">
+                      <input type="submit" class="btn btn-primary" value="Cadastrar Evolução" id="salvar_bd_evolucao" disabled>
                     </form>
                     </div>
 
@@ -118,9 +108,9 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                       </div></div>
                     </div>
                     <div class="modal fade" id="modal-editar-evolucao" tabindex="-1" role="dialog" aria-labelledby="modalEditarEvolucaoLabel" aria-hidden="true">
-                      <div class="modal-dialog" role="document"><div class="modal-content">
+                      <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
                         <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button><h4 class="modal-title" id="modalEditarEvolucaoLabel">Editar evolução</h4></div>
-                        <div class="modal-body"><input type="hidden" id="id-evolucao-editar"><label for="descricao-evolucao-editar">Descrição</label><textarea class="form-control" id="descricao-evolucao-editar" rows="7" required></textarea><p id="erro-editar-evolucao" class="text-danger hidden" style="margin-top:8px"></p></div>
+                        <div class="modal-body"><label for="editor-edicao-evolucao">Descrição</label><div id="campo-edicao-evolucao"></div><p id="erro-editar-evolucao" class="text-danger hidden" style="margin-top:8px"></p></div>
                         <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button><button type="button" class="btn btn-primary" onclick="salvarEdicaoEvolucao()">Salvar alterações</button></div>
                       </div></div>
                     </div>
@@ -135,17 +125,6 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                 </div>
 
                 <style>
-                  /* Formulário: campos lado a lado no desktop */
-                  .form-group-linha-campos .col-md-6 { margin-bottom: 0; }
-                  /* No mobile empilha na ordem: especialidade → data → descrição → texto */
-                  @media (max-width: 767px) {
-                    .form-group-linha-campos { display: flex; flex-direction: column; }
-                    .form-group-linha-campos .campo-especialidade,
-                    .form-group-linha-campos .campo-data-registro { width: 100%; padding-left: 0; padding-right: 0; }
-                    .form-group-linha-campos .campo-data-registro { margin-top: 10px; }
-                    .form-group-linha-campos .campo-data-registro label { margin-bottom: 4px; }
-                  }
-
                   #tabela-evolucao { width: 100%; }
                   #tabela-evolucao th, #tabela-evolucao td { overflow-wrap: anywhere; word-break: break-word; white-space: normal; vertical-align: middle; }
 
@@ -234,9 +213,35 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                     return Number.isNaN(data.getTime()) ? String(valor) : data.toLocaleString('pt-BR');
                   }
 
-                  function descricaoComoTexto(valor) {
-                    const documento = new DOMParser().parseFromString(String(valor || ''), 'text/html');
-                    return documento.body.textContent || '';
+                  const editoresEvolucao = {};
+                  let edicaoAtual = null;
+
+                  function montarEditorEvolucao(tipo) {
+                    if (!editoresEvolucao[tipo]) {
+                      editoresEvolucao[tipo] = WegiaTinyMceEditor.mount(document.getElementById('campo-' + tipo + '-evolucao'), {
+                        id: 'editor-' + tipo + '-evolucao',
+                        name: 'descricao',
+                        label: 'Descrição da evolução',
+                        placeholder: 'Escreva a evolução do paciente...',
+                        enableModelImport: false,
+                        enableImages: false
+                      }).catch(error => {
+                        delete editoresEvolucao[tipo];
+                        throw error;
+                      });
+                    }
+                    return editoresEvolucao[tipo];
+                  }
+
+                  function obterDescricaoEvolucao(campo) {
+                    const descricao = campo.getContent().trim();
+                    if (!/[^\s\p{Cf}\p{Cc}]/u.test(descricaoSanitizada(descricao).textContent)) {
+                      throw new Error('Informe a descrição.');
+                    }
+                    if (new TextEncoder().encode(descricao).length > 65535) {
+                      throw new Error('A descrição formatada excede o limite de 65.535 bytes.');
+                    }
+                    return descricao;
                   }
 
                   // Remove scripts/eventos mas preserva formatação básica (negrito, itálico, etc.)
@@ -390,44 +395,51 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
                     }
                   }
 
-                                  function atualizarEvolucao(id, descricao) {
-                    document.getElementById('id-evolucao-editar').value = id;
-                    const campoEdicao = document.getElementById('descricao-evolucao-editar');
-                    const texto = String(descricao || '');
-                    campoEdicao.value = texto;
-                    // Garante que o CKEditor do modal exista e reflita o conteúdo atual.
-                    if (window.CKEDITOR) {
-                      let editor = CKEDITOR.instances.descricao_evolucao_editar;
-                      if (!editor) {
-                        editor = CKEDITOR.replace('descricao-evolucao-editar', { width: '100%' });
-                      }
-                      editor.on('instanceReady', function() {
-                        editor.setData(campoEdicao.value);
-                        if (typeof ajustarEspacamentoConteudoEditor === 'function') ajustarEspacamentoConteudoEditor(editor);
-                      });
-                      if (editor.status === 'ready' || editor.status === 'loaded') {
-                        editor.setData(campoEdicao.value);
-                      }
+                  const modalEdicao = document.getElementById('modal-editar-evolucao');
+                  const botaoSalvarEdicao = modalEdicao.querySelector('.btn-primary');
+                  const erroEdicao = document.getElementById('erro-editar-evolucao');
+
+                  function atualizarEvolucao(id, descricao) {
+                    edicaoAtual = { id, descricao };
+                    erroEdicao.classList.add('hidden');
+                    botaoSalvarEdicao.disabled = true;
+                    $(modalEdicao).modal('show');
+                  }
+
+                  function mostrarErroEdicao(error) {
+                    erroEdicao.textContent = error.message;
+                    erroEdicao.classList.remove('hidden');
+                  }
+
+                  async function prepararEdicaoEvolucao() {
+                    const edicao = edicaoAtual;
+                    if (!edicao) return;
+                    try {
+                      const campo = await montarEditorEvolucao('edicao');
+                      if (edicao !== edicaoAtual) return;
+                      campo.editor.resetContent(String(edicao.descricao || ''));
+                      botaoSalvarEdicao.disabled = false;
+                    } catch (error) {
+                      if (edicao === edicaoAtual) mostrarErroEdicao(error);
                     }
-                    document.getElementById('erro-editar-evolucao').classList.add('hidden');
-                    $('#modal-editar-evolucao').modal('show');
                   }
 
                   async function salvarEdicaoEvolucao() {
-                    const id = document.getElementById('id-evolucao-editar').value;
-                    const editorEdicao = window.CKEDITOR && CKEDITOR.instances.descricao_evolucao_editar;
-                    const descricao = (editorEdicao ? editorEdicao.getData() : document.getElementById('descricao-evolucao-editar').value).trim();
-                    const erro = document.getElementById('erro-editar-evolucao');
-                    if (!descricao || descricao.replace(/<[^>]*>/g, '').trim() === '') { erro.textContent = 'Informe a descrição.'; erro.classList.remove('hidden'); return; }
-                    const botaoSalvar = document.querySelector('#modal-editar-evolucao .btn-primary');
-                    if (botaoSalvar) botaoSalvar.disabled = true;
+                    const edicao = edicaoAtual;
+                    if (!edicao || botaoSalvarEdicao.disabled) return;
+                    botaoSalvarEdicao.disabled = true;
                     try {
-                      await requisicaoEvolucao(`saude/evolucoes/${encodeURIComponent(id)}/edicao`, { method: 'POST', body: JSON.stringify({ descricao }) });
-                      $('#modal-editar-evolucao').modal('hide');
+                      const descricao = obterDescricaoEvolucao(await editoresEvolucao.edicao);
+                      await requisicaoEvolucao(`saude/evolucoes/${encodeURIComponent(edicao.id)}/edicao`, { method: 'POST', body: JSON.stringify({ descricao }) });
+                      if (edicao === edicaoAtual) $(modalEdicao).modal('hide');
                       await carregarEvolucoesPaciente();
                       mostrarAvisoEvolucao('Evolução atualizada com sucesso.', 'success');
-                    } catch (error) { erro.textContent = error.message; erro.classList.remove('hidden'); }
-                    finally { if (botaoSalvar) botaoSalvar.disabled = false; }
+                    } catch (error) {
+                      if (edicao === edicaoAtual) mostrarErroEdicao(error);
+                      else mostrarAvisoEvolucao(error.message);
+                    } finally {
+                      if (edicao === edicaoAtual) botaoSalvarEdicao.disabled = false;
+                    }
                   }
 
                   function anularEvolucao(id) {
@@ -451,26 +463,52 @@ $dataNascimentoEvolucao = (string) ($data_nasc_atendido ?? '1900-01-01');
 
                   document.addEventListener('DOMContentLoaded', async () => {
                     const form = document.getElementById('form-evolucao-paciente');
+                    const cadastrar = document.getElementById('salvar_bd_evolucao');
+                    async function prepararCadastro() {
+                      if (!$('#evolucao').hasClass('active') || form.style.display === 'none') return;
+                      try {
+                        await montarEditorEvolucao('cadastro');
+                        cadastrar.disabled = false;
+                      } catch (error) {
+                        mostrarAvisoEvolucao(error.message);
+                      }
+                    }
+
+                    // Permite foco nos diálogos do TinyMCE sobre o modal do Bootstrap.
+                    $(document).on('focusin', event => {
+                      if (edicaoAtual && event.target.closest('.tox-tinymce-aux')) event.stopImmediatePropagation();
+                    });
+                    $(modalEdicao).on('shown.bs.modal', prepararEdicaoEvolucao).on('hide.bs.modal', () => {
+                      edicaoAtual = null;
+                      botaoSalvarEdicao.disabled = true;
+                      editoresEvolucao.edicao?.then(campo => campo.editor.resetContent(''), () => {});
+                    });
+
                     form.addEventListener('submit', async event => {
                       event.preventDefault();
-                      const editor = window.CKEDITOR && CKEDITOR.instances.despacho_evolucao;
-                      const descricao = editor ? editor.getData().trim() : document.getElementById('despacho_evolucao').value.trim();
+                      if (cadastrar.disabled) return;
                       const dataRegistro = document.getElementById('data_registro').value;
                       const idEspecialidade = document.getElementById('especialidade-evolucao').value;
-                      if (!descricao || !dataRegistro || !idEspecialidade) { mostrarAvisoEvolucao('Preencha descrição, data e especialidade.'); return; }
+                      if (!dataRegistro || !idEspecialidade) { mostrarAvisoEvolucao('Preencha descrição, data e especialidade.'); return; }
                       // Grava com o horário atual do dia informado, não 00:00:00.
                       const agora = new Date();
                       const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+                      cadastrar.disabled = true;
                       try {
+                        const campo = await editoresEvolucao.cadastro;
+                        const descricao = obterDescricaoEvolucao(campo);
                         await requisicaoEvolucao('saude/evolucoes', { method: 'POST', body: JSON.stringify({ id_fichamedica: fichaMedicaEvolucao, id_especialidade: Number(idEspecialidade), descricao, data_registro: `${dataRegistro} ${horaAgora}` }) });
-                        if (editor) editor.setData(''); else document.getElementById('despacho_evolucao').value = '';
+                        campo.editor.resetContent('');
                         await carregarEvolucoesPaciente();
                         mostrarAvisoEvolucao('Evolução cadastrada com sucesso.', 'success');
                       } catch (error) { mostrarAvisoEvolucao(error.message); }
+                      finally { cadastrar.disabled = false; }
                     });
                     document.getElementById('filtro-especialidade-evolucao').addEventListener('change', () => carregarEvolucoesPaciente().catch(error => mostrarAvisoEvolucao(error.message)));
                     try {
                       await carregarEspecialidadesEvolucao();
+                      $('a[href="#evolucao"]').on('shown.bs.tab', prepararCadastro);
+                      prepararCadastro();
                       await carregarEvolucoesPaciente();
                     } catch (error) { mostrarAvisoEvolucao(error.message); }
                   });

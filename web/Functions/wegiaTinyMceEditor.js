@@ -32,26 +32,7 @@
 		return resultado;
 	}
 
-	/**
-	 * Monta um campo TinyMCE que submete o HTML pelo input oculto associado ao formulário pai.
-	 * Opções: name, modelsUrl, bodyUrl, request (e, opcionalmente, label e placeholder).
-	 */
-	async function mount(container, options) {
-		if (!(container instanceof HTMLElement)) {
-			throw new TypeError('O componente TinyMCE precisa de um elemento HTML para montagem.');
-		}
-		if (!options || typeof options.name !== 'string' || options.name.trim() === '') {
-			throw new TypeError('Informe o atributo name para o valor do campo TinyMCE.');
-		}
-		if (!options.modelsUrl || !options.bodyUrl || typeof options.request !== 'function') {
-			throw new TypeError('Informe modelsUrl, bodyUrl e a função request para o componente TinyMCE.');
-		}
-		if (!global.tinymce || typeof global.tinymce.init !== 'function') {
-			throw new Error('A biblioteca TinyMCE deve ser carregada antes do componente de edição.');
-		}
-
-		const componentId = `wegia-tinymce-${++nextEditorId}`;
-		const root = criarElemento('div', 'wegia-tinymce-editor');
+	async function configurarImportacao(root, options, editorInstance, sincronizarValor) {
 		const controls = criarElemento('div', 'wegia-tinymce-editor__controls');
 		const select = criarElemento('select', 'form-control');
 		select.setAttribute('aria-label', 'Modelo de documento para importar');
@@ -68,27 +49,7 @@
 		status.setAttribute('aria-live', 'polite');
 		controls.append(select, importButton, status);
 
-		const input = criarElemento('input');
-		input.type = 'hidden';
-		input.id = `${componentId}-input`;
-		input.name = options.name;
-
-		const editorElement = criarElemento('textarea');
-		editorElement.id = options.id || `${componentId}-editor`;
-		editorElement.setAttribute('aria-label', options.label || 'Campo de edição de texto');
-		if (options.placeholder) {
-			editorElement.setAttribute('placeholder', options.placeholder);
-		}
-
-		root.append(controls, input, editorElement);
-		container.replaceChildren(root);
-
-		let editorInstance = null;
-		function sincronizarValor() {
-			if (editorInstance) {
-				input.value = editorInstance.getContent({ format: 'html' });
-			}
-		}
+		root.prepend(controls);
 
 		function aplicarStylesheet(css) {
 			const documento = editorInstance.getDoc();
@@ -106,35 +67,6 @@
 			stylesheet.textContent = css;
 			documento.head.appendChild(stylesheet);
 		}
-
-		const formulario = container.closest('form');
-		if (formulario) {
-			formulario.addEventListener('submit', sincronizarValor, true);
-		}
-
-		const editores = await global.tinymce.init({
-			target: editorElement,
-			license_key: 'gpl',
-			menubar: false,
-			statusbar: false,
-			min_height: 220,
-			plugins: 'image link lists table',
-			toolbar: 'undo redo | blocks | bold italic underline strikethrough | alignleft aligncenter alignright | bullist numlist | outdent indent | link image table',
-			extended_valid_elements: 'style[type|media]',
-			valid_children: '+body[style]',
-			paste_data_images: true,
-			convert_urls: false,
-			placeholder: options.placeholder || '',
-			iframe_attrs: { title: options.label || 'Campo de edição de texto' },
-			setup(editor) {
-				editor.on('input change Undo Redo SetContent', sincronizarValor);
-			}
-		});
-		editorInstance = editores[0] || null;
-		if (!editorInstance) {
-			throw new Error('TinyMCE não conseguiu inicializar o campo de edição.');
-		}
-		sincronizarValor();
 
 		select.addEventListener('change', () => {
 			importButton.disabled = select.value === '';
@@ -237,12 +169,90 @@
 			// A mensagem é exibida no componente; mantê-lo montado permite tentar novamente.
 		}
 
+		return { select, importButton, refresh: carregarModelos };
+	}
+
+	/**
+	 * Monta um campo TinyMCE que submete o HTML pelo input oculto associado ao formulário pai.
+	 * enableModelImport e enableImages são ativos por padrão. A importação exige modelsUrl, bodyUrl e request.
+	 */
+	async function mount(container, options) {
+		if (!(container instanceof HTMLElement)) {
+			throw new TypeError('O componente TinyMCE precisa de um elemento HTML para montagem.');
+		}
+		if (!options || typeof options.name !== 'string' || options.name.trim() === '') {
+			throw new TypeError('Informe o atributo name para o valor do campo TinyMCE.');
+		}
+		const importarModelos = options.enableModelImport !== false;
+		const imagens = options.enableImages !== false;
+		if (importarModelos && (!options.modelsUrl || !options.bodyUrl || typeof options.request !== 'function')) {
+			throw new TypeError('Informe modelsUrl, bodyUrl e a função request para o componente TinyMCE.');
+		}
+		if (!global.tinymce || typeof global.tinymce.init !== 'function') {
+			throw new Error('A biblioteca TinyMCE deve ser carregada antes do componente de edição.');
+		}
+
+		const componentId = `wegia-tinymce-${++nextEditorId}`;
+		const root = criarElemento('div', 'wegia-tinymce-editor');
+		const input = criarElemento('input');
+		input.type = 'hidden';
+		input.id = `${componentId}-input`;
+		input.name = options.name;
+
+		const editorElement = criarElemento('textarea');
+		editorElement.id = options.id || `${componentId}-editor`;
+		editorElement.setAttribute('aria-label', options.label || 'Campo de edição de texto');
+		if (options.placeholder) {
+			editorElement.setAttribute('placeholder', options.placeholder);
+		}
+
+		root.append(input, editorElement);
+		container.replaceChildren(root);
+
+		let editorInstance = null;
+		function sincronizarValor() {
+			if (editorInstance) {
+				input.value = editorInstance.getContent({ format: 'html' });
+			}
+		}
+
+		const formulario = container.closest('form');
+		if (formulario) {
+			formulario.addEventListener('submit', sincronizarValor, true);
+		}
+
+		const editores = await global.tinymce.init({
+			target: editorElement,
+			license_key: 'gpl',
+			menubar: false,
+			statusbar: false,
+			min_height: 220,
+			plugins: imagens ? 'image link lists table' : 'link lists table',
+			toolbar: `undo redo | blocks | bold italic underline strikethrough | alignleft aligncenter alignright | bullist numlist | outdent indent | link ${imagens ? 'image ' : ''}table`,
+			extended_valid_elements: 'style[type|media]',
+			valid_children: '+body[style]',
+			paste_data_images: imagens,
+			paste_block_drop: !imagens,
+			paste_postprocess: imagens ? undefined : (_, args) => {
+				args.node.querySelectorAll('img, picture').forEach(elemento => elemento.remove());
+			},
+			convert_urls: false,
+			placeholder: options.placeholder || '',
+			iframe_attrs: { title: options.label || 'Campo de edição de texto' },
+			setup(editor) {
+				editor.on('input change Undo Redo SetContent', sincronizarValor);
+			}
+		});
+		editorInstance = editores[0] || null;
+		if (!editorInstance) {
+			throw new Error('TinyMCE não conseguiu inicializar o campo de edição.');
+		}
+		sincronizarValor();
+
 		return {
 			editor: editorInstance,
 			input,
-			select,
-			importButton,
-			refresh: carregarModelos,
+			...(importarModelos ? await configurarImportacao(root, options, editorInstance, sincronizarValor) : {}),
 			getContent: () => editorInstance.getContent({ format: 'html' }),
 			getDocumentHtml: () => {
 				const styles = Array.from(editorInstance.getDoc().head.querySelectorAll('style[data-wegia-modelo]'))
