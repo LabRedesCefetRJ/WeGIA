@@ -3,6 +3,11 @@ require_once __DIR__ . '/Conexao.php';
 
 class SaudeEspecialidadeDAO
 {
+    private const VINCULO_PROTEGIDO = '(
+        EXISTS (SELECT 1 FROM saude_parecer WHERE id_especialista = especialista.id)
+        OR EXISTS (SELECT 1 FROM saude_evolucao WHERE id_especialista = especialista.id)
+    )';
+
     private PDO $pdo;
 
     public function __construct(?PDO $pdo = null)
@@ -21,11 +26,7 @@ class SaudeEspecialidadeDAO
         $stmt = $this->pdo->prepare(
             'SELECT especialidade.id, especialidade.descricao,
                     (especialista.id IS NOT NULL) AS selecionada,
-                    EXISTS (
-                        SELECT 1
-                        FROM saude_parecer parecer
-                        WHERE parecer.id_especialista = especialista.id
-                    ) AS protegida
+                    ' . self::VINCULO_PROTEGIDO . ' AS protegida
              FROM saude_especialidade especialidade
              LEFT JOIN saude_especialista especialista
                ON especialista.id_saude_especialidade = especialidade.id
@@ -138,29 +139,14 @@ class SaudeEspecialidadeDAO
         }
 
         try {
-            if ($ids === []) {
-                $remover = $this->pdo->prepare(
-                    'DELETE especialista FROM saude_especialista especialista
-                     WHERE especialista.id_funcionario = :id_funcionario
-                       AND NOT EXISTS (
-                           SELECT 1 FROM saude_parecer parecer
-                           WHERE parecer.id_especialista = especialista.id
-                       )'
-                );
-                $remover->execute([':id_funcionario' => $idFuncionario]);
-            } else {
-                $placeholders = implode(',', array_fill(0, count($ids), '?'));
-                $remover = $this->pdo->prepare(
-                    "DELETE especialista FROM saude_especialista especialista
-                     WHERE especialista.id_funcionario = ?
-                       AND especialista.id_saude_especialidade NOT IN ($placeholders)
-                       AND NOT EXISTS (
-                           SELECT 1 FROM saude_parecer parecer
-                           WHERE parecer.id_especialista = especialista.id
-                       )"
-                );
-                $remover->execute(array_merge([$idFuncionario], $ids));
+            $sql = 'DELETE especialista FROM saude_especialista especialista
+                    WHERE especialista.id_funcionario = ?
+                      AND NOT ' . self::VINCULO_PROTEGIDO;
+            if ($ids !== []) {
+                $sql .= " AND especialista.id_saude_especialidade NOT IN ($placeholders)";
             }
+            $remover = $this->pdo->prepare($sql);
+            $remover->execute(array_merge([$idFuncionario], $ids));
 
             $inserir = $this->pdo->prepare(
                 'INSERT IGNORE INTO saude_especialista (id_funcionario, id_saude_especialidade)

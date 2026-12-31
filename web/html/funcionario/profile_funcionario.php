@@ -1709,11 +1709,14 @@ try {
                           <div class="col-md-6">
                             <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4" disabled>
                               <?php foreach ($opcoesEspecialidadesSaude as $especialidade): ?>
-                                <option value="<?= (int) $especialidade['id'] ?>" data-selecionada="<?= (int) $especialidade['selecionada'] ?>" <?= !empty($especialidade['selecionada']) ? 'selected' : '' ?> <?= !empty($especialidade['protegida']) ? 'disabled' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?><?= !empty($especialidade['protegida']) ? ' (vínculo usado em parecer)' : '' ?></option>
+                                <option value="<?= (int) $especialidade['id'] ?>" data-selecionada="<?= (int) $especialidade['selecionada'] ?>" <?= !empty($especialidade['selecionada']) ? 'selected' : '' ?> <?= !empty($especialidade['protegida']) ? 'disabled' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?><?= !empty($especialidade['protegida']) ? ' (vínculo usado em parecer ou evolução)' : '' ?></option>
                               <?php endforeach; ?>
                             </select>
                             <input type="hidden" name="especialidades_enviadas" value="1">
                             <small>Opcional. Selecione uma ou mais especialidades.</small>
+                            <?php if (in_array(1, array_column($opcoesEspecialidadesSaude, 'protegida'))): ?>
+                              <small class="help-block">Especialidades utilizadas em pareceres ou evoluções de pacientes não podem ser removidas.</small>
+                            <?php endif; ?>
                           </div>
                           <a type="button" id="botaoAdicionarEspecialidadeSaude" style="display:none" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></a >
                         </div>
