@@ -761,6 +761,13 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
 							Modelos de documento
 						</a>
 					</li>
+					<?php if (usuarioTemRecurso(9, 5)): ?>
+					<li>
+						<a href="<?= WWW ?>html/configuracao/especialidades_saude.php">
+							Especialidades de Saúde
+						</a>
+					</li>
+					<?php endif; ?>
 					<li>
 						<a href="<?= WWW ?>html/geral/cadastrar_permissoes.php">
 							Permissões

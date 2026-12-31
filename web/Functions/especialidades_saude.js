@@ -1,6 +1,21 @@
 (function (global) {
   'use strict';
 
+  global.validarEspecialidadeSaude = function (entrada) {
+    const descricao = entrada.replace(/\p{White_Space}+/gu, ' ').replace(/^ | $/g, '');
+    if (!descricao) {
+      throw new Error('Informe a descrição da especialidade.');
+    }
+    if (Array.from(descricao).length > 128) {
+      throw new Error('A especialidade deve ter no máximo 128 caracteres.');
+    }
+    if (!/^(?:\p{L}\p{M}*)+(?:[ -](?:\p{L}\p{M}*)+)*$/u.test(descricao)) {
+      throw new Error('O nome da especialidade deve conter apenas letras, espaços e hífens entre palavras.');
+    }
+
+    return descricao;
+  };
+
   global.adicionarEspecialidadeSaude = async function (selectId) {
     const select = document.getElementById(selectId);
     const form = select ? select.closest('form') : null;
@@ -10,12 +25,13 @@
       return;
     }
 
-    const descricao = global.prompt('Cadastre uma nova especialidade de Saúde:');
-    if (!descricao || !descricao.trim()) {
+    const entrada = global.prompt('Cadastre uma nova especialidade de Saúde:');
+    if (entrada === null) {
       return;
     }
 
     try {
+      const descricao = global.validarEspecialidadeSaude(entrada);
       const resposta = await fetch('../../controle/control.php', {
         method: 'POST',
         credentials: 'same-origin',
@@ -23,7 +39,7 @@
         body: JSON.stringify({
           nomeClasse: 'FuncionarioControle',
           metodo: 'incluirEspecialidadeSaude',
-          descricao: descricao.trim(),
+          descricao,
           csrf_token: token.value
         })
       });

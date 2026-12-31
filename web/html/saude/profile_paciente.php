@@ -2890,10 +2890,10 @@ try {
       <script src="../../assets/javascripts/tables/examples.datatables.default.js"></script>
       <script src="../../assets/javascripts/tables/examples.datatables.row.with.details.js"></script>
       <script src="../../assets/javascripts/tables/examples.datatables.tabletools.js"></script>
-      <?php if (!empty($idAtendidoPerfil)): ?>
-  <?php require_once "../../Functions/authenticatedRequest.php"; ?>
   <script src="../../node_modules/tinymce/tinymce.min.js"></script>
   <script src="../../Functions/wegiaTinyMceEditor.js"></script>
+      <?php if (!empty($idAtendidoPerfil)): ?>
+  <?php require_once "../../Functions/authenticatedRequest.php"; ?>
   <script>
     (function() {
       const base = apiServer + 'saude/parecer';

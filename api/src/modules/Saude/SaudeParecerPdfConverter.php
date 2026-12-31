@@ -2,6 +2,7 @@
 
 namespace api\modules\Saude;
 
+use Dom\HTMLDocument;
 use FilesystemIterator;
 
 class SaudeParecerPdfConverter
@@ -11,11 +12,11 @@ class SaudeParecerPdfConverter
 
     public function converter(string $html): string
     {
-        if (trim($html) === '') {
-            throw new \InvalidArgumentException('O conteúdo do parecer é obrigatório.', 400);
-        }
         if (strlen($html) > self::TAMANHO_MAXIMO_HTML) {
             throw new \InvalidArgumentException('O conteúdo do parecer excede o tamanho permitido.', 413);
+        }
+        if (!$this->possuiConteudo($html)) {
+            throw new \InvalidArgumentException('O conteúdo do parecer é obrigatório.', 400);
         }
         if (!function_exists('proc_open')) {
             throw new \RuntimeException('A função proc_open do PHP é necessária para gerar o PDF.', 500);
@@ -84,6 +85,25 @@ class SaudeParecerPdfConverter
         } finally {
             $this->removerDiretorio($diretorio);
         }
+    }
+
+    private function possuiConteudo(string $html): bool
+    {
+        if (trim($html) === '') {
+            return false;
+        }
+
+        $documento = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $corpo = $documento->body;
+        if ($corpo === null) {
+            return false;
+        }
+
+        foreach ($corpo->querySelectorAll('style, script, template') as $elemento) {
+            $elemento->remove();
+        }
+
+        return preg_match('/[^\s\p{Cf}\p{Cc}]/u', $corpo->textContent) === 1;
     }
 
     private function documentoCompleto(string $html): string

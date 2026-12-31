@@ -3,6 +3,11 @@ require_once __DIR__ . '/Conexao.php';
 
 class SaudeEspecialidadeDAO
 {
+    private const VINCULO_PROTEGIDO = '(
+        EXISTS (SELECT 1 FROM saude_parecer WHERE id_especialista = especialista.id)
+        OR EXISTS (SELECT 1 FROM saude_evolucao WHERE id_especialista = especialista.id)
+    )';
+
     private PDO $pdo;
 
     public function __construct(?PDO $pdo = null)
@@ -21,11 +26,7 @@ class SaudeEspecialidadeDAO
         $stmt = $this->pdo->prepare(
             'SELECT especialidade.id, especialidade.descricao,
                     (especialista.id IS NOT NULL) AS selecionada,
-                    EXISTS (
-                        SELECT 1
-                        FROM saude_parecer parecer
-                        WHERE parecer.id_especialista = especialista.id
-                    ) AS protegida
+                    ' . self::VINCULO_PROTEGIDO . ' AS protegida
              FROM saude_especialidade especialidade
              LEFT JOIN saude_especialista especialista
                ON especialista.id_saude_especialidade = especialidade.id
@@ -37,39 +38,72 @@ class SaudeEspecialidadeDAO
     }
 
     /** @return array{id:int, descricao:string, reutilizada:bool} */
-    public function criarOuObter(string $descricao): array
+    public function criarOuObter(SaudeEspecialidade $especialidade): array
     {
-        $descricao = trim($descricao);
-        if ($descricao === '') {
-            throw new InvalidArgumentException('Informe a descrição da especialidade.', 400);
+        $existente = $this->buscarPorDescricao($especialidade);
+        if ($existente) {
+            return ['id' => (int) $existente['id'], 'descricao' => $existente['descricao'], 'reutilizada' => true];
         }
-        if (mb_strlen($descricao, 'UTF-8') > 128) {
-            throw new InvalidArgumentException('A especialidade deve ter no máximo 128 caracteres.', 400);
-        }
-
-        $stmt = $this->pdo->prepare(
-            'SELECT id, descricao FROM saude_especialidade
-             WHERE LOWER(TRIM(descricao)) = LOWER(:descricao)
-             ORDER BY id ASC LIMIT 1'
-        );
-        $stmt->execute([':descricao' => $descricao]);
-        $existente = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($existente !== false) {
-            return [
-                'id' => (int) $existente['id'],
-                'descricao' => (string) $existente['descricao'],
-                'reutilizada' => true,
-            ];
-        }
-
-        $stmt = $this->pdo->prepare('INSERT INTO saude_especialidade (descricao) VALUES (:descricao)');
-        $stmt->execute([':descricao' => $descricao]);
-
         return [
-            'id' => (int) $this->pdo->lastInsertId(),
-            'descricao' => $descricao,
+            'id' => $this->inserir($especialidade),
+            'descricao' => $especialidade->getDescricao(),
             'reutilizada' => false,
         ];
+    }
+
+    public function buscarPorDescricao(SaudeEspecialidade $especialidade): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id, descricao FROM saude_especialidade
+             WHERE LOWER(TRIM(REGEXP_REPLACE(descricao, '[[:space:]]+', ' '))) = LOWER(:descricao)
+               AND id <> :ignorar
+             ORDER BY id ASC LIMIT 1"
+        );
+        $stmt->execute([':descricao' => $especialidade->getDescricao(), ':ignorar' => $especialidade->getId() ?? 0]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function inserir(SaudeEspecialidade $especialidade): int
+    {
+        $stmt = $this->pdo->prepare('INSERT INTO saude_especialidade (descricao) VALUES (:descricao)');
+        $stmt->execute([':descricao' => $especialidade->getDescricao()]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    private const CONSULTA_VINCULOS = 'SELECT e.id, e.descricao,
+        (SELECT COUNT(*) FROM saude_especialista s WHERE s.id_saude_especialidade = e.id) AS funcionarios,
+        (EXISTS (SELECT 1 FROM saude_parecer p WHERE p.id_saude_especialidade = e.id)
+         OR EXISTS (SELECT 1 FROM saude_especialista s
+                    JOIN saude_parecer p ON p.id_especialista = s.id WHERE s.id_saude_especialidade = e.id)
+         OR EXISTS (SELECT 1 FROM saude_especialista s
+                    JOIN saude_evolucao v ON v.id_especialista = s.id WHERE s.id_saude_especialidade = e.id)
+        ) AS uso_clinico
+        FROM saude_especialidade e';
+
+    public function listarComVinculos(): array
+    {
+        return $this->pdo->query(self::CONSULTA_VINCULOS . ' ORDER BY e.descricao, e.id')->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function buscarPorId(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(self::CONSULTA_VINCULOS . ' WHERE e.id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function atualizar(SaudeEspecialidade $especialidade): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE saude_especialidade SET descricao = ? WHERE id = ?');
+        $stmt->execute([$especialidade->getDescricao(), $especialidade->getId()]);
+        return $stmt->rowCount() > 0 || $this->buscarPorId($especialidade->getId()) !== null;
+    }
+
+    public function excluir(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM saude_especialidade WHERE id = ?');
+        $stmt->execute([$id]);
+        return $stmt->rowCount() > 0;
     }
 
     public function sincronizarFuncionario(int $idFuncionario, $idsEspecialidades): void
@@ -105,29 +139,14 @@ class SaudeEspecialidadeDAO
         }
 
         try {
-            if ($ids === []) {
-                $remover = $this->pdo->prepare(
-                    'DELETE especialista FROM saude_especialista especialista
-                     WHERE especialista.id_funcionario = :id_funcionario
-                       AND NOT EXISTS (
-                           SELECT 1 FROM saude_parecer parecer
-                           WHERE parecer.id_especialista = especialista.id
-                       )'
-                );
-                $remover->execute([':id_funcionario' => $idFuncionario]);
-            } else {
-                $placeholders = implode(',', array_fill(0, count($ids), '?'));
-                $remover = $this->pdo->prepare(
-                    "DELETE especialista FROM saude_especialista especialista
-                     WHERE especialista.id_funcionario = ?
-                       AND especialista.id_saude_especialidade NOT IN ($placeholders)
-                       AND NOT EXISTS (
-                           SELECT 1 FROM saude_parecer parecer
-                           WHERE parecer.id_especialista = especialista.id
-                       )"
-                );
-                $remover->execute(array_merge([$idFuncionario], $ids));
+            $sql = 'DELETE especialista FROM saude_especialista especialista
+                    WHERE especialista.id_funcionario = ?
+                      AND NOT ' . self::VINCULO_PROTEGIDO;
+            if ($ids !== []) {
+                $sql .= " AND especialista.id_saude_especialidade NOT IN ($placeholders)";
             }
+            $remover = $this->pdo->prepare($sql);
+            $remover->execute(array_merge([$idFuncionario], $ids));
 
             $inserir = $this->pdo->prepare(
                 'INSERT IGNORE INTO saude_especialista (id_funcionario, id_saude_especialidade)
