@@ -23,7 +23,7 @@ if (!$id_pessoa || $id_pessoa < 1) {
 
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
 permissao($id_pessoa, 4, 7);
-require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
+require_once __DIR__ . '/controller/telefone_socio.php';
 
 if (!isset($_POST) or empty($_POST)) {
     $data = file_get_contents("php://input");
@@ -59,6 +59,7 @@ function normalizarTagsSocio($tagsBrutas): array
 }
 
 extract($_REQUEST);
+$telefone = validarTelefoneSocio($_REQUEST['telefone'] ?? null);
 if (!isset($data_nasc)) {
     $data_nasc = null;
 }
@@ -155,7 +156,6 @@ $verificar_documento = boolval(filter_var($_REQUEST['verificar_documento'], FILT
 $cpf_cnpj = $verificar_documento || $cpf_cnpj ? filter_var($cpf_cnpj, FILTER_SANITIZE_SPECIAL_CHARS) : null;
 $socio_nome = filter_var($socio_nome, FILTER_SANITIZE_SPECIAL_CHARS);
 $socio_sobrenome = filter_var($socio_sobrenome, FILTER_SANITIZE_SPECIAL_CHARS);
-$telefone = filter_var($telefone, FILTER_SANITIZE_SPECIAL_CHARS);
 $email = filter_var($email, FILTER_SANITIZE_EMAIL);
 $cep = filter_var($cep, FILTER_SANITIZE_SPECIAL_CHARS);
 $estado = filter_var($estado, FILTER_SANITIZE_SPECIAL_CHARS);

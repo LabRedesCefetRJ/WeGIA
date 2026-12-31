@@ -11,6 +11,8 @@ use Slim\Psr7\Request;
 use Slim\Psr7\Response;
 use PDO;
 
+require_once dirname(__DIR__, 4) . '/web/classes/Util.php';
+
 class SocioController
 {
     private SocioService $socioService;
@@ -674,6 +676,30 @@ class SocioController
         ];
     }
 
+    private function validarTelefoneParceiro(array &$dados, Response $response): ?Response
+    {
+        if (!array_key_exists('telefone', $dados) || $dados['telefone'] === null) {
+            return null;
+        }
+
+        try {
+            if (!is_string($dados['telefone'])) {
+                throw new \InvalidArgumentException('Informe o telefone como texto com DDD.');
+            }
+
+            $telefone = \Util::validarTelefoneOpcionalOuLancar($dados['telefone']);
+            $dados['telefone'] = $telefone === null ? '' : \Util::limpaTelefone($telefone);
+            return null;
+        } catch (\InvalidArgumentException $e) {
+            return $this->errorResponder->respond($response, $e, 400, [
+                'success' => false,
+                'campo' => 'telefone',
+                'error' => $e->getMessage(),
+                'code' => 400,
+            ]);
+        }
+    }
+
     public function insertSocioParceiro(Request $request, Response $response)
     {
         try {
@@ -690,6 +716,11 @@ class SocioController
                 ]));
                 return $response->withStatus(400)
                     ->withHeader('Content-Type', 'application/json');
+            }
+
+            $erroTelefone = $this->validarTelefoneParceiro($data, $response);
+            if ($erroTelefone !== null) {
+                return $erroTelefone;
             }
 
             // Create socio parceiro
@@ -1032,6 +1063,11 @@ class SocioController
                 ]));
                 return $response->withStatus(400)
                     ->withHeader('Content-Type', 'application/json');
+            }
+
+            $erroTelefone = $this->validarTelefoneParceiro($data, $response);
+            if ($erroTelefone !== null) {
+                return $erroTelefone;
             }
 
             $resultado = $this->socioService->atualizarSocioParceiro($idSocioParceiro, $data);

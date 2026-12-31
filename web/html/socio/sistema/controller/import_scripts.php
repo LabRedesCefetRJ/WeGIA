@@ -37,4 +37,4 @@
 <script src="controller/script/dataTables.bootstrap4.js"></script>
 <script src="controller/script/valida_cpf_cnpj.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.13.5/xlsx.full.min.js"></script>
-<script src="controller/script/sistema.js"></script>
+<script src="controller/script/sistema.js?v=<?= filemtime(__DIR__ . '/script/sistema.js') ?>"></script>

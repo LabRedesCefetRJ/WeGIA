@@ -66,12 +66,7 @@ try {
         throw new InvalidArgumentException('O gênero informado não é válido.', 400);
     }
 
-    //verifica se um telefone é válido
-    $regexTelefone = '/^(?:\+55\s?)?\(?[1-9][0-9]\)?\s?(?:9[0-9]{4}|[2-8][0-9]{3})-?[0-9]{4}$/';
-
-    if (!preg_match($regexTelefone, $telefone)) {
-        throw new InvalidArgumentException('O telefone informado não está em um formato válido.', 400);
-    }
+    $telefone = Util::validarTelefoneOpcionalOuLancar($telefone);
 
     //verificar se é uma data válida
     $regexData = '/^(19[1-9][0-9]|20[0-9]{2}|21[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/';

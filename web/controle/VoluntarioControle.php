@@ -79,7 +79,8 @@ class VoluntarioControle
             exit();
         }
 
-        $voluntario = new Voluntario($cpf, $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae ?? '', $nome_pai ?? '', $sangue ?? '', '', '', $telefone ?? null, $imgperfil ?? '', $cep ?? '', $uf ?? '', $cidade ?? '', $bairro ?? '', $rua ?? '', $numero_residencia ?? '', $complemento ?? '', $ibge ?? '');
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412);
+        $voluntario = new Voluntario($cpf, $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae ?? '', $nome_pai ?? '', $sangue ?? '', '', '', $telefone, $imgperfil ?? '', $cep ?? '', $uf ?? '', $cidade ?? '', $bairro ?? '', $rua ?? '', $numero_residencia ?? '', $complemento ?? '', $ibge ?? '');
         $voluntario->setData_admissao($data_admissao);
         $voluntario->setId_situacao($situacao);
         $voluntario->setId_cargo($this->validarCargoConcedido($cargo));
@@ -232,10 +233,12 @@ class VoluntarioControle
             if (!empty($nascimento) && ($nascimento > Voluntario::getDataNascimentoMaxima() || $nascimento < Voluntario::getDataNascimentoMinima()))
                 throw new InvalidArgumentException('A data de nascimento não está dentro dos limites permitidos.', 412);
 
-            $voluntario = new Voluntario('', $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae, $nome_pai, $sangue, '', '', $telefone, '', '', '', '', '', '', '', '', '');
-            $voluntario->setId_voluntario($id_voluntario);
-
             $erros = [];
+            try {
+                $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null);
+            } catch (InvalidArgumentException $e) {
+                $erros[] = $e->getMessage();
+            }
 
             $nome = $_POST['nome'] ?? null;
             $sobrenome = $_POST['sobrenome'] ?? null;
@@ -259,6 +262,9 @@ class VoluntarioControle
                 exit();
             }
     
+            $voluntario = new Voluntario('', $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae, $nome_pai, $sangue, '', '', $telefone, '', '', '', '', '', '', '', '', '');
+            $voluntario->setId_voluntario($id_voluntario);
+
             $voluntarioDAO = new VoluntarioDAO();
             $voluntarioDAO->alterarInfPessoal($voluntario);
 

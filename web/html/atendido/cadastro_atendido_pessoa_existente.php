@@ -205,6 +205,8 @@ $fieldErrors = getSessionFormErrors();
 		// 	}) 
 		// });
 	</script>
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -331,11 +333,11 @@ $fieldErrors = getSessionFormErrors();
 											<input type="radio" name="sexo" id="radio2" value="f" style="margin-top: 10px; margin-left: 15px;"><i class="fa fa-female" style="font-size: 20px;"></i>
 										</div>
 									</div>
-							</div>
 							<div class="form-group">
-								<label class="col-md-3 control-label" for="profileCompany">Telefone</label>
+								<label class="col-md-3 control-label" for="telefone">Telefone</label>
 								<div class="col-md-8">
-									<input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)">
+									<input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999">
+									<?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
 								</div>
 							</div>
 
@@ -410,6 +412,7 @@ $fieldErrors = getSessionFormErrors();
 								</div>
 							</div>
 							</form>
+							</div>
 						</div>
 					</div>
 				</div>

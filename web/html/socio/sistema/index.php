@@ -127,6 +127,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
             flex: 1;
         }
     </style>
+    <?php require_once __DIR__ . '/controller/import_telefone.php'; ?>
 </head>
 
 <body>
@@ -146,7 +147,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
     <script src="./controller/script/sincronizacao_status_socios.js" defer></script>
 
     <!-- Adicionar verificação da existência de um sócio no formulário -->
-    <script src="../js/verifica_socio.js"></script>
+    <script src="../js/verifica_socio.js?v=<?= filemtime(__DIR__ . '/../js/verifica_socio.js') ?>"></script>
 
 </body>
 

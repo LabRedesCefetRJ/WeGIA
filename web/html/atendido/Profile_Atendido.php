@@ -115,7 +115,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <link rel="stylesheet" href="../../assets/vendor/bootstrap-datepicker/css/datepicker3.css" />
   <link rel="stylesheet" type="text/css" href="../../css/profile-theme.css">
   <link rel="stylesheet" href="../../css/modal-upload-arquivo.css" />
-  <link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css"/>
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css"/>
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
   <script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
   <script src="../../assets/vendor/bootstrap/js/bootstrap.js"></script>
@@ -127,7 +127,6 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
   <!-- JavaScript Functions -->
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/validacoes-cns.js"></script>
-  <script type="module" src="<?php echo WWW; ?>Functions/pessoas/atendido/profile_atendido.js" defer></script>
 
   <style type="text/css">
     .btn span.fa-check {
@@ -717,6 +716,7 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
     }
   </script>
 
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -882,9 +882,10 @@ $descricaoFormatada = str_replace(['&#13;&#10;', '&#10;', '&#13;'], "\n", $descr
                         </div>
                       </div>
                         <div class="form-group">
-                          <label class="col-md-3 control-label" for="profileCompany">Telefone</label>
+                          <label class="col-md-3 control-label" for="telefone">Telefone</label>
                           <div class="col-md-8">
-                            <input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" disabled placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" disabled placeholder="Ex: (22)99999-9999" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            <?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
                           </div>
                         </div>
                         <div class="form-group">

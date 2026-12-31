@@ -55,9 +55,9 @@ try {
     if($data_nascimento < Atendido::getDataNascimentoMinima())
         throw new InvalidArgumentException('A data de nascimento informada não é válida.', 422) ;
 
-    $telefone = Util::validarTelefone($telefone);
+    $telefone = Util::validarTelefone($telefone, $erroTelefone);
     if($telefone === false)
-        throw new InvalidArgumentException('O telefone informado não está dentro do formato esperado.', 400);
+        throw new InvalidArgumentException($erroTelefone, 400);
 
     // Buscar data de expedição atual da pessoa
     $sql_expedicao = "SELECT data_expedicao FROM pessoa WHERE id_pessoa = :id_pessoa";

@@ -117,8 +117,8 @@ $requiredSobrenome = $_GET['semCpf'] == 1 ? false : true;
 
 	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
-	<!-- Css da página de cadastro_atendido -->
-	<link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css" />
+	<!-- Css do erro exibido ao adicionar telefone inválido -->
+	<link rel="stylesheet" href="../../css/pessoas/erro-telefone.css" />
 
 	<!-- Head Libs -->
 	<script src="../../assets/vendor/modernizr/modernizr.js"></script>
@@ -208,7 +208,7 @@ $requiredSobrenome = $_GET['semCpf'] == 1 ? false : true;
 		// });
 	</script>
 
-	<script type="module" src="../../Functions/pessoas/atendido/cadastro_atendido.js" defer></script>
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -354,9 +354,10 @@ $requiredSobrenome = $_GET['semCpf'] == 1 ? false : true;
 								</div>
 							</div>
 							<div class="form-horizontal form-group">
-								<label class="col-md-3 control-label" for="profileCompany">Telefone</label>
+								<label class="col-md-3 control-label" for="telefone">Telefone</label>
 								<div class="col-md-6">
-									<input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+									<input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+									<?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
 								</div>
 							</div>
 							<div class="form-horizontal form-group">

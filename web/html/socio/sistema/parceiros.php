@@ -157,6 +157,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
             color: #fff;
         }
     </style>
+    <?php require_once __DIR__ . '/controller/import_telefone.php'; ?>
 </head>
 
 <body>
@@ -286,7 +287,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
 
                                     <div class="form-group">
                                         <label for="telefone">Telefone</label>
-                                        <input type="text" class="form-control" id="telefone" name="telefone" placeholder="(22) 91234-5678">
+                                        <input type="tel" maxlength="14" class="form-control" id="telefone" name="telefone" placeholder="(22)91234-5678">
                                     </div>
 
                                     <div class="form-group">
@@ -402,7 +403,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                                     </div>
                                     <div class="form-group">
                                         <label for="telefoneEditar">Telefone</label>
-                                        <input type="text" class="form-control" id="telefoneEditar" name="telefone" placeholder="(22) 91234-5678">
+                                        <input type="tel" maxlength="14" class="form-control" id="telefoneEditar" name="telefone" placeholder="(22)91234-5678">
                                     </div>
 
                                     <div class="form-group">
@@ -793,6 +794,9 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                                 return;
                             }
 
+                            const { validarCampoTelefone } = await moduloTelefone;
+                            if (!validarCampoTelefone(form.elements.telefone)) return;
+
                             const payload = {
                                 cnpj: $('#cnpj').val().replace(/\D/g, ''),
                                 razao_social: $('#razao_social').val().trim(),
@@ -830,6 +834,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                                 const result = await response.json();
 
                                 if (!response.ok) {
+                                    if (exibirErroTelefoneSocio(form, result)) return;
                                     mostrarNotificacao(
                                         result.error || 'Erro ao cadastrar parceiro.',
                                         'error',
@@ -901,6 +906,9 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                                 return;
                             }
 
+                            const { validarCampoTelefone } = await moduloTelefone;
+                            if (!validarCampoTelefone(form.elements.telefone)) return;
+
                             const payload = {
                                 id_socio_parceiro: parseInt($('#idParceiro').val(), 10),
                                 id_setor: parseInt($('#id_setorEditar').val(), 10),
@@ -939,6 +947,7 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                                 const result = await response.json();
 
                                 if (!response.ok) {
+                                    if (exibirErroTelefoneSocio(form, result)) return;
                                     mostrarNotificacao(
                                         result.error || 'Erro ao atualizar parceiro.',
                                         'error',
@@ -1147,24 +1156,9 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                         $('#razao_socialEditar').val($botao.data('razao-social'));
                         $('#id_setorEditar').val($botao.data('id-setor'));
 
-                        //formata telefone
-                        const telefone = String($botao.data('telefone') || '').replace(/\D/g, '');
-
-                        let telefoneFormatado = telefone;
-
-                        if (telefone.length === 11) {
-                            telefoneFormatado = telefone.replace(
-                                /^(\d{2})(\d{5})(\d{4})$/,
-                                '($1) $2-$3'
-                            );
-                        } else if (telefone.length === 10) {
-                            telefoneFormatado = telefone.replace(
-                                /^(\d{2})(\d{4})(\d{4})$/,
-                                '($1) $2-$3'
-                            );
-                        }
-
-                        $('#telefoneEditar').val(telefoneFormatado);
+                        moduloTelefone.then(({ preencherTelefone }) => {
+                            preencherTelefone(document.getElementById('telefoneEditar'), $botao.attr('data-telefone'));
+                        });
 
                         $('#emailEditar').val($botao.data('email'));
                         $('#divulgacaoEditar').val($botao.data('divulgacao'));
@@ -1287,94 +1281,6 @@ require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'Functions' . DIRECTOR
                         }
                     }
 
-                    function aplicarMascara(input, tipo) {
-                        let isDeleting = false;
-
-                        input.addEventListener('beforeinput', function(e) {
-                            isDeleting = e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward';
-                        });
-
-                        input.addEventListener('input', function() {
-                            let cursorPos = input.selectionStart;
-                            let value = input.value;
-                            let especiais = tipo === 'telefone' ? ['(', ')', '-', ' '] : ['/'];
-
-                            if (isDeleting && especiais.includes(value[cursorPos - 1])) {
-                                const before = value.slice(0, cursorPos - 1);
-                                const after = value.slice(cursorPos);
-                                value = before + after;
-                                cursorPos--;
-                            }
-
-                            let raw = value.replace(/\D/g, '');
-                            let masked = '';
-                            let count = 0;
-
-                            if (tipo === 'telefone') {
-                                if (raw.length > 11) raw = raw.slice(0, 11);
-
-                                if (raw.length <= 10) {
-                                    masked = raw.replace(/^(\d{0,2})(\d{0,4})(\d{0,4})/, function(_, ddd, part1, part2) {
-                                        let result = '';
-                                        if (ddd) {
-                                            result += '(' + ddd;
-                                            count += 1;
-                                        }
-                                        if (ddd.length === 2) {
-                                            result += ') ';
-                                            count += 2;
-                                        }
-                                        if (part1) result += part1;
-                                        if (part1.length === 4) {
-                                            result += '-';
-                                            count += 1;
-                                        }
-                                        if (part2) result += part2;
-                                        return result;
-                                    });
-                                } else {
-                                    masked = raw.replace(/^(\d{0,2})(\d{0,5})(\d{0,4})/, function(_, ddd, part1, part2) {
-                                        let result = '';
-                                        if (ddd) {
-                                            result += '(' + ddd;
-                                            count += 1;
-                                        }
-                                        if (ddd.length === 2) {
-                                            result += ') ';
-                                            count += 2;
-                                        }
-                                        if (part1) result += part1;
-                                        if (part1.length === 5) {
-                                            result += '-';
-                                            count += 1;
-                                        }
-                                        if (part2) result += part2;
-                                        return result;
-                                    });
-                                }
-                            }
-
-                            input.value = masked;
-
-                            if (!isDeleting) {
-                                cursorPos += count;
-                            }
-
-                            setTimeout(() => {
-                                input.setSelectionRange(cursorPos, cursorPos);
-                            }, 0);
-
-                            isDeleting = false;
-                        });
-                    }
-
-                    document.addEventListener('DOMContentLoaded', function() {
-                        const telefoneCadastro = document.getElementById('telefone');
-                        const telefoneEdicao = document.getElementById('telefoneEditar');
-
-                        if (telefoneCadastro) aplicarMascara(telefoneCadastro, 'telefone');
-                        if (telefoneEdicao) aplicarMascara(telefoneEdicao, 'telefone');
-                    });
                 </script>
 
                 <!-- end: page -->

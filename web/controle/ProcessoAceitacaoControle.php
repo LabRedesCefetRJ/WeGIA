@@ -117,7 +117,10 @@ class ProcessoAceitacaoControle
                 $sexo = $existingPessoa->getSexo();
                 $dataNascimento = $existingPessoa->getDataNascimento();
                 $email = $existingPessoa->getEmail() ?? '';
-                $telefone = $existingPessoa->getTelefone() ?? '';
+                $telefone = $existingPessoa->getTelefone();
+                if (strtolower(trim((string) $telefone)) === 'null') {
+                    $telefone = null;
+                }
                 $cep = $existingPessoa->getCep() ?? '';
                 $rua = $existingPessoa->getLogradouro() ?? '';
                 $bairro = $existingPessoa->getBairro() ?? '';
@@ -147,7 +150,7 @@ class ProcessoAceitacaoControle
                 $this->validarDataNascimento($dataNascimento);
             }
             $this->validarEmail($email);
-            $this->validarTelefone($telefone); 
+            $telefone = Util::validarTelefoneOpcionalOuLancar($telefone);
             $cep = $this->validarCep($cep);
             $this->validarEndereco([
                 'cep' => $cep,
@@ -251,24 +254,6 @@ class ProcessoAceitacaoControle
         }
         
         return $digits;
-    }
-
-    private function validarTelefone(?string $telefone): void
-    {
-        $telefone = trim((string) $telefone);
-
-        if ($telefone === '' || strtolower($telefone) === 'null') {
-            return;
-        }
-
-        $digits = preg_replace('/\D+/', '', $telefone);
-
-        if (!preg_match('/^\d{10,11}$/', $digits)) {
-            throw new InvalidArgumentException(
-                'Telefone inválido. Informe DDD + número, com 10 ou 11 dígitos.',
-                400
-            );
-        }
     }
 
     private function validarEmail(?string $email): void
@@ -548,7 +533,7 @@ class ProcessoAceitacaoControle
                 $this->validarDataNascimento($dataNascimento);
             }
             $this->validarEmail($email);
-            $this->validarTelefone($telefone);
+            $telefone = Util::validarTelefoneOpcionalOuLancar($telefone);
             $cep = $this->validarCep($cep);
             $this->validarEndereco([
                 'cep' => $cep,
