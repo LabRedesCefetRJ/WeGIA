@@ -177,6 +177,7 @@ if (!$id_socio || $id_socio < 1) {
             flex: 1;
         }
     </style>
+    <?php require_once __DIR__ . '/controller/import_telefone.php'; ?>
 </head>
 
 <body>

@@ -158,8 +158,8 @@ $valor_periodo = $registro['valor_periodo'];
                   <input type="email" class="form-control" id="email" value="<?php echo isset($email) ? htmlspecialchars($email) : ''; ?>" name="email" placeholder="">
                 </div>
                 <div class="form-group col-xs-6">
-                  <label for="valor">Telefone</label>
-                  <input type="tel" min="0" class="form-control" id="telefone" value="<?php echo isset($telefone) ? htmlspecialchars($telefone) : ''; ?>" name="telefone">
+                  <label for="telefone">Telefone</label>
+                  <input type="tel" maxlength="14" placeholder="(22)91234-5678" class="form-control" id="telefone" value="<?php echo isset($telefone) ? htmlspecialchars($telefone) : ''; ?>" name="telefone">
                 </div>
               </div>
 

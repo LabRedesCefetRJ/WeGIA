@@ -95,13 +95,13 @@ if (!empty($email)) {
     $email = null;
 }
 
-if (!$telefone || empty($telefone)) {
+if ($telefone === null || $telefone === '') {
     $telefone = '';
 } else {
-    $telefone = Util::validarTelefone($telefone);
+    $telefone = Util::validarTelefone($telefone, $erroTelefone);
 
     if (!$telefone) {
-        $_SESSION['msg'] = 'Erro, o telefone fornecido não está em um formato válido.';
+        $_SESSION['msg'] = $erroTelefone;
         $_SESSION['tipo'] = 'error';
         header("Location: profile_familiar.php?id_dependente=$idatendido_familiares");
         exit();

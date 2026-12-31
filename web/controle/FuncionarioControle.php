@@ -446,9 +446,7 @@ class FuncionarioControle
             $email = '';
         }
 
-        if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = '';
-        }
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412) ?? '';
 
         if ((!isset($nascimento)) || (empty($nascimento))) {
             http_response_code(412);
@@ -640,9 +638,7 @@ class FuncionarioControle
         if ((!isset($email)) || (empty($email))) {
             $email = '';
         }
-        if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = 'null';
-        }
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412) ?? 'null';
         if ((!isset($nascimento)) || (empty($nascimento))) {
             $nascimento = '';
         }
@@ -1380,9 +1376,9 @@ class FuncionarioControle
             if (!isset($nascimento) || trim($nascimento) === '')
                 $erros[] = "Data de nascimento é obrigatória.";
             if (isset($telefone) && trim($telefone) !== '') {
-                $telefone = Util::validarTelefone($telefone);
+                $telefone = Util::validarTelefone($telefone, $erroTelefone);
                 if (!$telefone) {
-                    $erros[] = "Telefone inválido.";
+                    $erros[] = $erroTelefone;
                 }
             }
 

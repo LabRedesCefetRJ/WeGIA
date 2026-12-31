@@ -53,6 +53,7 @@ $sexo = filter_input(INPUT_POST, 'sexo', FILTER_SANITIZE_SPECIAL_CHARS);
 try {
     Util::validarNomePessoaOuLancar($nome, 'nome', 400);
     Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 400);
+    $telefone = Util::validarTelefoneOpcionalOuLancar($_POST['telefone'] ?? null);
 } catch (InvalidArgumentException $e) {
     setSessionFormErrorFromMessage($e->getMessage());
     redirectNovoFamiliarError($e->getMessage(), getSessionFormErrors(false) ? array_key_first(getSessionFormErrors(false)) : 'global');
@@ -63,7 +64,6 @@ if($sexo != 'm' && $sexo != 'f'){
 }
 
 $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_SPECIAL_CHARS);
-$telefone = filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS);
 $data_nascimento = filter_input(INPUT_POST, 'nascimento', FILTER_SANITIZE_SPECIAL_CHARS);
 $id_parentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_SANITIZE_SPECIAL_CHARS);
 $registro_geral = filter_input(INPUT_POST, 'rg', FILTER_SANITIZE_SPECIAL_CHARS);

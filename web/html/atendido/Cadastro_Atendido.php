@@ -81,6 +81,9 @@ $fieldErrors = getSessionFormErrors();
 $dataNascimentoMaxima = Atendido::getDataNascimentoMaxima();
 $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
+//desativação dinâmica do required de sobrenome
+$requiredSobrenome = $_GET['semCpf'] == 1 ? false : true;
+
 ?>
 <!doctype html>
 <html class="fixed">
@@ -114,8 +117,8 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
-	<!-- Css da página de cadastro_atendido -->
-	<link rel="stylesheet" href="../../css/pessoas/atendidos/cadastro_atendido.css" />
+	<!-- Css do erro exibido ao adicionar telefone inválido -->
+	<link rel="stylesheet" href="../../css/pessoas/erro-telefone.css" />
 
 	<!-- Head Libs -->
 	<script src="../../assets/vendor/modernizr/modernizr.js"></script>
@@ -205,7 +208,7 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 		// });
 	</script>
 
-	<script type="module" src="../../Functions/pessoas/atendido/cadastro_atendido.js" defer></script>
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -321,11 +324,11 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 									</div>
 										<div class="form-group">
 											<label class="col-md-3 control-label" for="sobrenome">
-												Sobrenome<sup class="obrig">*</sup>
+												Sobrenome <?php if($requiredSobrenome): ?> <sup class="obrig">*</sup> <?php endif;?>
 											</label>
 											<div class="col-md-6">
 												<input type="text" class="form-control" name="sobrenome" id="sobrenome" onkeypress="return Onlychars(event)"
-													required	
+													<?php if($requiredSobrenome): ?>required<?php endif;?>
 													value="<?= htmlspecialchars($oldInput['sobrenome'] ?? $sobrenome ?? '', ENT_QUOTES, 'UTF-8') ?>">
 												<?php if (!empty($fieldErrors['sobrenome'])): ?>
 													<p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['sobrenome'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -351,9 +354,10 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 								</div>
 							</div>
 							<div class="form-horizontal form-group">
-								<label class="col-md-3 control-label" for="profileCompany">Telefone</label>
+								<label class="col-md-3 control-label" for="telefone">Telefone</label>
 								<div class="col-md-6">
-									<input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+									<input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+									<?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
 								</div>
 							</div>
 							<div class="form-horizontal form-group">

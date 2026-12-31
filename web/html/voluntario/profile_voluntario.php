@@ -296,6 +296,8 @@ try {
             }
         }
     </script>
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -435,10 +437,8 @@ try {
                                             <div class="form-group">
                                                 <label class="col-md-3 control-label">Telefone</label>
                                                 <div class="col-md-8">
-                                                    <input type="text" class="form-control" maxlength="14"
-                                                        name="telefone" id="telefone"
-                                                        onkeypress="return Onlynumbers(event)"
-                                                        onkeyup="mascara('(##)#####-####',this,event)">
+                                                    <input type="tel" maxlength="14" class="form-control"
+                                                        name="telefone" id="telefone">
                                                 </div>
                                             </div>
                                             <div class="form-group">

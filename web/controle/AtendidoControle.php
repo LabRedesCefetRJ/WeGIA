@@ -128,9 +128,7 @@ class AtendidoControle
         if ((!isset($email)) || (empty($email))) {
             $email = "";
         }
-        if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = null;
-        }
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412);
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
         }
@@ -224,9 +222,7 @@ class AtendidoControle
         if ((!isset($email)) || (empty($email))) {
             $email = '';
         }
-        if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = '';
-        }
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412) ?? '';
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
         }
@@ -259,7 +255,8 @@ class AtendidoControle
 
             $AtendidoDAO = new AtendidoDAO();
             $atendidos = $AtendidoDAO->listarTodos($status);
-            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos);
+            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos, sobrenomeOpcional: true); 
+
 
             $_SESSION['atendidos'] = $atendidos;
 
@@ -306,7 +303,7 @@ class AtendidoControle
             $AtendidoDAO = new AtendidoDAO();
             $infAtendido = $AtendidoDAO->listar($id);
 
-            $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido);
+            $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido, sobrenomeOpcional: true);
             $_SESSION['atendido'] = $infAtendido;
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;
@@ -732,7 +729,7 @@ class AtendidoControle
                 throw new InvalidArgumentException("Erro, o CNS informado não é válido. Deve conter 15 dígitos.");
             }
 
-            // Popula objeto Atendido 
+            $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null);
             $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', null, null, $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
             $atendido->setIdatendido($idatendido);
             $atendido->setCns($cns !== '' ? $cns : null);
