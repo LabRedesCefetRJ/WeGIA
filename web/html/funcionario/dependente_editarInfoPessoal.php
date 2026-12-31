@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEP
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 Util::definirFusoHorario();
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION["usuario"])) {
@@ -17,14 +17,14 @@ permissao($_SESSION['id_pessoa'], 11, 7);
 
 try {
     $id = filter_input(INPUT_GET, 'id_pessoa', FILTER_SANITIZE_NUMBER_INT);
-    $nome = trim(filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS));
-    $sobrenome = trim(filter_input(INPUT_POST, 'sobrenomeForm', FILTER_SANITIZE_SPECIAL_CHARS));
+    $nome = trim(filter_input(INPUT_POST, 'nome', FILTER_UNSAFE_RAW) ?? '');
+    $sobrenome = trim(filter_input(INPUT_POST, 'sobrenomeForm', FILTER_UNSAFE_RAW) ?? '');
     $sexo = trim(filter_input(INPUT_POST, 'gender', FILTER_SANITIZE_SPECIAL_CHARS));
     $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL); 
     $telefone = trim(filter_input(INPUT_POST, 'telefone', FILTER_UNSAFE_RAW));
     $data_nascimento = trim(filter_input(INPUT_POST, 'nascimento', FILTER_UNSAFE_RAW));
-    $nome_mae = trim(filter_input(INPUT_POST, 'nome_mae', FILTER_SANITIZE_SPECIAL_CHARS));
-    $nome_pai = trim(filter_input(INPUT_POST, 'nome_pai', FILTER_SANITIZE_SPECIAL_CHARS));
+    $nome_mae = trim(filter_input(INPUT_POST, 'nome_mae', FILTER_UNSAFE_RAW) ?? '');
+    $nome_pai = trim(filter_input(INPUT_POST, 'nome_pai', FILTER_UNSAFE_RAW) ?? '');
     $idatendido_familiares = filter_input(INPUT_GET, 'idatendido_familiares', FILTER_VALIDATE_INT);
 
     if ($data_nascimento) {
@@ -66,12 +66,7 @@ try {
         throw new InvalidArgumentException('O gênero informado não é válido.', 400);
     }
 
-    //verifica se um telefone é válido
-    $regexTelefone = '/^(?:\+55\s?)?\(?[1-9][0-9]\)?\s?(?:9[0-9]{4}|[2-8][0-9]{3})-?[0-9]{4}$/';
-
-    if (!preg_match($regexTelefone, $telefone)) {
-        throw new InvalidArgumentException('O telefone informado não está em um formato válido.', 400);
-    }
+    $telefone = Util::validarTelefoneOpcionalOuLancar($telefone);
 
     //verificar se é uma data válida
     $regexData = '/^(19[1-9][0-9]|20[0-9]{2}|21[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/';

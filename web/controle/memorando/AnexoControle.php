@@ -26,7 +26,7 @@ class AnexoControle
 		$AnexoDAO = new AnexoDAO();
 		$anexos = $AnexoDAO->listarTodos($id_memorando);
 		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
+			iniciarSessaoWeb();
 		}
 		$_SESSION['arquivos'] = $anexos;
 	}
@@ -42,7 +42,7 @@ class AnexoControle
 			}
 
 			if (session_status() !== PHP_SESSION_ACTIVE) {
-				session_start();
+				iniciarSessaoWeb();
 			}
 
 			if (!isset($_SESSION['usuario'])) {

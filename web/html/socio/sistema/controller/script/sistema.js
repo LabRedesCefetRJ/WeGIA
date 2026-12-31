@@ -297,7 +297,8 @@ function modalSimples(titulo, msg, tipo) {
         const contribuinte = $("#contribuinte").val();
         const status = $("#status").val();
         const email = $("#email").val();
-        const telefone = $("#telefone").val();
+        const form = this;
+        const telefone = form.elements.telefone.value;
         let cpf_cnpj = $("#cpf_cnpj").val();
         const rua = $("#rua").val();
         const numero = $("#numero").val();
@@ -396,6 +397,7 @@ function modalSimples(titulo, msg, tipo) {
                 }
             })
             .fail(function (resposta) {
+                if (exibirErroTelefoneSocio(form, resposta.responseJSON)) return;
                 console.log(resposta);
 
                 resposta = JSON.parse(resposta.responseText);
@@ -420,7 +422,8 @@ function modalSimples(titulo, msg, tipo) {
         const contribuinte = $("#contribuinte").val();
         const status = $("#status").val();
         const email = $("#email").val();
-        const telefone = $("#telefone").val();
+        const form = this;
+        const telefone = form.elements.telefone.value;
         let cpf_cnpj = $("#cpf_cnpj").val();
         const rua = $("#rua").val();
         const numero = $("#numero").val();
@@ -522,6 +525,7 @@ function modalSimples(titulo, msg, tipo) {
                 }
             })
             .fail(function (resposta) {
+                if (exibirErroTelefoneSocio(form, resposta.responseJSON)) return;
                 console.log(resposta);
 
                 modalSimples(
@@ -616,32 +620,6 @@ function modalSimples(titulo, msg, tipo) {
             }
         }
     })
-    // Máscara telefone/celular
-    $("#telefone").keydown(function () {
-        try {
-            $("#telefone").unmask();
-        } catch (e) { }
-
-        var tamanho = $("#telefone").val().length;
-
-        if (tamanho <= 9) {
-            $("#telefone").mask("(99)9999-9999");
-
-        } else {
-            $("#telefone").mask("(99)99999-9999");
-        }
-
-        // ajustando foco
-        var elem = this;
-        setTimeout(function () {
-            // mudo a posição do seletor
-            elem.selectionStart = elem.selectionEnd = 10000;
-        }, 0);
-        // reaplico o valor para mudar o foco
-        var currentValue = $(this).val();
-        $(this).val('');
-        $(this).val(currentValue);
-    });
     // Configuração tabela sócios
     // Filtro customizado para desconsiderar caracteres antes do termo de busca
     $.fn.dataTable.ext.afnFiltering.push(
@@ -675,6 +653,12 @@ function modalSimples(titulo, msg, tipo) {
     $(document).ready(function () {
         $('#example').DataTable({
             "processing": true,
+            "columnDefs": [{
+                "targets": -1,
+                "visible": false,
+                "searchable": true,
+                "orderable": false
+            }],
             "language": {
                 "sEmptyTable": "Nenhum sócio encontrado no sistema.",
                 "sInfo": "Mostrando de _START_ até _END_ de _TOTAL_ registros",

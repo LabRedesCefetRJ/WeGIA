@@ -4,8 +4,9 @@ require_once "../personalizacao_display.php";
 require_once "../../classes/Atendido.php";
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'geral' . DIRECTORY_SEPARATOR . 'msg.php';
 
+
 if(session_status() === PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 $semCpf = isset($_GET['semCpf']) && $_GET['semCpf'] == '1';
 $cpf = isset($_GET['cpf']) ? $_GET['cpf'] : '';
@@ -80,6 +81,9 @@ $fieldErrors = getSessionFormErrors();
 $dataNascimentoMaxima = Atendido::getDataNascimentoMaxima();
 $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
+//desativação dinâmica do required de sobrenome
+$requiredSobrenome = $_GET['semCpf'] == 1 ? false : true;
+
 ?>
 <!doctype html>
 <html class="fixed">
@@ -113,6 +117,8 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 	<!-- Theme Custom CSS -->
 	<link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
+	<!-- Css do erro exibido ao adicionar telefone inválido -->
+	<link rel="stylesheet" href="../../css/pessoas/erro-telefone.css" />
 
 	<!-- Head Libs -->
 	<script src="../../assets/vendor/modernizr/modernizr.js"></script>
@@ -201,6 +207,8 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 		// 	}) 
 		// });
 	</script>
+
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -315,19 +323,16 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 										</div>
 									</div>
 										<div class="form-group">
-											<label class="col-md-3 control-label">
-												Sobrenome
-												<?php if (!$semCpf): ?>
-													<sup class="obrig">*</sup>
-												<?php endif; ?>
+											<label class="col-md-3 control-label" for="sobrenome">
+												Sobrenome <?php if($requiredSobrenome): ?> <sup class="obrig">*</sup> <?php endif;?>
 											</label>
 											<div class="col-md-6">
-											<input type="text" class="form-control" name="sobrenome" id="sobrenome" onkeypress="return Onlychars(event)"
-												<?php if (!$semCpf) echo 'required'; ?>
-												value="<?= htmlspecialchars($oldInput['sobrenome'] ?? $sobrenome ?? '', ENT_QUOTES, 'UTF-8') ?>">
-											<?php if (!empty($fieldErrors['sobrenome'])): ?>
-												<p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['sobrenome'], ENT_QUOTES, 'UTF-8') ?></p>
-											<?php endif; ?>
+												<input type="text" class="form-control" name="sobrenome" id="sobrenome" onkeypress="return Onlychars(event)"
+													<?php if($requiredSobrenome): ?>required<?php endif;?>
+													value="<?= htmlspecialchars($oldInput['sobrenome'] ?? $sobrenome ?? '', ENT_QUOTES, 'UTF-8') ?>">
+												<?php if (!empty($fieldErrors['sobrenome'])): ?>
+													<p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['sobrenome'], ENT_QUOTES, 'UTF-8') ?></p>
+												<?php endif; ?>
 											</div>
 										</div>
 									<div class="form-group">
@@ -349,9 +354,10 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 								</div>
 							</div>
 							<div class="form-horizontal form-group">
-								<label class="col-md-3 control-label" for="profileCompany">Telefone</label>
+								<label class="col-md-3 control-label" for="telefone">Telefone</label>
 								<div class="col-md-6">
-									<input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+									<input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+									<?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
 								</div>
 							</div>
 							<div class="form-horizontal form-group">
@@ -419,7 +425,12 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 							<h4 class="mb-xlg doch4">Documentação</h4>
 							<div class="form-group">
-								<label class="col-md-3 control-label" for="cpf">Número do CPF<sup class="obrig">*</sup></label>
+								<label class="col-md-3 control-label" for="cpf">
+									Número do CPF
+									<?php if (!$semCpf): ?>
+										<sup class="obrig">*</sup>
+									<?php endif; ?>
+								</label>
 								<div class="col-md-4">
 									<input type="text" class="form-control<?= !empty($fieldErrors['cpf']) ? ' is-invalid' : '' ?>" id="cpf" name="cpf" placeholder="Ex: 222.222.222-22" maxlength="14" onblur="validarCPF(this.value)" onkeypress="return Onlynumbers(event)" onkeyup="mascara('###.###.###-##',this,event)" value="<?= htmlspecialchars($oldInput['cpf'] ?? $cpf ?? '', ENT_QUOTES, 'UTF-8') ?>" disabled>
 								</div>
@@ -439,7 +450,7 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 										<input type="hidden" name="nomeClasse" value="AtendidoControle">
 										<input type="hidden" name="cpf" value="<?= htmlspecialchars($oldInput['cpf'] ?? $cpf ?? '', ENT_QUOTES, 'UTF-8') ?>">
 										<input type="hidden" name="metodo" value="incluir">
-										<input id="enviar" type="submit" class="btn btn-primary" value="Enviar" onclick="validarInterno()">
+										<input id="enviar" type="submit" class="btn btn-primary" value="Enviar">
 										<input type="hidden" name="nomeClasse" value="AtendidoControle">
 										<input type="hidden" name="semCpf" value="<?php echo $semCpf ? '1' : '0'; ?>">
 										<input type="hidden" name="metodo" value="<?php echo $semCpf ? 'incluirSemCpf' : 'incluir'; ?>">
@@ -499,8 +510,6 @@ $dataNascimentoMinima = Atendido::getDataNascimentoMinima();
 
 				reader.readAsDataURL(input.files[0]);
 			}
-		}
-		function validarInterno() {
 		}
 
 		function gerarTipo() {

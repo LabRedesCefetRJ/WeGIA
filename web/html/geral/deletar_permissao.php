@@ -10,7 +10,7 @@ function fecharConexao(mysqli_stmt $stmt, mysqli $conexao)
     mysqli_close($conexao);
 }
 
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) die("Você não está logado(a).");
 
 require_once '../permissao/permissao.php';

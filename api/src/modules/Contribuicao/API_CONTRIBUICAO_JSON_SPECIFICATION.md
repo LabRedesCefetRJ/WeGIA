@@ -511,7 +511,7 @@ O fallback por arquivo histórico continua aceitando, por exemplo, `GET /contrib
 
 ---
 
-## 4. POST `/contribuicoes/boleto`
+## 7. POST `/contribuicoes/boleto`
 
 Gera um boleto de contribuição para o sócio associado ao usuário autenticado. O `user_id` obtido da autenticação localiza o sócio; o serviço e as regras de valor dependem da configuração do meio de pagamento.
 
@@ -577,7 +577,7 @@ Ocorre se o arquivo ou a classe do serviço de pagamento não estiver disponíve
 
 ---
 
-## 5. POST `/contribuicoes/carne`
+## 8. POST `/contribuicoes/carne`
 
 Gera um carnê de contribuição para o sócio associado ao usuário autenticado. O valor informado é o valor de cada parcela; as regras de valor dependem da configuração do meio de pagamento.
 
@@ -649,7 +649,7 @@ Pode ocorrer se o arquivo ou a classe do serviço não estiver disponível, se n
 
 ---
 
-## 6. POST `/contribuicoes/pix`
+## 9. POST `/contribuicoes/pix`
 
 Gera uma cobrança Pix para o sócio associado ao usuário autenticado. As regras de valor e o conteúdo do QR Code dependem da configuração do meio de pagamento e do serviço de gateway utilizado.
 
@@ -714,7 +714,7 @@ Ocorre se o arquivo ou a classe do serviço de pagamento não estiver disponíve
 
 ---
 
-## 7. POST `/contribuicoes/credito`
+## 10. POST `/contribuicoes/credito`
 
 Processa um pagamento com cartão de crédito para o sócio associado ao usuário autenticado. Envie o token de cartão já criado pelo fluxo de tokenização do gateway; o backend não recebe os dados completos do cartão. As regras de valor dependem da configuração do meio de pagamento.
 
@@ -781,7 +781,7 @@ Ocorre se o arquivo ou a classe do serviço de pagamento não estiver disponíve
 
 ---
 
-## 8. POST `/contribuicoes/recorrencia`
+## 11. POST `/contribuicoes/recorrencia`
 
 Cria uma assinatura mensal para o sócio associado ao usuário autenticado. Envie o token de cartão já criado pelo fluxo de tokenização do gateway; o backend não recebe os dados completos do cartão. As regras de valor dependem da configuração do meio de pagamento.
 
@@ -848,7 +848,7 @@ Este status indica que o serviço não retornou o identificador da assinatura.
 ### Resposta - 500 Internal Server Error
 Pode ocorrer se o arquivo ou a classe do serviço não estiver disponível, se não for possível criar o registro da recorrência ou se houver outra exceção. O corpo contém `error`, com mensagens como `Arquivo de serviço de pagamento não encontrado.`, `Classe de serviço de pagamento não encontrada.`, `Não foi possível criar a recorrência.` ou `Erro ao criar assinatura: <mensagem>`.
 
-## GET /contribuicoes/payments_rules
+## 12. GET /contribuicoes/payments_rules
 
 - Description: Retorna todas as formas de pagamento com suas regras (description, value).
 - Method: `GET`
@@ -906,7 +906,7 @@ Notes:
 - `description` values are normalized to `snake_case` (ex: `max_value`, `min_value`).
 - Endpoint implemented in `api/src/modules/Contribuicao/PaymentController.php`.
 
-## GET /contribuicoes/payments_gateway/{payment_method}
+## 13. GET /contribuicoes/payments_gateway/{payment_method}
 
 - Description: Retorna os dados públicos da plataforma de pagamento associada ao meio de pagamento informado.
 - Method: `GET`
@@ -972,7 +972,7 @@ Notes:
 
 ---
 
-## GET `/contribuicoes/payment_methods`
+## 14. GET `/contribuicoes/payment_methods`
 
 Retorna os meios de pagamento ativos disponíveis para registros manuais. Requer autenticação via token JWT.
 
@@ -995,7 +995,7 @@ Retorna os meios de pagamento ativos disponíveis para registros manuais. Requer
 | `payment_methods[].id` | integer | ID usado no campo `id_meio_pagamento` |
 | `payment_methods[].meio` | string | Nome do meio de pagamento |
 
-## 4. POST `/contribuicoes/import`
+## 15. POST `/contribuicoes/import`
 
 Importa contribuições históricas a partir de uma planilha. Requer autenticação via JWT e permissão de funcionário para o recurso de sócios.
 
@@ -1048,7 +1048,7 @@ Duplicatas são identificadas por sócio, valor e data de pagamento e são ignor
 - `415 Unsupported Media Type`: extensão ou tipo MIME inválido, ou ODS/CSV ainda não implementado;
 - `500 Internal Server Error`: falha inesperada durante a leitura ou persistência.
 
-## 5. POST `/contribuicoes/manual`
+## 16. POST `/contribuicoes/manual`
 
 Registra manualmente o pagamento de uma contribuição. Requer autenticação via token JWT. Na aplicação web, o JWT é enviado pelo cookie `access_token` usando `credentials: include`; clientes que não utilizam o fluxo web devem enviá-lo no cabeçalho `Authorization` como `Bearer <token>`.
 

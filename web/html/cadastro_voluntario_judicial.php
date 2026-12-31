@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../index.php");
   exit;
@@ -92,6 +92,8 @@ require_once "personalizacao_display.php";
   <script src="../Functions/onlyNumbers.js"></script>
   <script src="../Functions/onlyChars.js"></script>
 
+  <link rel="stylesheet" href="../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -151,9 +153,10 @@ require_once "personalizacao_display.php";
                                   <input type="file" name="imgperfil" size="60" id="imgform" class="form-control">
                                 </div>
                               </div>
-                          </div>
-                          <div class="modal-footer">
-                            <input type="submit" id="formsubmit">
+                              <div class="modal-footer">
+                                <input type="submit" id="formsubmit">
+                              </div>
+                            </form>
                           </div>
                         </div>
 
@@ -213,9 +216,9 @@ require_once "personalizacao_display.php";
                         </div>
                       </div>
                       <div class="form-group">
-                        <label class="col-md-3 control-label" for="profileCompany">Telefone</label>
+                        <label class="col-md-3 control-label" for="telefone">Telefone</label>
                         <div class="col-md-8">
-                          <input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" id="profileCompany" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" required>
+                          <input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" required>
                         </div>
                       </div>
                       <div class="form-group">
@@ -301,7 +304,6 @@ require_once "personalizacao_display.php";
                         </div>
                       </div>
 
-                  </form>
                   <br />
 
                   </fieldset>
@@ -313,8 +315,7 @@ require_once "personalizacao_display.php";
                       </div>
                     </div>
                   </div>
-
-
+                  </form>
                 </div>
               </div>
             </div>
@@ -392,29 +393,6 @@ require_once "personalizacao_display.php";
     };
   </script>
   <script language="JavaScript">
-    var numValidos = "0123456789-()";
-    var num1invalido = "78";
-    var i;
-
-    function validarTelefone() {
-      //Verificando quantos dígitos existem no campo, para controlarmos o looping;
-      digitos = document.form1.telefone.value.length;
-
-      for (i = 0; i < digitos; i++) {
-        if (numValidos.indexOf(document.form1.telefone.value.charAt(i), 0) == -1) {
-          alert("Apenas números são permitidos no campo Telefone!");
-          document.form1.telefone.select();
-          return false;
-        }
-        if (i == 0) {
-          if (num1invalido.indexOf(document.form1.telefone.value.charAt(i), 0) != -1) {
-            alert("Número de telefone inválido!");
-            document.form1.telefone.select();
-            return false;
-          }
-        }
-      }
-    }
 
     $(function() {
       $("#header").load("header.php");

@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 
@@ -128,9 +128,7 @@ class AtendidoControle
         if ((!isset($email)) || (empty($email))) {
             $email = "";
         }
-        if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = 'null';
-        }
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412);
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
         }
@@ -224,9 +222,7 @@ class AtendidoControle
         if ((!isset($email)) || (empty($email))) {
             $email = '';
         }
-        if ((!isset($telefone)) || (empty($telefone))) {
-            $telefone = '';
-        }
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412) ?? '';
         if ((!isset($cns)) || (empty($cns))) {
             $cns = null;
         }
@@ -259,6 +255,8 @@ class AtendidoControle
 
             $AtendidoDAO = new AtendidoDAO();
             $atendidos = $AtendidoDAO->listarTodos($status);
+            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos, sobrenomeOpcional: true); 
+
 
             $_SESSION['atendidos'] = $atendidos;
 
@@ -279,6 +277,7 @@ class AtendidoControle
         try {
             $AtendidoDAO = new AtendidoDAO();
             $atendidos = $AtendidoDAO->listarTodos2();
+            $atendidos = Util::filtrarNomesInvalidosEmDadosLegados($atendidos);
 
             $_SESSION['atendidos2'] = $atendidos;
         } catch (Exception $e) {
@@ -301,11 +300,11 @@ class AtendidoControle
             if (!$id || $id < 1)
                 throw new InvalidArgumentException('O id fornecido é inválido.', 400);
 
-            // Sem cache: a chave era só o id, compartilhada entre usuários e com
-            // a ficha médica e a ocorrência (issue #1601). A página Profile_Atendido
-            // também busca do banco ao carregar.
             $AtendidoDAO = new AtendidoDAO();
-            $_SESSION['atendido'] = $AtendidoDAO->listar($id);
+            $infAtendido = $AtendidoDAO->listar($id);
+
+            $infAtendido = Util::filtrarNomesInvalidosEmDadosLegados($infAtendido, sobrenomeOpcional: true);
+            $_SESSION['atendido'] = $infAtendido;
             preg_match($regex, $nextPage) ? header('Location:' . htmlspecialchars($nextPage)) : header('Location:' . '../html/home.php');
             exit;
         } catch (Exception $e) {
@@ -313,7 +312,7 @@ class AtendidoControle
         }
     }
 
-    public function verificaPermissaoSaude(int $idPessoaLogada): bool 
+    public function verificaPermissaoSaude(int $idPessoaLogada): bool
     {
         $middlewareDAO = new MiddlewareDAO();
         return $middlewareDAO->verificarPermissao($idPessoaLogada, 'SaudeControle', ['SaudeControle' => [5]]);
@@ -322,7 +321,7 @@ class AtendidoControle
     /**
      * Retorna o id_fichamedica vinculado a um atendido, ou null caso o atendido não possua ficha cadastrada.
      */
-    public function buscarFichaMedicaAtendido(int $idAtendido): ?int 
+    public function buscarFichaMedicaAtendido(int $idAtendido): ?int
     {
         $atendidoDAO = new AtendidoDAO();
         return $atendidoDAO->obterIdFichaMedicaPorAtendido($idAtendido);
@@ -380,7 +379,7 @@ class AtendidoControle
     public function incluir()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         try {
@@ -453,7 +452,7 @@ class AtendidoControle
     public function incluirSemCpf()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         try {
@@ -477,7 +476,7 @@ class AtendidoControle
     public function incluirExistenteDoProcesso()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         $idProcesso = (int)($_GET['id_processo'] ?? 0);
@@ -666,15 +665,16 @@ class AtendidoControle
                 throw new InvalidArgumentException('O Token CSRF informado é inválido.', 403);
             }
             $atendidoDAO = new AtendidoDAO();
-            $pdo = Conexao::connect();
 
             // Validação de data de nascimento vs expedição
+            $data_nascimento = trim($_POST['data_nascimento'] ?? '');
+
+            if ($data_nascimento === '') {
+                $data_nascimento = null;
+            }
+
             if (!empty($data_nascimento)) {
-                $sql_expedicao = "SELECT p.data_expedicao FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
-                $stmt_expedicao = $pdo->prepare($sql_expedicao);
-                $stmt_expedicao->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
-                $stmt_expedicao->execute();
-                $atendido_doc = $stmt_expedicao->fetch(PDO::FETCH_ASSOC);
+                $atendido_doc = $atendidoDAO->buscarDataExpedicaoPorId($idatendido);
 
                 if ($atendido_doc && !empty($atendido_doc['data_expedicao'])) {
                     $data_nascimento_obj = new DateTime($data_nascimento);
@@ -688,50 +688,49 @@ class AtendidoControle
 
             // Validação de CPF
             $cpf = trim($_POST['cpf'] ?? '');
-            if (!empty($cpf)) {
-                $sql_cpf_atual = "SELECT p.cpf FROM atendido a JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa WHERE a.idatendido = :idatendido";
-                $stmt_cpf = $pdo->prepare($sql_cpf_atual);
-                $stmt_cpf->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
-                $stmt_cpf->execute();
-                $cpfAtual = $stmt_cpf->fetchColumn();
 
-                if ($cpfAtual === null || $cpfAtual === '') {
+            if ($cpf === '' || $cpf === 'Não informado') {
+                $cpf = null;
+            }
+
+            $cpfAtual = $atendidoDAO->buscarCpfPorId($idatendido);
+
+            if ($cpfAtual === false) {
+                throw new InvalidArgumentException("Atendido não encontrado!");
+            }
+
+            if ($cpfAtual === null || $cpfAtual === '' || $cpfAtual === 'Não informado') {
+                if ($cpf !== null) {
                     if (!Util::validarCPF($cpf)) {
                         throw new InvalidArgumentException("CPF inválido!");
                     }
 
-                    $stmt_unico = $pdo->prepare("SELECT COUNT(*) FROM pessoa WHERE cpf = ? AND id_pessoa != (SELECT pessoa_id_pessoa FROM atendido WHERE idatendido = ?)");
-                    $stmt_unico->execute([$cpf, $idatendido]);
-                    if ($stmt_unico->fetchColumn() > 0) {
+                    if ($atendidoDAO->cpfJaCadastrado($cpf, $idatendido)) {
                         throw new InvalidArgumentException("CPF já cadastrado em outro atendido!");
                     }
-                } else {
-                    $cpf = $cpfAtual; // Mantém o atual se já existir
                 }
+            } else {
+                $cpf = $cpfAtual;
             }
 
-            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'nome_mae', 'nome_pai', 'tipo_sanguineo'];
-            $setClause = [];
-            $params = [':idatendido' => $idatendido];
+            $campos = ['cpf', 'nome', 'sobrenome', 'sexo', 'data_nascimento', 'email', 'telefone', 'tipo_sanguineo'];
 
             foreach ($campos as $campo) {
                 if (isset($_POST[$campo]) && $_POST[$campo] !== '') {
-                    if (in_array($campo, ['nome', 'sobrenome', 'nome_mae', 'nome_pai'], true)) {
+                    if (in_array($campo, ['nome', 'sobrenome'], true)) {
                         $nomeCampo = $campo === 'sobrenome' ? 'sobrenome' : str_replace('_', ' ', $campo);
                         Util::validarNomePessoaOuLancar($_POST[$campo], $nomeCampo, 400);
                     }
-                    $setClause[] = "p.`$campo` = :" . $campo;
-                    $params[":$campo"] = $_POST[$campo];
                 }
-            } 
+            }
             // Validação de CNS
             $cns = isset($_POST['cns']) ? trim($_POST['cns']) : '';
             if ($cns !== '' && !Util::validaCNS($cns)) {
                 throw new InvalidArgumentException("Erro, o CNS informado não é válido. Deve conter 15 dígitos.");
             }
 
-            // Popula objeto Atendido 
-            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', $nome_mae, $nome_pai, $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
+            $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null);
+            $atendido = new Atendido($cpf, $nome, $sobrenome, $sexo, $data_nascimento, '', '', '', null, null, $tipo_sanguineo, '', $email, $telefone, '', '', '', '', '', '', '', '', '');
             $atendido->setIdatendido($idatendido);
             $atendido->setCns($cns !== '' ? $cns : null);
 
@@ -812,7 +811,7 @@ class AtendidoControle
             $email = $dados_atuais['email'] ?? '';
 
             $atendido = new Atendido(
-                $cpf_final, 
+                $cpf_final,
                 '',
                 '',
                 $sexo_final,

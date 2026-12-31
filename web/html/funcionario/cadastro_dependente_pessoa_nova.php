@@ -4,7 +4,7 @@ Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 
 if (session_status() === PHP_SESSION_NONE)
-  session_start();
+  iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../index.php");
@@ -85,6 +85,8 @@ $fieldErrors = getSessionFormErrors();
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
   <script src="../../assets/vendor/jquery/jquery.min.js"></script>
 
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -164,7 +166,8 @@ $fieldErrors = getSessionFormErrors();
                 <div class="form-group">
                   <label class="col-md-3 control-label" for="telefone">Telefone<sup class="obrig">*</sup></label>
                   <div class="col-md-6">
-                    <input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
                   </div>
                 </div>
                 <div class="form-group">
@@ -554,31 +557,6 @@ $fieldErrors = getSessionFormErrors();
   <script src="../../Functions/lista.js"></script>
   <script src="../../Functions/funcionario_parentesco.js"></script>
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
-  <script language="JavaScript">
-    var numValidos = "0123456789-()";
-    var num1invalido = "78";
-    var i;
-
-    function validarTelefone() {
-      //Verificando quantos dígitos existem no campo, para controlarmos o looping;
-      digitos = document.form1.telefone.value.length;
-
-      for (i = 0; i < digitos; i++) {
-        if (numValidos.indexOf(document.form1.telefone.value.charAt(i), 0) == -1) {
-          alert("Apenas números são permitidos no campo Telefone!");
-          document.form1.telefone.select();
-          return false;
-        }
-        if (i == 0) {
-          if (num1invalido.indexOf(document.form1.telefone.value.charAt(i), 0) != -1) {
-            alert("Número de telefone inválido!");
-            document.form1.telefone.select();
-            return false;
-          }
-        }
-      }
-    }
-  </script>
   <!-- Vendor -->
   <script src="../../assets/vendor/jquery/jquery.js"></script>
   <script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>

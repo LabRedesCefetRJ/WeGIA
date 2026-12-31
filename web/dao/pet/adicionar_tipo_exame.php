@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
-session_start();
+iniciarSessaoWeb();
 
 //verificar permissão
 if(!isset($_SESSION['id_pessoa'])){

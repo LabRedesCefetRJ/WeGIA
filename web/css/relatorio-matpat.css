@@ -10,6 +10,11 @@
 .relatorio-filtros dt { font-size: 11px; color: #555; }
 .relatorio-filtros dd { margin: 0; overflow-wrap: anywhere; }
 .relatorio-acoes { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.relatorio-resultados { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.relatorio-resultados h4 { margin: 0; }
+.relatorio-pesquisa { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; color: #333; font-weight: 600; }
+.relatorio-pesquisa .relatorio-busca { width: 300px; max-width: 55vw; font-weight: normal; }
+.relatorio-conteudo [hidden] { display: none !important; }
 .relatorio-documento .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .relatorio-documento .table > thead > tr > th { background: #f5f5f5; color: #333; border-bottom: 1px solid #bbb; }
 .relatorio-documento .table > tbody > tr > td { padding: 7px 8px; vertical-align: middle; border-color: #ddd; }

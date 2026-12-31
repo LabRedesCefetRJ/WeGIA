@@ -9,7 +9,7 @@ Util::definirFusoHorario();
 header('Content-Type: text/html; charset=utf-8');
 
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 function processaRequisicao($nomeClasse, $metodo, $modulo = null)
 {
@@ -72,6 +72,7 @@ function processaRequisicao($nomeClasse, $metodo, $modulo = null)
             'ReleaseControle' => [],
             'SaidaControle' => [22, 24],
             'SaudeControle' => [5, 12],
+            'SaudeEspecialidadeControle' => [9],
             'SinaisVitaisControle' => [5],
             'SituacaoControle' => [11],
             'SocioBenefitControle' => [4],
@@ -96,7 +97,12 @@ function processaRequisicao($nomeClasse, $metodo, $modulo = null)
         if (!array_key_exists($nomeClasse, $controladorasRecursos))
             throw new InvalidArgumentException('Controladora inválida', 400);
 
-        if ($metodo != 'alterarSenha') {
+        $marcandoNotificacaoPropria = $nomeClasse === 'NotificacaoControle'
+            && !$modulo
+            && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && in_array($metodo, ['marcarComoVisualizada', 'marcarTodasComoVisualizadas'], true);
+
+        if ($metodo != 'alterarSenha' && !$marcandoNotificacaoPropria) {
             require_once(__DIR__ . '/../dao/MiddlewareDAO.php');
             $middleware = new MiddlewareDAO();
 
@@ -155,6 +161,9 @@ try {
                 400
             );
         }
+
+        // Preserve the decoded body for controller methods that need its payload.
+        $GLOBALS['_REQUEST_JSON'] = $data;
 
         // Extrai as variáveis do array $data
         $nomeClasse = isset($data['nomeClasse']) ? filter_var($data['nomeClasse'], FILTER_SANITIZE_SPECIAL_CHARS) : null;

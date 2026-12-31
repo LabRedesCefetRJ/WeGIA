@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE) {
-	session_start();
+	iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {
@@ -157,6 +157,8 @@ try {
 			$(".menuu").load("../menu.php");
 		});
 	</script>
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -444,7 +446,7 @@ try {
 
                                 <div class="form-group">
                                     <label>Telefone</label>
-                                    <input type="tel" name="telefone" id="edit_telefone" maxlength="15" placeholder="(22) 99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##) #####-####',this,event)" class="form-control" />
+                                    <input type="tel" maxlength="14" name="telefone" id="edit_telefone" placeholder="(22)99999-9999" class="form-control" />
                                 </div>
 								<hr> <div class="row">
 									<div class="form-group col-md-4">
@@ -568,9 +570,9 @@ try {
 
                                 <div class="form-group">
                                     <label>Telefone</label>
-                                    <input type="tel" name="telefone" id="telefone" maxlength="15" placeholder="(22) 99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##) #####-####',this,event)" class="form-control<?= !empty($fieldErrors['telefone']) && $openModal === 'modalNovoProcesso' ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>" />
+                                    <input type="tel" maxlength="14" name="telefone" id="telefone" placeholder="(22)99999-9999" class="form-control<?= !empty($fieldErrors['telefone']) && $openModal === 'modalNovoProcesso' ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>" />
                                     <?php if (!empty($fieldErrors['telefone']) && $openModal === 'modalNovoProcesso'): ?>
-                                        <p class="help-block text-danger"><?= htmlspecialchars($fieldErrors['telefone'], ENT_QUOTES, 'UTF-8') ?></p>
+                                        <p class="alert alert-danger alerta-telefone" role="alert"><?= htmlspecialchars($fieldErrors['telefone'], ENT_QUOTES, 'UTF-8') ?></p>
                                     <?php endif; ?>
                                 </div>
 								<hr> <div class="row">
@@ -1162,7 +1164,6 @@ function formatCpfField(field) {
 
             const nome = form.nome.value.trim();
             const sobrenome = form.sobrenome.value.trim();
-            const telefone = form.telefone.value.trim();
             const cep = form.cep.value.trim();
             const rua = form.rua.value.trim();
             const bairro = form.bairro.value.trim();
@@ -1172,14 +1173,6 @@ function formatCpfField(field) {
             if (!nome || !sobrenome) {
                 mostrarErroModal('Informe nome e sobrenome antes de cadastrar o processo.');
                 return false;
-            }
-
-            if (telefone) {
-                const telefoneNumeros = telefone.replace(/\D/g, '');
-                if (!/^\d{10,11}$/.test(telefoneNumeros)) {
-                    mostrarErroModal('Telefone inválido. Digite o DDD e número com 10 ou 11 dígitos.');
-                    return false;
-                }
             }
 
             if (cep) {
@@ -1590,7 +1583,6 @@ function formatCpfField(field) {
 
             const nome = form.nome.value.trim();
             const sobrenome = form.sobrenome.value.trim();
-            const telefone = form.telefone.value.trim();
             const cep = form.cep.value.trim();
             const rua = form.rua.value.trim();
             const bairro = form.bairro.value.trim();
@@ -1600,14 +1592,6 @@ function formatCpfField(field) {
             if (!nome || !sobrenome) {
                 mostrarErroModalEdit('Informe nome e sobrenome.');
                 return false;
-            }
-
-            if (telefone) {
-                const telefoneNumeros = telefone.replace(/\D/g, '');
-                if (!/^\d{10,11}$/.test(telefoneNumeros)) {
-                    mostrarErroModalEdit('Telefone inválido. Digite o DDD e número com 10 ou 11 dígitos.');
-                    return false;
-                }
             }
 
             if (cep) {

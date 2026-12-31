@@ -18,7 +18,7 @@ class EntradaControle
     public function verificar()
     {
 
-        session_start();
+        iniciarSessaoWeb();
 
         // Acesse variáveis diretamente e valide
         $total_total = isset($_REQUEST['total_total']) ? floatval($_REQUEST['total_total']) : 0;
@@ -302,7 +302,7 @@ class EntradaControle
             $entradaDAO->editarBasico($idEntrada, $data, $hora, $idOrigem, $idTipo, $itens);
 
             if (session_status() === PHP_SESSION_NONE) {
-                session_start();
+                iniciarSessaoWeb();
             }
 
             $ientradaDAO = new IentradaDAO();

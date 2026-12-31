@@ -72,7 +72,7 @@ class Util
         }
 
         return preg_match('/\p{L}/u', $nome) === 1
-            && preg_match("/^[\p{L}\p{M}]+(?:[ .'\-][\p{L}\p{M}]+)*$/u", $nome) === 1;
+            && preg_match("/^[\p{L}\p{M}]+(?:[ '’`-][\p{L}\p{M}]+)*$/u", $nome) === 1;
     }
 
     public static function validarNomePessoaOuLancar(?string $nome, string $campo = 'nome', int $codigo = 400): void
@@ -86,6 +86,77 @@ class Util
             : 'O ' . $campo . ' informado deve conter letras e não pode ser composto apenas por caracteres especiais.';
 
         throw new InvalidArgumentException($mensagem, $codigo);
+    }
+
+    public static function filtrarNomesInvalidosEmDadosLegados(
+        $dados,
+        array $campos = ['nome' => 'nome', 'sobrenome' => 'sobrenome'],
+        bool $valoresHtmlEscapados = false,
+        bool $sobrenomeOpcional = false
+    ) {
+        $dadosEmJson = is_string($dados);
+        if ($dadosEmJson) {
+            $dados = json_decode($dados, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw new UnexpectedValueException('O DAO retornou dados JSON inválidos.');
+            }
+        }
+
+        if (!is_array($dados)) {
+            throw new UnexpectedValueException('O DAO retornou dados em formato inválido.');
+        }
+
+        $registroAssociativo = false;
+        foreach (array_keys($campos) as $campo) {
+            if (array_key_exists($campo, $dados)) {
+                $registroAssociativo = true;
+                break;
+            }
+        }
+
+        $registros = $registroAssociativo ? [0 => $dados] : $dados;
+        foreach ($registros as $indice => $registro) {
+            if (!is_array($registro)) {
+                error_log('Registro legado omitido por conter nome ou sobrenome inválido.');
+                unset($registros[$indice]);
+                continue;
+            }
+
+            try {
+                foreach ($campos as $campo => $nomeCampo) {
+                    $nome = $registro[$campo] ?? null;
+
+                    if ($valoresHtmlEscapados && is_string($nome)) {
+                        $nome = html_entity_decode($nome, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                    
+                    // Permite sobrenome vazio quando este for opcional.
+                    if ($sobrenomeOpcional && $campo === 'sobrenome' && ($nome === null || (is_string($nome) && trim($nome) === ''))
+                    ) {
+                        continue;
+                    }
+                    self::validarNomePessoaOuLancar(is_string($nome) ? $nome : null, $nomeCampo);
+                }
+            } catch (InvalidArgumentException $e) {
+                error_log('Registro legado omitido por conter nome ou sobrenome inválido.');
+                unset($registros[$indice]);
+            }
+        }
+
+        if (!$dadosEmJson) {
+            return $registroAssociativo
+                ? ($registros[0] ?? [])
+                : $registros;
+        }
+
+        $dados = $registroAssociativo ? ($registros[0] ?? []) : array_values($registros);
+        $json = json_encode($dados, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        if ($json === false) {
+            throw new UnexpectedValueException('Não foi possível codificar os dados retornados pelo DAO.');
+        }
+
+        return $json;
     }
 
     public static function validarNomePessoaOpcionalOuLancar(?string $nome, string $campo, int $codigo = 400): void
@@ -1303,6 +1374,20 @@ class Util
         return true;
     }
 
+    public static function validarTelefoneOpcionalOuLancar(?string $telefone, int $codigo = 400): ?string
+    {
+        if ($telefone === null || trim($telefone) === '') {
+            return null;
+        }
+
+        $formatado = self::validarTelefone($telefone, $erro);
+        if ($formatado === false) {
+            throw new InvalidArgumentException($erro, $codigo);
+        }
+
+        return $formatado;
+    }
+
     /**
      * Valida e formata números de telefone brasileiros.
      * 
@@ -1310,16 +1395,18 @@ class Util
      * (XX)91234-5678 para celular ou (XX)1234-5678 para fixo.
      * 
      * @param string $telefone
+     * @param string|null $erro Motivo da rejeição, quando houver.
      * @return string|false Telefone formatado ou false se inválido.
      */
-    public static function validarTelefone(string $telefone)
+    public static function validarTelefone(string $telefone, ?string &$erro = null)
     {
-        // Remove tudo que não for número
-        $numero = preg_replace('/\D/', '', $telefone);
-
-        // Quantidade de dígitos deve ser 10 (fixo) ou 11 (celular)
+        $erro = null;
+        $numero = self::limpaTelefone($telefone);
         $tamanho = strlen($numero);
-        if ($tamanho !== 10 && $tamanho !== 11) {
+        if ($tamanho < 2) {
+            $erro = $tamanho === 0
+                ? 'Informe o telefone com DDD.'
+                : 'DDD incompleto. Informe os dois dígitos do DDD antes do telefone.';
             return false;
         }
 
@@ -1393,49 +1480,29 @@ class Util
             '99'
         ];
 
-        // Extrai DDD
         $ddd = substr($numero, 0, 2);
+        $local = substr($numero, 2);
+        if (!in_array($ddd, $dddsValidos, true)) {
+            $erro = "O DDD $ddd não é válido. Confira o DDD do telefone.";
+        } elseif ($tamanho === 2) {
+            $erro = 'Falta o número do telefone. Após o DDD, digite 8 dígitos para fixo ou 9 para celular.';
+        } elseif ($tamanho > 11) {
+            $erro = 'O telefone deve ter no máximo 11 dígitos, incluindo o DDD.';
+        } elseif ($local[0] === '9' && $tamanho < 11) {
+            $erro = 'Telefone celular incompleto. Digite 9 dígitos após o DDD, contando o 9 inicial.';
+        } elseif ($tamanho < 10) {
+            $erro = 'Telefone incompleto. Digite 8 dígitos após o DDD para fixo ou 9 para celular.';
+        } elseif ($tamanho === 10 && !in_array($local[0], ['2', '3', '4', '5'], true)) {
+            $erro = 'O telefone fixo deve começar com 2, 3, 4 ou 5 após o DDD.';
+        } elseif ($tamanho === 11 && $local[0] !== '9') {
+            $erro = 'O telefone celular deve começar com 9 após o DDD. Se for fixo, informe apenas 8 dígitos após o DDD.';
+        }
 
-        // Verifica se o DDD é válido
-        if (!in_array($ddd, $dddsValidos)) {
+        if ($erro !== null) {
             return false;
         }
 
-        // Parte após o DDD
-        $resto = substr($numero, 2);
-
-        // ------------------------
-        // CELULAR (11 dígitos)
-        // ------------------------
-        if ($tamanho === 11) {
-            // Celular DEVE começar com 9
-            if ($resto[0] !== '9') {
-                return false;
-            }
-
-            $parte1 = substr($resto, 0, 5);
-            $parte2 = substr($resto, 5, 4);
-
-            return sprintf('(%s)%s-%s', $ddd, $parte1, $parte2);
-        }
-
-        // ------------------------
-        // FIXO (10 dígitos)
-        // ------------------------
-        if ($tamanho === 10) {
-            // Fixos devem começar com 2, 3, 4 ou 5
-            if (!in_array($resto[0], ['2', '3', '4', '5'])) {
-                return false;
-            }
-
-            $parte1 = substr($resto, 0, 4);
-            $parte2 = substr($resto, 4, 4);
-
-            return sprintf('(%s)%s-%s', $ddd, $parte1, $parte2);
-        }
-
-        // Qualquer outra combinação é inválida
-        return false;
+        return sprintf('(%s)%s-%s', $ddd, substr($local, 0, -4), substr($local, -4));
     }
 
     /**
@@ -1902,5 +1969,6 @@ class Util
         }
 
         return false;
+
     }
 }

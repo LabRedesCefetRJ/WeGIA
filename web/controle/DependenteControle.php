@@ -50,10 +50,19 @@ class DependenteControle
 
             $dao = new DependenteDAO();
             $dependente = $dao->buscarPorId($id_dependente);
+            $dependente = Util::filtrarNomesInvalidosEmDadosLegados(
+                $dependente ?? [],
+                [
+                    'nome' => 'nome',
+                    'sobrenome' => 'sobrenome',
+                    'nomefuncionario' => 'nome',
+                    'sobrenomefuncionario' => 'sobrenome',
+                ]
+            );
 
 
             header('Content-Type: application/json');
-            echo json_encode($dependente ?: []);
+            echo json_encode($dependente, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         } catch (Exception $e) {
             Util::tratarException($e);
         }
@@ -73,6 +82,10 @@ class DependenteControle
 
             if (!Util::validarCPF($cpf))
                 throw new InvalidArgumentException('CPF inválido.', 412);
+
+            if (empty($data_expedicao)) {
+                $data_expedicao = null;
+            }
 
             $dao = new DependenteDAO();
             $sucesso = $dao->alterarDocumentacao($id_dependente, $rg, $orgao_emissor, $data_expedicao, $cpf);

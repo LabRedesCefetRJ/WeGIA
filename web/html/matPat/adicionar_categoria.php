@@ -2,7 +2,7 @@
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 
 if (session_status() === PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
 
@@ -159,7 +159,7 @@ require_once ROOT . "/html/personalizacao_display.php";
 													<input type="reset" class="btn btn-default">
 
 													<a href="<?= WWW ?>html/matPat/cadastro_produto.php" style="color: white; text-decoration: none;">
-														<button class="btn btn-info" type="button">Voltar</button>
+														<button onclick="history.back()" class="btn btn-info" type="button">Voltar</button>
 													</a>
 
 													<a href="<?= WWW ?>html/matPat/listar_categoria.php" style="color: white; text-decoration: none;">

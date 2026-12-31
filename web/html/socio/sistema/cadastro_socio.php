@@ -2,7 +2,7 @@
 require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 //redirecionar o fluxo para uma controladora e apagar o arquivo
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
     http_response_code(401);
@@ -16,7 +16,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTOR
 permissao($_SESSION['id_pessoa'], 4, 3);
 
 require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Csrf.php';
-require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
+require_once __DIR__ . '/controller/telefone_socio.php';
 
 require("../conexao.php");
 require_once dirname(__FILE__, 5) . DIRECTORY_SEPARATOR . 'api' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'utils' . DIRECTORY_SEPARATOR . 'UuidGenerator.php';
@@ -66,7 +66,6 @@ $contribuinte = trim($_REQUEST['contribuinte']);
 $status = trim($_REQUEST['status']);
 $email = trim($_REQUEST['email']);
 $tags = normalizarTagsSocio($_REQUEST['tags'] ?? $_REQUEST['tag'] ?? []);
-$telefone = trim($_REQUEST['telefone']);
 $cpf_cnpj = trim($_REQUEST['cpf_cnpj']);
 $verificar_documento = boolval(filter_var($_REQUEST['verificar_documento'], FILTER_VALIDATE_BOOLEAN));
 $rua = trim($_REQUEST['rua']);
@@ -202,6 +201,7 @@ if ($verificar_documento) {
 // - for verificar documento, mas a pessoa não existir.
 if (!$verificar_documento || $id_pessoa === null) {
 
+    $telefone = validarTelefoneSocio($_POST['telefone'] ?? null);
     $cpf_cnpj = $verificar_documento ? $cpf_cnpj : null;
 
     $stmt = $conexao->prepare("

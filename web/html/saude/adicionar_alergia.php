@@ -2,7 +2,7 @@
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 try {
 	if(session_status() === PHP_SESSION_NONE) {
-		session_start();
+		iniciarSessaoWeb();
 	}
 
 	require_once '../../dao/Conexao.php';

@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {
@@ -101,6 +101,7 @@ try {
     <!-- Head Libs -->
     <script src="../../assets/vendor/modernizr/modernizr.js"></script>
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.1.1/css/all.css">
+    <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
     <!-- Vendor -->
     <script src="../../assets/vendor/jquery/jquery.min.js"></script>
     <script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
@@ -468,6 +469,7 @@ try {
             color: white;
         }
     </style>
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -554,7 +556,7 @@ try {
                                             <div class="form-group">
                                                 <label class="col-md-3 control-label" for="telefone">Telefone</label>
                                                 <div class="col-md-8">
-                                                    <input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeydown="mascara('(##)#####-####',this,event)" disabled>
+                                                    <input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" disabled>
                                                 </div>
                                             </div>
                                             <div class="form-group">
@@ -811,6 +813,7 @@ try {
     <script src="../../assets/javascripts/tables/examples.datatables.default.js"></script>
     <script src="../../assets/javascripts/tables/examples.datatables.row.with.details.js"></script>
     <script src="../../assets/javascripts/tables/examples.datatables.tabletools.js"></script>
+    <script src="../../Functions/cep_form_validation.js"></script>
     <script src="../../Functions/cep_form_validation.js"></script>
     <script>
         inicializarValidacaoCepFormulario({

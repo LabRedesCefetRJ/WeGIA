@@ -2,6 +2,23 @@
 
 class LoginHelper
 {
+    /** Recebe um caminho relativo à raiz web, por exemplo html/matPat/listarRequisicoes.php?id=1. */
+    public static function destinoInterno($destino): ?string
+    {
+        if (!is_string($destino) || preg_match('/[\x00-\x20\x7f]/', $destino)) {
+            return null;
+        }
+
+        $caminho = substr($destino, 0, strcspn($destino, '?#'));
+        if (!preg_match('~^html/(?:[\w.-]+/)*[\w.-]+\.php$~D', $caminho)
+            || in_array($caminho, ['html/login.php', 'html/logout.php'], true)) {
+            return null;
+        }
+
+        $arquivo = dirname(__DIR__) . '/' . $caminho;
+        return realpath($arquivo) === $arquivo && is_file($arquivo) ? $destino : null;
+    }
+
     public static function hashPassword(string $password): string
     {
         return password_hash($password, PASSWORD_DEFAULT);

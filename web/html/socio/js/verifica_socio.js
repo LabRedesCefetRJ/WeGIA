@@ -72,9 +72,8 @@ document.getElementById('cpf_cnpj').addEventListener('blur', async function () {
             document.getElementById('email').value = jsonPessoa.email;
         }
 
-        if (jsonPessoa.telefone) {
-            document.getElementById('telefone').value = jsonPessoa.telefone;
-        }
+        const { preencherTelefone } = await moduloTelefone;
+        preencherTelefone(document.querySelector('#frm_novo_socio input[name="telefone"]'), jsonPessoa.telefone);
 
         if (jsonPessoa.data_nascimento) {
             document.getElementById('data_nasc').value =

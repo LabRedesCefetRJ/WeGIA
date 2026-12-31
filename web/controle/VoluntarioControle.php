@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'config.php';
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Csrf.php';
@@ -10,6 +10,7 @@ include_once ROOT . '/classes/Voluntario.php';
 include_once ROOT . '/dao/VoluntarioDAO.php';
 include_once ROOT . '/dao/PessoaDAO.php';
 require_once ROOT . '/classes/Util.php';
+require_once ROOT . '/html/geral/msg.php';
 
 class VoluntarioControle
 {
@@ -78,7 +79,8 @@ class VoluntarioControle
             exit();
         }
 
-        $voluntario = new Voluntario($cpf, $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae ?? '', $nome_pai ?? '', $sangue ?? '', '', '', $telefone ?? null, $imgperfil ?? '', $cep ?? '', $uf ?? '', $cidade ?? '', $bairro ?? '', $rua ?? '', $numero_residencia ?? '', $complemento ?? '', $ibge ?? '');
+        $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null, 412);
+        $voluntario = new Voluntario($cpf, $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae ?? '', $nome_pai ?? '', $sangue ?? '', '', '', $telefone, $imgperfil ?? '', $cep ?? '', $uf ?? '', $cidade ?? '', $bairro ?? '', $rua ?? '', $numero_residencia ?? '', $complemento ?? '', $ibge ?? '');
         $voluntario->setData_admissao($data_admissao);
         $voluntario->setId_situacao($situacao);
         $voluntario->setId_cargo($this->validarCargoConcedido($cargo));
@@ -175,8 +177,9 @@ class VoluntarioControle
 
             $voluntariosDAO = new VoluntarioDAO();
             $voluntarios = $voluntariosDAO->listarTodos($situacao_selecionada);
+            $voluntarios = Util::filtrarNomesInvalidosEmDadosLegados($voluntarios);
 
-            $_SESSION['voluntarios'] = json_encode($voluntarios);
+            $_SESSION['voluntarios'] = json_encode(array_values($voluntarios), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
             $nextPage = isset($nextPage) ? $nextPage : WWW . 'html/home.php';
             // Validar o Open Redirect: não permitir rotas externas (que comecem com http:// ou https://) a menos que sejam do próprio domínio
@@ -200,8 +203,13 @@ class VoluntarioControle
 
             $voluntarioDAO = new VoluntarioDAO();
             $resultado = $voluntarioDAO->listarUm($id);
+            $voluntario = [$resultado];
+            if (is_array($resultado)) {
+                $resultado = Util::filtrarNomesInvalidosEmDadosLegados($resultado);
+                $voluntario = $resultado === [] ? [] : [$resultado];
+            }
 
-            $_SESSION['voluntario'] = json_encode([$resultado]);
+            $_SESSION['voluntario'] = json_encode($voluntario, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
             header('Location: ../html/voluntario/profile_voluntario.php?id_voluntario=' . urlencode($id));
             exit();
@@ -225,6 +233,35 @@ class VoluntarioControle
             if (!empty($nascimento) && ($nascimento > Voluntario::getDataNascimentoMaxima() || $nascimento < Voluntario::getDataNascimentoMinima()))
                 throw new InvalidArgumentException('A data de nascimento não está dentro dos limites permitidos.', 412);
 
+            $erros = [];
+            try {
+                $telefone = Util::validarTelefoneOpcionalOuLancar($telefone ?? null);
+            } catch (InvalidArgumentException $e) {
+                $erros[] = $e->getMessage();
+            }
+
+            $nome = $_POST['nome'] ?? null;
+            $sobrenome = $_POST['sobrenome'] ?? null;
+
+            if (!is_string($nome) || trim($nome) === '') {
+                $erros[] = "Nome do voluntário não pode ser vazio.";
+            } elseif (!Util::validarNomePessoa($nome)) {
+                $erros[] = Util::MENSAGEM_NOME_INVALIDO;
+            }
+
+            if (!is_string($sobrenome) || trim($sobrenome) === '') {
+                $erros[] = "Sobrenome do voluntário não pode ser vazio.";
+            } elseif (!Util::validarNomePessoa($sobrenome)) {
+                $erros[] = Util::MENSAGEM_SOBRENOME_INVALIDO;
+            }
+
+            if (!empty($erros)) {
+                setSessionMsg(implode(' ', $erros), 'err');
+
+                header("Location: ../html/voluntario/profile_voluntario.php?id_voluntario=" . urlencode($id_voluntario));
+                exit();
+            }
+    
             $voluntario = new Voluntario('', $nome, $sobrenome, $gender, $nascimento, null, null, null, $nome_mae, $nome_pai, $sangue, '', '', $telefone, '', '', '', '', '', '', '', '', '');
             $voluntario->setId_voluntario($id_voluntario);
 

@@ -6,17 +6,6 @@
  * As configurações são obtidas através do EmailConfigDAO.
  */
 
-$config_path = "config.php";
-if (file_exists($config_path)) {
-    require_once($config_path);
-} else {
-    while (true) {
-        $config_path = "../" . $config_path;
-        if (file_exists($config_path)) break;
-    }
-    require_once($config_path);
-}
-
 $autoload_paths = [
     __DIR__ . '/vendor/autoload.php',
     dirname(__DIR__) . '/vendor/autoload.php',
@@ -40,7 +29,7 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
 
-require_once ROOT . '/dao/EmailConfigDAO.php';
+require_once __DIR__ . '/../dao/EmailConfigDAO.php';
 
 class EmailControle {
     private $emailConfigDAO;

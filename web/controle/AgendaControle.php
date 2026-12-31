@@ -264,7 +264,7 @@ class AgendaControle
     {
         header('Content-Type: application/json');
 
-        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (session_status() === PHP_SESSION_NONE) iniciarSessaoWeb();
 
         try {
             $id       = filter_input(INPUT_POST, 'id', FILTER_SANITIZE_NUMBER_INT);

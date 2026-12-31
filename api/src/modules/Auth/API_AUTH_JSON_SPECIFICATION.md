@@ -255,6 +255,10 @@ O token de acesso e, quando recebido, o refresh token são incluídos na tabela 
 ```
 POST /logout
 Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
+
+{
+  "refresh_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+}
 ```
 
 ### Resposta - 200 OK (Logout Realizado com Sucesso)

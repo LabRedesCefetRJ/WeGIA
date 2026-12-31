@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION["usuario"])) {
@@ -38,7 +38,7 @@ try {
     $stmtDelete->execute();
 
     $stmtResponse = $pdo->prepare("SELECT 
-    fdep.id_dependente AS id_dependente, p.nome AS nome, p.cpf AS cpf, par.descricao AS parentesco
+    fdep.id_dependente AS id_dependente, p.nome AS nome, p.sobrenome AS sobrenome, p.cpf AS cpf, par.descricao AS parentesco
     FROM funcionario_dependentes fdep
     LEFT JOIN funcionario f ON f.id_funcionario = fdep.id_funcionario
     LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa

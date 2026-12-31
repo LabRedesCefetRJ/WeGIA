@@ -65,43 +65,146 @@ function deletar_socio(id) {
     }
   });
 }
-function gerarTags() {
-  url = 'exibir_tags.php';
-  $.ajax({
-    data: '',
+function gerarTags(idNovaTag) {
+  const selecionadas = ($('#tags').val() || []).map(String);
+  const idDaNovaTag = idNovaTag ? String(idNovaTag) : null;
+  if (idDaNovaTag && selecionadas.indexOf(idDaNovaTag) === -1) {
+    selecionadas.push(idDaNovaTag);
+  }
+
+  return $.ajax({
     type: "POST",
-    url: url,
-    success: function (response) {
-      var tags = response;
-      $('#tags').empty();
+    url: 'exibir_tags.php',
+    success: function (tags) {
+      const $tags = $('#tags').empty();
       $('#tagsT').empty();
       $.each(tags, function (i, item) {
-        $('#tags').append('<option value="' + item.id_sociotag + '">' + item.tag + '</option>');
+        const id = String(item.id_sociotag);
+        $('<option>')
+          .val(id)
+          .text(item.tag)
+          .prop('selected', selecionadas.indexOf(id) !== -1)
+          .appendTo($tags);
         $('#tagsT').append(`<tr><td>${item.id_sociotag}</td><td><input id='${item.id_sociotag}' type='text' value='${item.tag}'></td><td><a id='a_${item.id_sociotag}' class='btn btn-primary' href='salvar_tag.php?id_tag=${item.id_sociotag}&value=${item.tag}' disabled>Salvar</a><td><button class='btn btn-danger delete-tag' data-id='${item.id_sociotag}'>Deletar</button></td></tr>`); //substituir link href por form post
       });
     },
     dataType: 'json'
   });
 }
-function adicionar_tag() {
-  url = 'adicionar_tag.php';
-  var tag = window.prompt("Cadastre uma nova TAG:");
-  if (!tag) { return }
-  tag = tag.trim();
-  if (tag == '') { return }
 
-  data = 'tag=' + tag;
-  console.log(data);
-  $.ajax({
-    type: "POST",
-    url: url,
-    data: data,
-    success: function (response) {
-      gerarTags();
-    },
-    dataType: 'text'
-  })
+function salvarTag(tag) {
+  return $.ajax({
+    type: 'POST',
+    url: 'adicionar_tag.php',
+    data: { tag: tag },
+    dataType: 'json'
+  });
 }
+
+function adicionar_tag() {
+  const tag = window.prompt('Cadastre uma nova TAG:');
+  if (!tag || !tag.trim()) return;
+
+  salvarTag(tag.trim()).done(function (resposta) {
+    gerarTags(resposta.id_sociotag).fail(function () {
+      modalSimples('Status', 'A tag foi cadastrada, mas não foi possível atualizar a lista.', 'erro');
+    });
+  }).fail(function () {
+    modalSimples('Status', 'Não foi possível cadastrar a tag.', 'erro');
+  });
+}
+
+let focoAnteriorModalGrupo = null;
+
+$(function () {
+  $(document).on('click', '.btn-novo-grupo', function (event) {
+    event.preventDefault();
+    focoAnteriorModalGrupo = this;
+    $('#modalNovoGrupo').modal('show');
+  });
+
+  $('#modalNovoGrupo').on('show.bs.modal', function () {
+    $('#erroNovoGrupo').hide().text('');
+    $('#formNovoGrupo')[0].reset();
+
+    const quantidadeModaisAbertos = $('.modal.in').length;
+    if (quantidadeModaisAbertos === 0) {
+      $(this).css('z-index', '');
+      return;
+    }
+
+    const zIndex = 1050 + (10 * quantidadeModaisAbertos);
+    $(this).css('z-index', zIndex);
+    setTimeout(function () {
+      $('.modal-backdrop').not('.modal-stack').last()
+        .css('z-index', zIndex - 1)
+        .addClass('modal-stack');
+    }, 0);
+  });
+
+  $('#modalNovoGrupo').on('shown.bs.modal', function () {
+    $('#descricaoNovoGrupo').trigger('focus');
+  });
+
+  $('#modalNovoGrupo').on('hidden.bs.modal', function () {
+    const $modalAtivo = $('.modal.in').last();
+    if ($modalAtivo.length) {
+      $('body').addClass('modal-open');
+      if (focoAnteriorModalGrupo && $.contains($modalAtivo[0], focoAnteriorModalGrupo)) {
+        focoAnteriorModalGrupo.focus();
+      } else {
+        $modalAtivo.trigger('focus');
+      }
+    } else {
+      if (focoAnteriorModalGrupo && document.documentElement.contains(focoAnteriorModalGrupo)) {
+        focoAnteriorModalGrupo.focus();
+      }
+      focoAnteriorModalGrupo = null;
+      $(this).css('z-index', '');
+    }
+  });
+
+  $(document).on('focusin.socioModalStack', function (event) {
+    const $modalAtivo = $('.modal.in').last();
+    const $modalGrupo = $('#modalNovoGrupo');
+    const grupoEmpilhado = $modalGrupo.hasClass('in') ||
+      (focoAnteriorModalGrupo && $modalAtivo.length && $.contains($modalAtivo[0], focoAnteriorModalGrupo));
+    if (!grupoEmpilhado) return;
+
+    if ($modalAtivo.length && event.target !== $modalAtivo[0] && !$modalAtivo.has(event.target).length) {
+      $modalAtivo.trigger('focus');
+    }
+  });
+
+  $('#formNovoGrupo').on('submit', function (event) {
+    event.preventDefault();
+
+    const $campoDescricao = $('#descricaoNovoGrupo');
+    const descricao = $campoDescricao.val().trim();
+    const $botaoSalvar = $('#salvarNovoGrupo');
+
+    if (!descricao) {
+      $('#erroNovoGrupo').text('Informe a descrição do grupo.').show();
+      $campoDescricao.trigger('focus');
+      return;
+    }
+
+    $('#erroNovoGrupo').hide().text('');
+    $botaoSalvar.prop('disabled', true);
+
+    salvarTag(descricao).done(function (resposta) {
+      gerarTags(resposta.id_sociotag).done(function () {
+        $('#modalNovoGrupo').modal('hide');
+      }).fail(function () {
+        $('#erroNovoGrupo').text('Grupo cadastrado, mas não foi possível atualizar a lista. Recarregue a página para ver o grupo.').show();
+      });
+    }).fail(function () {
+      $('#erroNovoGrupo').text('Não foi possível cadastrar o grupo. Tente novamente.').show();
+    }).always(function () {
+      $botaoSalvar.prop('disabled', false);
+    });
+  });
+});
 function deletar_socio_modal(del_obj) {
   console.log(del_obj);
   modal = `

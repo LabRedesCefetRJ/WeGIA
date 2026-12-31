@@ -3,7 +3,7 @@
 // mas também acessível direto pela URL (o .htaccess desta pasta está
 // desativado): exige o mesmo acesso aqui, como em import_conteudo_graficos.php.
 require_once dirname(__FILE__, 5) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) die("Você não está logado(a).");
 
 require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTORY_SEPARATOR . 'permissao.php';
@@ -75,8 +75,8 @@ try {
                   <input type="email" class="form-control" id="email" name="email" placeholder="">
                 </div>
                 <div class="form-group col-xs-6">
-                  <label for="valor">Telefone</label>
-                  <input type="tel" min="0" class="form-control" id="telefone" name="telefone">
+                  <label for="telefone">Telefone</label>
+                  <input type="tel" maxlength="14" placeholder="(22)91234-5678" class="form-control" id="telefone" name="telefone">
                 </div>
               </div>
               <div class="row">
@@ -147,9 +147,9 @@ try {
               <div class="row">
                 <div style="margin-bottom:  1em" class="form-group col-xs-12 mb-2">
                   <label for="valor">Grupos <span class="text-danger">*</span></label>
-                  <a onclick="adicionar_tag()">
-                    <i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i>
-                  </a>
+                  <button type="button" class="btn btn-link btn-novo-grupo" aria-label="Cadastrar novo grupo">
+                    <i class="fas fa-plus w3-xlarge" aria-hidden="true"></i>
+                  </button>
                   <select class="form-control" name="tags[]" id="tags" multiple required size="6" required>
                     <?php
                     $stmt = $conexao->prepare("SELECT * FROM socio_tag");
@@ -229,6 +229,7 @@ try {
     </div>
   </div>
 </div>
+<?php require_once __DIR__ . '/import_modal_grupo.php'; ?>
 
 <!-- Modal configurações -->
 <div class="modal fade" id="configModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">

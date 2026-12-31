@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 require_once "../../dao/Conexao.php";
@@ -570,6 +570,8 @@ if ($id_dependente) {
             color: white;
         }
     </style>
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -658,9 +660,9 @@ if ($id_dependente) {
                                                 </div> 
                                             </div>                                            
                                             <div class="form-group">
-                                                <label class="col-md-3 control-label" for="telefone">Telefone</label>
+                                                <label class="col-md-3 control-label" for="telefoneForm">Telefone</label>
                                                 <div class="col-md-8">
-                                                    <input type="text" class="form-control" maxlength="14" minlength="14" name="telefone" id="telefoneForm" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeydown="mascara('(##)#####-####',this,event)">
+                                                    <input type="tel" maxlength="14" class="form-control" name="telefone" id="telefoneForm" placeholder="Ex: (22)99999-9999">
                                                 </div>
                                             </div>
                                             <div class="form-group">

@@ -4,7 +4,7 @@ Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 
 if (session_status() === PHP_SESSION_NONE) {
-  session_start();
+  iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION['usuario'])) {
@@ -38,6 +38,8 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 try {
   require_once "../../dao/Conexao.php";
   $pdo = Conexao::connect();
+  require_once "../../dao/SaudeEspecialidadeDAO.php";
+  $opcoesEspecialidadesSaude = (new SaudeEspecialidadeDAO($pdo))->listarOpcoesDoFuncionario((int) $idFuncionario);
 
   if (!isset($_SESSION['funcionario'])) {
     header('Location: ../../controle/control.php?metodo=listarUm&nomeClasse=FuncionarioControle&id_funcionario=' . urlencode($idFuncionario));
@@ -112,7 +114,7 @@ try {
   }
   $docfuncional = json_encode($docfuncional);
   //SQL Injection abaixo
-  $dependente = $pdo->prepare("SELECT fdep.id_dependente AS id_dependente, p.nome AS nome, p.cpf AS cpf, par.descricao AS parentesco FROM funcionario_dependentes fdep LEFT JOIN funcionario f ON f.id_funcionario = fdep.id_funcionario LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa LEFT JOIN funcionario_dependente_parentesco par ON par.id_parentesco = fdep.id_parentesco WHERE fdep.id_funcionario =:idFuncionario");
+  $dependente = $pdo->prepare("SELECT fdep.id_dependente AS id_dependente, p.nome AS nome, p.sobrenome AS sobrenome, p.cpf AS cpf, par.descricao AS parentesco FROM funcionario_dependentes fdep LEFT JOIN funcionario f ON f.id_funcionario = fdep.id_funcionario LEFT JOIN pessoa p ON p.id_pessoa = fdep.id_pessoa LEFT JOIN funcionario_dependente_parentesco par ON par.id_parentesco = fdep.id_parentesco WHERE fdep.id_funcionario =:idFuncionario");
 
   $dependente->bindValue(':idFuncionario', $idFuncionario, PDO::PARAM_INT);
 
@@ -193,6 +195,7 @@ try {
   <script src="../../Functions/funcionario_parentesco.js"></script>
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="../../Functions/especialidades_saude.js"></script>
   <script src="<?php echo WWW; ?>Functions/cadastro_rapido.js"></script>
   <script src="<?php echo WWW; ?>Functions/modalControl.js" defer></script>
 
@@ -346,7 +349,6 @@ try {
       $("#orgao_emissor").prop('disabled', false);
       $("#data_expedicao").prop('disabled', false);
       $("#cpf").prop('disabled', true);
-      alert("O cpf não pode ser editado!");
       $("#botaoEditarDocumentacao").html('Cancelar');
       $("#botaoSalvarDocumentacao").prop('disabled', false);
       $("#botaoEditarDocumentacao").removeAttr('onclick');
@@ -383,6 +385,9 @@ try {
       if (pode_editar_cargo) {
         $("#cargo").prop('disabled', false);
       }
+      $("#especialidades_saude").prop('disabled', false);
+      $("#botaoAdicionarEspecialidadeSaude").show();
+      window.especialidadesSaudeAoEditar = Array.from(document.getElementById('especialidades_saude').selectedOptions).map(option => option.value);
       $("#tipo_registro").prop('disabled', false);   
       $("#numero_registro").prop('disabled', false);
       $("#uf_registro").prop('disabled', false);
@@ -413,6 +418,16 @@ try {
       $("#certificado_reservista_serie").prop('disabled', true);
       $("#situacao").prop('disabled', true);
       $("#cargo").prop('disabled', true);
+      const especialidades = document.getElementById('especialidades_saude');
+      if (especialidades) {
+        Array.from(especialidades.options).forEach(option => {
+          option.selected = window.especialidadesSaudeAoEditar
+            ? window.especialidadesSaudeAoEditar.includes(option.value)
+            : option.dataset.selecionada === '1';
+        });
+        especialidades.disabled = true;
+      }
+      $("#botaoAdicionarEspecialidadeSaude").hide();
       $("#data_admissao").prop('disabled', true);
       $("#botaoEditarOutros").html('Editar');
       $("#botaoSalvarOutros").prop('disabled', true);
@@ -912,7 +927,7 @@ try {
       $.each(dependente, function (i, dependente) {
         $("#dep-tab")
           .append($("<tr>")
-            .append($("<td>").text(dependente.nome))
+            .append($("<td>").text((dependente.nome + ' ' + (dependente.sobrenome ?? '')).trim()))
             .append($("<td>").text(dependente.cpf))
             .append($("<td>").text(dependente.parentesco))
             .append($("<td style='display: flex; justify-content: space-evenly;'>")
@@ -1023,28 +1038,6 @@ try {
     }
   </script>
   <script language="JavaScript">
-    var numValidos = "0123456789-()";
-    var num1invalido = "78";
-    var i;
-
-    function validarTelefone() {
-      //Verificando quantos dígitos existem no campo, para controlarmos o looping;
-      digitos = document.form1.telefone.value.length;
-      for (i = 0; i < digitos; i++) {
-        if (numValidos.indexOf(document.form1.telefone.value.charAt(i), 0) == -1) {
-          alert("Apenas números são permitidos no campo Telefone!");
-          document.form1.telefone.select();
-          return false;
-        }
-        if (i == 0) {
-          if (num1invalido.indexOf(document.form1.telefone.value.charAt(i), 0) != -1) {
-            alert("Número de telefone inválido!");
-            document.form1.telefone.select();
-            return false;
-          }
-        }
-      }
-    }
     $(function () {
       $("#header").load("../header.php");
       $(".menuu").load("../menu.php");
@@ -1096,6 +1089,8 @@ try {
       })
     }
   </script>
+  <link rel="stylesheet" href="../../css/pessoas/erro-telefone.css">
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -1277,9 +1272,9 @@ try {
                       <div class="form-group">
                         <label class="col-md-3 control-label" for="telefone">Telefone</label>
                         <div class="col-md-8">
-                          <input type="text" class="form-control" maxlength="14" minlength="14" name="telefone"
-                            id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)"
-                            onkeyup="mascara('(##)#####-####',this,event)">
+                          <input type="tel" maxlength="14" class="form-control" name="telefone"
+                            id="telefone" placeholder="Ex: (22)99999-9999">
+                          <?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
                         </div>
                       </div>
                       <div class="form-group">
@@ -1687,6 +1682,23 @@ try {
                             <?php endif; ?>
                           </div>
                           <a href="#" role="button" onclick="adicionar_cargo(); return false;" title="Cadastrar cargo" aria-label="Adicionar cargo"><i class="fas fa-plus w3-xlarge" style="margin-top: 0.75vw"></i></a>
+                        </div>
+
+                        <div class="form-group">
+                          <label class="col-md-3 control-label" for="especialidades_saude">Especialidades de Saúde</label>
+                          <div class="col-md-6">
+                            <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4" disabled>
+                              <?php foreach ($opcoesEspecialidadesSaude as $especialidade): ?>
+                                <option value="<?= (int) $especialidade['id'] ?>" data-selecionada="<?= (int) $especialidade['selecionada'] ?>" <?= !empty($especialidade['selecionada']) ? 'selected' : '' ?> <?= !empty($especialidade['protegida']) ? 'disabled' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?><?= !empty($especialidade['protegida']) ? ' (vínculo usado em parecer ou evolução)' : '' ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                            <input type="hidden" name="especialidades_enviadas" value="1">
+                            <small>Opcional. Selecione uma ou mais especialidades.</small>
+                            <?php if (in_array(1, array_column($opcoesEspecialidadesSaude, 'protegida'))): ?>
+                              <small class="help-block">Especialidades utilizadas em pareceres ou evoluções de pacientes não podem ser removidas.</small>
+                            <?php endif; ?>
+                          </div>
+                          <a type="button" id="botaoAdicionarEspecialidadeSaude" style="display:none" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></a >
                         </div>
 
                         <h4>Registro Profissional</h4>

@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__, 4) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
-session_start();
+iniciarSessaoWeb();
 if (!isset($_SESSION['usuario'])) die("Você não está logado(a).");
 
 require_once '../../permissao/permissao.php';

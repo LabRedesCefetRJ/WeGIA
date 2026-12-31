@@ -342,6 +342,23 @@ class ProdutoDAO
 
 	public function atribuirGrupoEmMassa(array $idsProdutos, int $idGrupo): int
 	{
+		return $this->atribuirEmMassa($idsProdutos, $idGrupo, false);
+	}
+
+	public function atribuirCategoriaEmMassa(array $idsProdutos, int $idCategoria): int
+	{
+		$stmt = $this->pdo->prepare('SELECT 1 FROM categoria_produto WHERE id_categoria_produto = ?');
+		$stmt->execute([$idCategoria]);
+		if (!$stmt->fetchColumn()) {
+			throw new InvalidArgumentException('A categoria informada é inválida.', 400);
+		}
+
+		return $this->atribuirEmMassa($idsProdutos, $idCategoria, true);
+	}
+
+	private function atribuirEmMassa(array $idsProdutos, int $idDestino, bool $categoria): int
+	{
+		$coluna = $categoria ? 'id_categoria_produto' : 'id_grupo_produto';
 		if (empty($idsProdutos)) {
 			throw new InvalidArgumentException(
 				'Nenhum produto foi informado.',
@@ -353,7 +370,7 @@ class ProdutoDAO
 
     	$sql = "
         	UPDATE produto
-        	SET id_grupo_produto = ?
+            SET $coluna = ?
         	WHERE id_produto IN ($placeholders)
         	AND oculto = false
         	AND ativo = 1
@@ -361,7 +378,7 @@ class ProdutoDAO
 
     	$stmt = $this->pdo->prepare($sql);
 
-    	$parametros = array_merge([$idGrupo], $idsProdutos);
+        $parametros = array_merge([$idDestino], $idsProdutos);
 
     	foreach ($parametros as $indice => $valor) {
         	$stmt->bindValue(

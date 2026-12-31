@@ -19,6 +19,11 @@ class SaudeDAO
 {
     private PDO $pdo;
 
+    public function getPdo(): PDO
+    {
+        return $this->pdo;
+    }
+
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Conexao::connect();
@@ -35,6 +40,102 @@ class SaudeDAO
 
         $stmt->execute();
     }
+
+    /**
+     * Resolve o id_funcionario a partir do id_pessoa do usuário logado.
+     */
+    public function obterIdFuncionarioPorPessoaId(int $idPessoa): ?int
+    {
+        $stmt = $this->pdo->prepare("SELECT id_funcionario FROM funcionario WHERE id_pessoa = :id_pessoa LIMIT 1");
+        $stmt->bindValue(':id_pessoa', $idPessoa, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $idFuncionario = $stmt->fetchColumn();
+
+        return $idFuncionario ? (int)$idFuncionario : null;
+    }
+
+    /**
+     * Insere um atendimento interno vazio vinculado à ficha médica e retorna o id_atendimento gerado.
+     */
+    public function incluirAtendimentoVazio(int $idFichaMedica, int $idFuncionario): int
+    {
+        // Medico padrão (primeiro cadastrado) - atendimento usado apenas para
+        // vincular medicações de uso anterior à entrada do paciente.
+        // O id 0 = "Sem médico definido" é válido.
+        $idMedico = $this->pdo->query("SELECT id_medico FROM saude_medicos ORDER BY id_medico LIMIT 1")->fetchColumn();
+
+        if ($idMedico === false || $idMedico === null) {
+            throw new RuntimeException('Nenhum médico cadastrado no sistema.', 422);
+        }
+
+        $idMedico = (int)$idMedico;
+
+        $sql = "INSERT INTO saude_atendimento (id_fichamedica, id_funcionario, id_medico, data_atendimento, data_registro, descricao)
+                VALUES (:id_fichamedica, :id_funcionario, :id_medico, :data_atendimento, :data_registro, :descricao)";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':id_fichamedica', $idFichaMedica, PDO::PARAM_INT);
+        $stmt->bindValue(':id_funcionario', $idFuncionario, PDO::PARAM_INT);
+        $stmt->bindValue(':id_medico', $idMedico, PDO::PARAM_INT);
+        $stmt->bindValue(':data_atendimento', date('Y-m-d'));
+        $stmt->bindValue(':data_registro', date('Y-m-d'));
+        $stmt->bindValue(':descricao', 'Medicações de uso anterior à entrada na instituição');
+        $stmt->execute();
+
+        return (int)$this->pdo->lastInsertId();
+    }
+
+    /**
+     * Cadastra uma medicação de uso anterior à entrada na instituição
+     */
+    public function incluirMedicacaoUsoAnterior(
+        int $idAtendimento,
+        int $idTipoMedicacao,
+        string $medicamento,
+        string $dosagem,
+        string $duracao,
+        ?int $idTipoUso,
+        ?string $dataTermino,
+        array $horarios
+    ): int {
+        $sql = "INSERT INTO saude_medicacao
+                    (id_atendimento, id_tipo_medicacao, medicamento, dosagem, duracao, id_tipo_uso, data_termino_medicacao, saude_medicacao_status_idsaude_medicacao_status)
+                VALUES
+                    (:id_atendimento, :id_tipo_medicacao, :medicamento, :dosagem, :duracao, :id_tipo_uso, :data_termino, 1)";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':id_atendimento', $idAtendimento, PDO::PARAM_INT);
+        $stmt->bindValue(':id_tipo_medicacao', $idTipoMedicacao, PDO::PARAM_INT);
+        $stmt->bindValue(':medicamento', $medicamento);
+        $stmt->bindValue(':dosagem', $dosagem);
+        $stmt->bindValue(':duracao', $duracao !== '' ? $duracao : null);
+        $stmt->bindValue(':id_tipo_uso', $idTipoUso, $idTipoUso !== null ? PDO::PARAM_INT : PDO::PARAM_NULL);
+        $stmt->bindValue(':data_termino', $dataTermino !== null && $dataTermino !== '' ? $dataTermino . ' 00:00:00' : null);
+        $stmt->execute();
+
+        $idMedicacao = (int)$this->pdo->lastInsertId();
+
+        if ($idMedicacao < 1) {
+            throw new RuntimeException('Não foi possível obter o ID da medicação cadastrada.', 500);
+        }
+
+        if (!empty($horarios)) {
+            $stmtHorario = $this->pdo->prepare(
+                "INSERT INTO saude_medicacao_horario (id_medicacao, horario) VALUES (:id_medicacao, :horario)"
+            );
+
+            foreach ($horarios as $horario) {
+                $horario = trim((string)$horario);
+                if ($horario !== '') {
+                    $stmtHorario->execute([':id_medicacao' => $idMedicacao, ':horario' => $horario]);
+                }
+            }
+        }
+
+        return $idMedicacao;
+    }
+
     public function alterarImagem($id_fichamedica, $imagem)
     {
         $imagem = base64_encode($imagem);

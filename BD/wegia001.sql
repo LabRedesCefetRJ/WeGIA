@@ -453,7 +453,12 @@ CREATE TABLE IF NOT EXISTS `wegia`.`destino` (
   `cnpj` VARCHAR(20) NULL DEFAULT NULL,
   `cpf` VARCHAR(20) NULL DEFAULT NULL,
   `telefone` VARCHAR(33) NULL DEFAULT NULL,
-  PRIMARY KEY (`id_destino`))
+  `id_almoxarifado` INT(11) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_destino`),
+  UNIQUE KEY `uq_destino_almoxarifado_transferencia` (`id_almoxarifado`),
+  CONSTRAINT `fk_destino_almoxarifado_transferencia`
+    FOREIGN KEY (`id_almoxarifado`) REFERENCES `wegia`.`almoxarifado` (`id_almoxarifado`)
+    ON DELETE SET NULL)
 ENGINE = InnoDB;
 
 -- -----------------------------------------------------
@@ -474,7 +479,12 @@ CREATE TABLE IF NOT EXISTS `wegia`.`origem` (
   `bairro` VARCHAR(100) NULL DEFAULT NULL,
   `cidade` VARCHAR(100) NULL DEFAULT NULL,
   `uf` VARCHAR(2) NULL DEFAULT NULL,
-  PRIMARY KEY (`id_origem`))
+  `id_almoxarifado` INT(11) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_origem`),
+  UNIQUE KEY `uq_origem_almoxarifado_transferencia` (`id_almoxarifado`),
+  CONSTRAINT `fk_origem_almoxarifado_transferencia`
+    FOREIGN KEY (`id_almoxarifado`) REFERENCES `wegia`.`almoxarifado` (`id_almoxarifado`)
+    ON DELETE SET NULL)
 ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS `wegia`.`fornecedor_condicao_pagamento` (
@@ -772,6 +782,82 @@ CREATE TABLE IF NOT EXISTS `wegia`.`isaida` (
     REFERENCES `wegia`.`produto` (`id_produto`))
 ENGINE = InnoDB;
 
+-- -----------------------------------------------------
+-- Table `wegia`.`requisicao`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`requisicao` (
+  `id_requisicao` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_destino` INT(11) NULL DEFAULT NULL,
+  `id_almoxarifado_destino` INT(11) NULL DEFAULT NULL,
+  `id_almoxarifado` INT(11) NOT NULL,
+  `id_solicitante` INT(11) NOT NULL,
+  `dataHora` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `data_entrega_desejada` DATE NULL DEFAULT NULL,
+  `status` ENUM('pendente', 'concluida', 'parcial') NOT NULL DEFAULT 'pendente',
+  `id_saida` INT(11) NULL DEFAULT NULL,
+  `id_entrada` INT(11) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_requisicao`),
+  UNIQUE KEY uq_requisicao_entrada (`id_entrada`),
+  CONSTRAINT fk_requisicao_entrada FOREIGN KEY (`id_entrada`) REFERENCES `wegia`.`entrada` (`id_entrada`),
+  CONSTRAINT fk_requisicao_almoxarifado_destino
+    FOREIGN KEY (`id_almoxarifado_destino`) REFERENCES `wegia`.`almoxarifado` (`id_almoxarifado`),
+  UNIQUE KEY uq_requisicao_saida (`id_saida`),
+  CONSTRAINT fk_requisicao_saida FOREIGN KEY (`id_saida`) REFERENCES `wegia`.`saida` (`id_saida`),
+  INDEX `id_destino` (`id_destino` ASC),
+  INDEX `id_almoxarifado` (`id_almoxarifado` ASC),
+  INDEX `id_solicitante` (`id_solicitante` ASC),
+  CONSTRAINT fk_requisicao_solicitante
+    FOREIGN KEY (id_solicitante)
+    REFERENCES pessoa(id_pessoa)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+
+  CONSTRAINT fk_requisicao_destino
+    FOREIGN KEY (id_destino)
+    REFERENCES destino(id_destino)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+
+  CONSTRAINT fk_requisicao_almoxarifado
+    FOREIGN KEY (id_almoxarifado)
+    REFERENCES almoxarifado(id_almoxarifado)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `wegia`.`item_requisicao`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`item_requisicao` (
+  `id_item_requisicao` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_requisicao` INT(11) NOT NULL,
+  `id_produto` INT(11) NOT NULL,
+  `qtd_solicitada` INT(11) NOT NULL,
+  `qtd_entregue` INT(11) NULL DEFAULT NULL,
+  PRIMARY KEY (`id_item_requisicao`),
+  INDEX `id_requisicao` (`id_requisicao` ASC),
+  INDEX `id_produto` (`id_produto` ASC),
+  CONSTRAINT fk_item_requisicao_requisicao
+    FOREIGN KEY (id_requisicao)
+    REFERENCES requisicao(id_requisicao)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+
+  CONSTRAINT fk_item_requisicao_produto
+    FOREIGN KEY (id_produto)
+    REFERENCES produto(id_produto)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+
+  CONSTRAINT chk_item_requisicao_qtd
+    CHECK (qtd_solicitada > 0),
+
+  CONSTRAINT chk_item_requisicao_qtd_entregue
+    CHECK (qtd_entregue IS NULL OR (qtd_entregue >= 0 AND qtd_entregue <= qtd_solicitada)),
+
+  CONSTRAINT uq_item_requisicao
+    UNIQUE (id_requisicao, id_produto)
+) ENGINE = InnoDB;
 
 -- -----------------------------------------------------
 -- Table `wegia`.`cotacao`
@@ -1017,7 +1103,7 @@ CREATE TABLE IF NOT EXISTS `wegia`.`tabela_imagem_campo` (
     REFERENCES `wegia`.`imagem` (`id_imagem`))
 ENGINE = InnoDB;
 
-
+-- Novas tabelas para o módulo contribuição --
 -- -----------------------------------------------------
 -- Table `wegia`.`contribuicao_gatewayPagamento`
 -- -----------------------------------------------------
@@ -2235,6 +2321,119 @@ CREATE TABLE IF NOT EXISTS `wegia`.`saude_sinais_vitais` (
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
+
+-- 1. Tabela: saude_especialidade
+CREATE TABLE `wegia`.`saude_especialidade` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `descricao` VARCHAR(128) NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. Tabela: modelo_documento
+CREATE TABLE `wegia`.`modelo_documento` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `id_funcionario` INT(11) NOT NULL,
+  `descricao` VARCHAR(128) NULL,
+  `documento` LONGBLOB NULL,
+  `documento_html` LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+  `style` LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+  `extensao` VARCHAR(32) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `global` TINYINT(1) NOT NULL DEFAULT 0,
+  CONSTRAINT `fk_modelo_documento_funcionario`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `wegia`.`funcionario` (`id_funcionario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3. Tabela: saude_especialista (Associativa)
+CREATE TABLE `wegia`.`saude_especialista` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `id_funcionario` INT NOT NULL,
+  `id_saude_especialidade` INT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_funcionario_especialidade` (`id_funcionario`, `id_saude_especialidade`),
+  CONSTRAINT `fk_especialista_funcionario`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `wegia`.`funcionario` (`id_funcionario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_especialista_especialidade`
+    FOREIGN KEY (`id_saude_especialidade`)
+    REFERENCES `wegia`.`saude_especialidade` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. Tabela: saude_parecer
+CREATE TABLE `wegia`.`saude_parecer` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `id_atendido` INT NOT NULL,
+  `id_especialista` INT NOT NULL,
+  `id_saude_especialidade` INT NOT NULL,
+  `id_modelo_documento` INT NULL,
+  `data` DATETIME NULL,
+  `documento` LONGBLOB NULL,
+  `extensao` VARCHAR(32) NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_parecer_atendido`
+    FOREIGN KEY (`id_atendido`)
+    REFERENCES `wegia`.`atendido` (`idatendido`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_parecer_especialista`
+    FOREIGN KEY (`id_especialista`)
+    REFERENCES `wegia`.`saude_especialista` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_parecer_especialidade`
+    FOREIGN KEY (`id_saude_especialidade`)
+    REFERENCES `wegia`.`saude_especialidade` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_parecer_modelo_documento`
+    FOREIGN KEY (`id_modelo_documento`)
+    REFERENCES `wegia`.`modelo_documento` (`id`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- -------------------------------------------------------
+-- Table `wegia`.`saude_evolucao`
+-- -------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `wegia`.`saude_evolucao` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `id_fichamedica` INT NOT NULL,
+    `id_especialista` INT NOT NULL,
+    `data_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `descricao` TEXT NOT NULL,
+    `anulado` TINYINT(1) NOT NULL DEFAULT 0,
+    `data_anulacao` DATETIME NULL DEFAULT NULL,
+    `motivo_anulacao` VARCHAR(255) NULL DEFAULT NULL,
+    `id_funcionario_anulacao` INT(11) NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    INDEX `fk_saude_evolucao_funcionario_anulacao_idx` (`id_funcionario_anulacao` ASC),
+    CONSTRAINT `fk_evolucao_ficha_medica`
+      FOREIGN KEY (`id_fichamedica`)
+      REFERENCES `wegia`.`saude_fichamedica` (`id_fichamedica`)
+      ON DELETE NO ACTION
+      ON UPDATE NO ACTION,
+    CONSTRAINT `fk_evolucao_especialista`
+      FOREIGN KEY (`id_especialista`)
+      REFERENCES `wegia`.`saude_especialista` (`id`)
+      ON DELETE NO ACTION
+      ON UPDATE NO ACTION,
+    CONSTRAINT `fk_saude_evolucao_funcionario_anulacao`
+      FOREIGN KEY (`id_funcionario_anulacao`)
+      REFERENCES `wegia`.`funcionario` (`id_funcionario`)
+      ON DELETE NO ACTION
+      ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- -------------------------------------------------------
 -- Table `wegia`.`pet_foto`

@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() == PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 require_once dirname(__FILE__) . "/../../config.php";
 
@@ -27,7 +27,7 @@ class DespachoControle
 	private function usuarioTemAcessoAoMemorando($id_memorando)
 	{
 		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
+			iniciarSessaoWeb();
 		}
 
 		$id_memorando = filter_var($id_memorando, FILTER_VALIDATE_INT);

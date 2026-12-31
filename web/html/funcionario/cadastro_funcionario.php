@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
 Util::definirFusoHorario();
 require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'security_headers.php';
 if (session_status() === PHP_SESSION_NONE)
-  session_start();
+  iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
   header("Location: ../index.php");
@@ -18,6 +18,8 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'permissao' . DIRECTOR
 permissao($_SESSION['id_pessoa'], 11, 3);
 
 require_once ROOT . "/controle/FuncionarioControle.php";
+require_once ROOT . "/dao/SaudeEspecialidadeDAO.php";
+$especialidadesSaude = (new SaudeEspecialidadeDAO())->listarTodas();
 $listaCPF = new FuncionarioControle;
 $listaCPF->listarCpf();
 
@@ -85,8 +87,12 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
   <!-- Theme Custom CSS -->
   <link rel="stylesheet" href="../../assets/stylesheets/theme-custom.css">
 
+  <!-- Css do erro exibido ao adicionar telefone inválido -->
+	<link rel="stylesheet" href="../../css/pessoas/erro-telefone.css" />
+
   <!--JS Functions-->
   <script src="<?php echo WWW; ?>Functions/cargos.js"></script>
+  <script src="../../Functions/especialidades_saude.js"></script>
   <script src="<?php echo WWW; ?>Functions/cadastro_rapido.js"></script>
   <script src="<?php echo WWW; ?>Functions/tiposRegistrosProfissionais.js?v=2.0"></script>
     <style type="text/css">
@@ -94,6 +100,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
           color: rgb(255, 0, 0);
       }
     </style>
+  <script type="module" async src="../../Functions/valida_telefone.js?v=<?= filemtime(__DIR__ . '/../../Functions/valida_telefone.js') ?>"></script>
 </head>
 
 <body>
@@ -207,10 +214,8 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                   <div class="form-group">
                     <label class="col-md-3 control-label" for="telefone">Telefone</label>
                     <div class="col-md-6">
-                      <input type="text" class="form-control<?= isset($fieldErrors['telefone']) ? ' is-invalid' : '' ?>" maxlength="14" minlength="14" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" onkeypress="return Onlynumbers(event)" onkeyup="mascara('(##)#####-####',this,event)" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
-                      <p id="error_telefone" class="help-block text-danger" style="display: <?= isset($fieldErrors['telefone']) ? 'block' : 'none' ?>;">
-                        <?= isset($fieldErrors['telefone']) ? htmlspecialchars($fieldErrors['telefone'], ENT_QUOTES, 'UTF-8') : '' ?>
-                      </p>
+                      <input type="tel" maxlength="14" class="form-control" name="telefone" id="telefone" placeholder="Ex: (22)99999-9999" value="<?= htmlspecialchars($oldInput['telefone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                      <?php include __DIR__ . '/../geral/erro_telefone.php'; ?>
                     </div>
                   </div>
                   <div class="form-group">
@@ -343,6 +348,19 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
                         <?= isset($fieldErrors['cargo']) ? htmlspecialchars($fieldErrors['cargo'], ENT_QUOTES, 'UTF-8') : '' ?>
                       </p>
                     </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="col-md-3 control-label" for="especialidades_saude">Especialidades de Saúde</label>
+                    <div class="col-md-6">
+                      <select class="form-control input-lg mb-md" name="especialidades[]" id="especialidades_saude" multiple size="4">
+                        <?php foreach ($especialidadesSaude as $especialidade): ?>
+                          <option value="<?= (int) $especialidade['id'] ?>" <?= in_array((string) $especialidade['id'], array_map('strval', (array) ($oldInput['especialidades'] ?? [])), true) ? 'selected' : '' ?>><?= htmlspecialchars($especialidade['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                      <small>Opcional. Selecione uma ou mais especialidades.</small>
+                    </div>
+                    <a type="button" onclick="adicionarEspecialidadeSaude('especialidades_saude')" aria-label="Adicionar especialidade"><i class="fas fa-plus"></i></a >
                   </div>
                   <div class="form-group">
                     <label class="col-md-3 control-label" for="escala_input">Escala<sup class="obrig">*</sup></label>
@@ -894,31 +912,6 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_
   <script src="../../Functions/mascara.js"></script>
   <script src="../../Functions/lista.js"></script>
   <script src="<?php echo WWW; ?>Functions/testaCPF.js"></script>
-  <script language="JavaScript">
-    var numValidos = "0123456789-()";
-    var num1invalido = "78";
-    var i;
-
-    function validarTelefone() {
-      //Verificando quantos dígitos existem no campo, para controlarmos o looping;
-      digitos = document.form1.telefone.value.length;
-
-      for (i = 0; i < digitos; i++) {
-        if (numValidos.indexOf(document.form1.telefone.value.charAt(i), 0) == -1) {
-          alert("Apenas números são permitidos no campo Telefone!");
-          document.form1.telefone.select();
-          return false;
-        }
-        if (i == 0) {
-          if (num1invalido.indexOf(document.form1.telefone.value.charAt(i), 0) != -1) {
-            alert("Número de telefone inválido!");
-            document.form1.telefone.select();
-            return false;
-          }
-        }
-      }
-    }
-  </script>
   <!-- Vendor -->
   <script src="../../assets/vendor/jquery/jquery.js"></script>
   <script src="../../assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>

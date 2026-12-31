@@ -261,6 +261,9 @@ abstract class Pessoa
 
     public function setTelefone($telefone)
     {
+        if ($telefone !== null && !Util::validarTelefone($telefone, $erroTelefone)) {
+            throw new InvalidArgumentException($erroTelefone, 412);
+        }
         $this->telefone = $telefone;
     }
 

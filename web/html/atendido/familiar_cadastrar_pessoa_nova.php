@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTORY_SEPARATOR . 'sessaoCookie.php';
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    iniciarSessaoWeb();
 }
 
 if (!isset($_SESSION["usuario"])) {
@@ -46,13 +46,14 @@ if($cpf && !$util->validarCPF($cpf)){
     redirectNovoFamiliarError('O CPF informado não é válido.', 'cpf');
 }
 
-$nome = filter_input(INPUT_POST, 'nome', FILTER_SANITIZE_SPECIAL_CHARS);
-$sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_SANITIZE_SPECIAL_CHARS);
+$nome = filter_input(INPUT_POST, 'nome', FILTER_UNSAFE_RAW);
+$sobrenome = filter_input(INPUT_POST, 'sobrenome', FILTER_UNSAFE_RAW);
 $sexo = filter_input(INPUT_POST, 'sexo', FILTER_SANITIZE_SPECIAL_CHARS);
 
 try {
     Util::validarNomePessoaOuLancar($nome, 'nome', 400);
     Util::validarNomePessoaOuLancar($sobrenome, 'sobrenome', 400);
+    $telefone = Util::validarTelefoneOpcionalOuLancar($_POST['telefone'] ?? null);
 } catch (InvalidArgumentException $e) {
     setSessionFormErrorFromMessage($e->getMessage());
     redirectNovoFamiliarError($e->getMessage(), getSessionFormErrors(false) ? array_key_first(getSessionFormErrors(false)) : 'global');
@@ -63,7 +64,6 @@ if($sexo != 'm' && $sexo != 'f'){
 }
 
 $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_SPECIAL_CHARS);
-$telefone = filter_input(INPUT_POST, 'telefone', FILTER_SANITIZE_SPECIAL_CHARS);
 $data_nascimento = filter_input(INPUT_POST, 'nascimento', FILTER_SANITIZE_SPECIAL_CHARS);
 $id_parentesco = filter_input(INPUT_POST, 'id_parentesco', FILTER_SANITIZE_SPECIAL_CHARS);
 $registro_geral = filter_input(INPUT_POST, 'rg', FILTER_SANITIZE_SPECIAL_CHARS);

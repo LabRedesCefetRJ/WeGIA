@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'html' . DIRECTORY_SEP
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'Util.php';
 Util::definirFusoHorario();
 if (session_status() === PHP_SESSION_NONE)
-    session_start();
+    iniciarSessaoWeb();
 
 if (!isset($_SESSION["usuario"])) {
     header("Location: ../../index.php");
@@ -55,9 +55,9 @@ try {
     if($data_nascimento < Atendido::getDataNascimentoMinima())
         throw new InvalidArgumentException('A data de nascimento informada não é válida.', 422) ;
 
-    $telefone = Util::validarTelefone($telefone);
+    $telefone = Util::validarTelefone($telefone, $erroTelefone);
     if($telefone === false)
-        throw new InvalidArgumentException('O telefone informado não está dentro do formato esperado.', 400);
+        throw new InvalidArgumentException($erroTelefone, 400);
 
     // Buscar data de expedição atual da pessoa
     $sql_expedicao = "SELECT data_expedicao FROM pessoa WHERE id_pessoa = :id_pessoa";

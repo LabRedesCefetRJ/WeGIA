@@ -25,7 +25,7 @@ class AlmoxarifeControle
             $almoxarifeDAO = new almoxarifeDAO($this->pdo);
             $almoxarifes = $almoxarifeDAO->listarTodos();
             if (session_status() === PHP_SESSION_NONE) {
-                session_start();
+                iniciarSessaoWeb();
             }
 
             $_SESSION['almoxarife'] = $almoxarifes;

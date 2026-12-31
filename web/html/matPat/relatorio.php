@@ -3,7 +3,7 @@ require_once dirname(__FILE__, 2) . DIRECTORY_SEPARATOR . 'seguranca' . DIRECTOR
 require_once dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config.php';
 
 if (session_status() === PHP_SESSION_NONE)
-	session_start();
+	iniciarSessaoWeb();
 
 if (!isset($_SESSION['usuario'])) {
 	header("Location: ../index.php");
@@ -407,6 +407,17 @@ unset($_SESSION['dados_filtros_relatorio']);
 								</div>
 							</div>
 
+							<div class="form-group" id="media-produto">
+								<label class="col-md-3 control-label" for="mediaProduto">Média de consumo</label>
+								<div class="col-md-8">
+									<select name="tipo_media" id="mediaProduto">
+										<option value="dia">Por dia</option>
+										<option value="mes">Por mês</option>
+										<option value="ano">Por ano</option>
+									</select>
+								</div>
+							</div>
+
 							<div class="form-group" id="almoxarifado2">
 								<label class="col-md-3 control-label">Almoxarifado</label>
 								<div class="col-md-8">
@@ -525,7 +536,7 @@ unset($_SESSION['dados_filtros_relatorio']);
         almoxarifado.required = obrigatorio;
         almoxarifado.options[0].text = obrigatorio ? 'Selecionar almoxarifado' : 'Todas as Opções';
         document.getElementById('media-saida').style.display =
-            tipo === 'saida' || tipo === 'itens_compra' ? 'block' : 'none';
+            ['saida', 'estoque', 'itens_compra'].includes(tipo) ? 'block' : 'none';
         document.getElementById('categoria-relat').style.display =
             ['estoque', 'requisicao', 'itens_compra'].includes(tipo) ? 'block' : 'none';
         document.getElementById('modo-requisicao').style.display =

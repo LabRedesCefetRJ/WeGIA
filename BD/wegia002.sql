@@ -116,6 +116,7 @@ INSERT INTO `recurso` (`id_recurso`, `descricao`) VALUES
 ('24', 'Saída'),
 ('25', 'Relatórios'),
 ('26', 'Processo de Compra'),
+('27', 'Requisição'),
 ('3', 'Módulo Memorando'),
 ('4', 'Módulo Sócio'),
 ('5', 'Módulo Saúde'),
@@ -178,6 +179,7 @@ INSERT INTO `permissao` (`id_cargo`, `id_acao`, `id_recurso`) VALUES
 (1, 7, 24),
 (1, 7, 25),
 (1, 7, 26),
+(1, 7, 27),
 (1, 7, 51),
 (1, 7, 52),
 (1, 7, 53),
@@ -294,10 +296,11 @@ INSERT INTO `saude_exame_tipos` (`id_exame_tipo`, `descricao`) VALUES
 
 INSERT INTO `saude_medicacao_status` (`descricao`) VALUES ('Em tratamento'), ('Concluído') , ('Substituído'), ('Cancelado');
 
-INSERT INTO `saude_medicacao_tipo_medicacao` (descricao) VALUES
-('Não Informado'), -- Para medicações registradas antes da adição da coluna id_tipo_medicacao
-('SOS'),
-('Prescrito');
+SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO'; -- Tabela aceitará id 0 para o tipo definido para medicações cadastradas antes da adição desta tabela
+INSERT INTO `wegia`.`saude_medicacao_tipo_medicacao` (id_tipo_medicacao, descricao) VALUES
+(0,'Não Informado'), -- Para medicações registradas antes da adição da coluna id_tipo_medicacao
+(1,'SOS'),
+(2,'Prescrita');
 
 INSERT IGNORE INTO `saude_medicacao_tipo_uso` (`descricao`) VALUES 
 ('Continuo'),
@@ -323,6 +326,14 @@ INSERT INTO `almoxarife` (`id_almoxarife`, `id_funcionario`, `id_almoxarifado`, 
 INSERT INTO `saude_medicos` (`id_medico`, `crm`, `nome`) VALUES ('0', '123456/RJ', 'Sem médico definido');
 UPDATE `saude_medicos` SET `id_medico` = '0' WHERE `saude_medicos`.`id_medico` = 1;
 
+INSERT INTO `wegia`.`saude_especialidade` (`descricao`) VALUES
+('Fisioterapia'),
+('Fonoaudiologia'),
+('Nutrição'),
+('Odontologia'),
+('Pedagogia'),
+('Psicologia'),
+('Psiquiatria');
 
 -- ----------------------------------------------------
 -- MÓDULO PROJETOS

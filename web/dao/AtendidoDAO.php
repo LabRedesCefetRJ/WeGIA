@@ -1,5 +1,4 @@
 <?php
-
 $config_path = "config.php";
 if (file_exists($config_path)) {
     require_once($config_path);
@@ -22,13 +21,12 @@ class AtendidoDAO
 
     public function __construct(?PDO $pdo = null)
     {
-        isset($pdo) ? $this->pdo = $pdo : $this->pdo = Conexao::connect();
+        $this->pdo = $pdo ?? Conexao::connect();
     }
   
     public function obterPessoaIdPorFichaMedica(int $idFichaMedica): ?int
     {
-        $pdo = Conexao::connect();
-        $stmt = $pdo->prepare("SELECT id_pessoa FROM saude_fichamedica WHERE id_fichamedica = :idFichaMedica");
+        $stmt = $this->pdo->prepare("SELECT id_pessoa FROM saude_fichamedica WHERE id_fichamedica = :idFichaMedica");
         $stmt->bindParam(':idFichaMedica', $idFichaMedica, PDO::PARAM_INT);
         $stmt->execute();
 
@@ -38,8 +36,7 @@ class AtendidoDAO
 
     public function obterDataNascimentoPorPessoaId(int $idPessoa): ?string
     {
-        $pdo = Conexao::connect();
-        $stmt = $pdo->prepare("SELECT p.data_nascimento FROM pessoa p JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.pessoa_id_pessoa = :idPessoa");
+        $stmt = $this->pdo->prepare("SELECT p.data_nascimento FROM pessoa p JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.pessoa_id_pessoa = :idPessoa");
         $stmt->bindParam(':idPessoa', $idPessoa, PDO::PARAM_INT);
         $stmt->execute();
 
@@ -71,15 +68,14 @@ class AtendidoDAO
 
     public function selecionarCadastro($cpf)
     {
-        $pdo = Conexao::connect();
         $valor = 0;
         $sqlConsultaFunc = "select pessoa_id_pessoa from atendido where pessoa_id_pessoa = (SELECT id_pessoa from pessoa where cpf = :cpf)";
-        $stmtConsultaFunc = $pdo->prepare($sqlConsultaFunc);
+        $stmtConsultaFunc = $this->pdo->prepare($sqlConsultaFunc);
         $stmtConsultaFunc->bindParam(':cpf', $cpf);
         $stmtConsultaFunc->execute();
         $consultaFunc = $stmtConsultaFunc->fetchAll(PDO::FETCH_ASSOC);
         if ($consultaFunc == null) {
-            $consultaCPF = $pdo->query("select cpf,id_pessoa from pessoa;")->fetchAll(PDO::FETCH_ASSOC);
+            $consultaCPF = $this->pdo->query("select cpf,id_pessoa from pessoa;")->fetchAll(PDO::FETCH_ASSOC);
             foreach ($consultaCPF as $key => $value) {
                 if ($cpf == $value['cpf']) {
                     $valor++;
@@ -100,14 +96,11 @@ class AtendidoDAO
 
     public function incluir($atendido, $cpf)
     {
-        $pdo = Conexao::connect();
-
-
-        $pdo->beginTransaction();
+        $this->pdo->beginTransaction();
 
         $sqlPessoa = "INSERT INTO pessoa (cpf, nome, sobrenome, sexo, email, telefone, data_nascimento, cns)
                   VALUES (:cpf, :nome, :sobrenome, :sexo, :email, :telefone, :dataNascimento, :cns)";
-        $stmtPessoa = $pdo->prepare($sqlPessoa);
+        $stmtPessoa = $this->pdo->prepare($sqlPessoa);
 
         $nome           = $atendido->getNome();
         $sobrenome      = $atendido->getSobrenome();
@@ -130,11 +123,11 @@ class AtendidoDAO
         $stmtPessoa->bindValue(':cns',            $cns);
         $stmtPessoa->execute();
 
-        $idPessoa = $pdo->lastInsertId();
+        $idPessoa = $this->pdo->lastInsertId();
 
         $sqlAtendido = "INSERT INTO atendido (pessoa_id_pessoa, atendido_tipo_idatendido_tipo, atendido_status_idatendido_status)
                     VALUES (:pessoaId, :tipo, :status)";
-        $stmtAtendido = $pdo->prepare($sqlAtendido);
+        $stmtAtendido = $this->pdo->prepare($sqlAtendido);
 
         $intTipo   = $atendido->getIntTipo();
         $intStatus = $atendido->getIntStatus();
@@ -145,34 +138,29 @@ class AtendidoDAO
 
         $stmtAtendido->execute();
 
-        $idAtendido = $pdo->lastInsertId();
+        $idAtendido = $this->pdo->lastInsertId();
 
-        $pdo->commit();
+        $this->pdo->commit();
 
         return $idAtendido;
     }
 
     public function criarPorPessoa(int $idPessoa, int $tipo, int $status): int
     {
-        $pdo = $this->pdo;
-
         $sql = "INSERT INTO atendido
               (pessoa_id_pessoa, atendido_tipo_idatendido_tipo, atendido_status_idatendido_status)
             VALUES
               (:idPessoa, :tipo, :status)";
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindParam(':idPessoa', $idPessoa, PDO::PARAM_INT);
         $stmt->bindParam(':tipo', $tipo, PDO::PARAM_INT);
         $stmt->bindParam(':status', $status, PDO::PARAM_INT);
         $stmt->execute();
 
-        return (int)$pdo->lastInsertId();
+        return (int)$this->pdo->lastInsertId();
     }
-
-
-    // incluirExistente
-
+    
     public function incluirExistente($atendido, int $idPessoa, string $sobrenome): int
     {
         $sql = "UPDATE pessoa
@@ -182,10 +170,8 @@ class AtendidoDAO
         $sql2 = "INSERT INTO atendido(pessoa_id_pessoa, atendido_tipo_idatendido_tipo, atendido_status_idatendido_status)
              VALUES(:id_pessoa, :intTipo, :intStatus)";
 
-        $pdo = $this->pdo;
-
-        $stmt  = $pdo->prepare($sql);
-        $stmt2 = $pdo->prepare($sql2);
+        $stmt  = $this->pdo->prepare($sql);
+        $stmt2 = $this->pdo->prepare($sql2);
 
         $sobrenomeAtendido = $atendido->getSobrenome();
         $sexo      = $atendido->getSexo();
@@ -203,7 +189,7 @@ class AtendidoDAO
         $stmt2->bindValue(':intStatus', $status, PDO::PARAM_INT);
 
         try {
-            $pdo->beginTransaction();
+            $this->pdo->beginTransaction();
 
             $stmt->execute();
 
@@ -214,19 +200,18 @@ class AtendidoDAO
                 $driverCode = $e->errorInfo[1] ?? null;
 
                 if ($sqlState === '23000' && (int)$driverCode === 1062) {
-                    $pdo->rollBack();
+                    $this->pdo->rollBack();
                     throw new RuntimeException('Já existe atendido cadastrado para esta pessoa.');
                 }
 
                 throw $e;
             }
 
-            $idAtendido = (int)$pdo->lastInsertId();
+            $idAtendido = (int)$this->pdo->lastInsertId();
 
-            //verificar se a pessoa possui processo de aceitação concluído
             $processoConcluidoSql = "SELECT id, id_status FROM processo_aceitacao WHERE id_pessoa=:idPessoa AND id_status=2";
 
-            $stmtProcesso = $pdo->prepare($processoConcluidoSql);
+            $stmtProcesso = $this->pdo->prepare($processoConcluidoSql);
             $stmtProcesso->bindParam(':idPessoa', $idPessoa, PDO::PARAM_INT);
             $stmtProcesso->execute();
 
@@ -234,11 +219,11 @@ class AtendidoDAO
                 //Inserir documentações
                 $idProcesso = $stmtProcesso->fetch(PDO::FETCH_ASSOC)['id'];
 
-                $paDao = new PaArquivoDAO($pdo);
+                $paDao = new PaArquivoDAO($this->pdo);
 
                 $arquivosProcesso = $paDao->listarComTipoPorProcesso($idProcesso);
 
-                $atDocDao = new AtendidoDocumentacaoMySql($pdo);
+                $atDocDao = new AtendidoDocumentacaoMySql($this->pdo);
 
                 foreach ($arquivosProcesso as $arquivo) {
                     $idPessoaArquivo = (int)$arquivo['id_pessoa_arquivo'];
@@ -261,12 +246,12 @@ class AtendidoDAO
                 }
             }
 
-            $pdo->commit();
+            $this->pdo->commit();
 
             return $idAtendido;
         } catch (Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
             }
             throw $e;
         }
@@ -274,8 +259,7 @@ class AtendidoDAO
 
     public function existeAtendido(int $id): bool
     {
-        $pdo = Conexao::connect();
-        $stmt = $pdo->prepare("SELECT idatendido FROM atendido WHERE idatendido = :id");
+        $stmt = $this->pdo->prepare("SELECT idatendido FROM atendido WHERE idatendido = :id");
         $stmt->execute([':id' => $id]);
         return (bool) $stmt->fetch();
     }
@@ -293,9 +277,8 @@ class AtendidoDAO
     }
 
     public function listarDocumentacaoFuncional(int $idAtendido): array
-    {
-        $pdo = Conexao::connect();
-        $stmt = $pdo->prepare(
+    {  
+        $stmt = $this->pdo->prepare(
             "SELECT * FROM atendido_documentacao a 
             JOIN atendido_docs_atendidos doca ON a.atendido_docs_atendidos_idatendido_docs_atendidos = doca.idatendido_docs_atendidos 
             JOIN pessoa_arquivo pa ON a.id_pessoa_arquivo = pa.id 
@@ -316,50 +299,49 @@ class AtendidoDAO
             $sql3 = "DELETE FROM pessoa WHERE id_pessoa=:idPessoa";
             $sql4 = "DELETE * FROM atendido_documentacao WHERE atendido_idatendido=$id";
 
-            $pdo = Conexao::connect();
+            
 
-            $pdo->beginTransaction();
+            $this->pdo->beginTransaction();
 
-            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-            $stmtAux1 = $pdo->prepare($sqlAux1);
+            $stmtAux1 = $this->pdo->prepare($sqlAux1);
             $stmtAux1->execute();
             $pessoaID = $stmtAux1->fetch(PDO::FETCH_ASSOC);
             $pessoaID = $pessoaID['pessoa_id_pessoa'];
 
-            $stmt3 = $pdo->prepare($sql3);
+            $stmt3 = $this->pdo->prepare($sql3);
             $stmt3->bindParam(':idPessoa', $pessoaID);
 
-            $stmt2 = $pdo->prepare($sql2);
+            $stmt2 = $this->pdo->prepare($sql2);
             $stmt2->execute();
             
-            $stmt = $pdo->prepare($sql1);
+            $stmt = $this->pdo->prepare($sql1);
             
             if($stmt->execute()){
                 $stmt3->execute();
-                $pdo->commit();
+                $this->pdo->commit();
             }else{
-                $pdo->rollBack();
+                $this->pdo->rollBack();
             }
 
-            $pdo = null;
+            $this = null;
         */
     }
 
     public function alterarImagem($idatendido, $imagem)
     {
         $imagem = base64_encode($imagem);
-        try {
-            $pdo = Conexao::connect();
 
+        try {
             $sqlPessoa = "SELECT pessoa_id_pessoa FROM atendido WHERE idatendido = :idatendido";
-            $stmtPessoa = $pdo->prepare($sqlPessoa);
+            $stmtPessoa = $this->pdo->prepare($sqlPessoa);
             $stmtPessoa->bindParam(':idatendido', $idatendido, PDO::PARAM_INT);
             $stmtPessoa->execute();
             $id_pessoa = $stmtPessoa->fetch(PDO::FETCH_ASSOC)["pessoa_id_pessoa"] ?? null;
 
             $sql = "UPDATE pessoa SET imagem = :imagem WHERE id_pessoa = :pessoa_id_pessoa;";
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
             $stmt->bindValue(':pessoa_id_pessoa', $id_pessoa, PDO::PARAM_INT);
             $stmt->bindParam(':imagem', $imagem);
             $stmt->execute();
@@ -374,8 +356,8 @@ class AtendidoDAO
         $sql = 'update pessoa as p inner join atendido as a on p.id_pessoa=a.pessoa_id_pessoa set p.senha=:senha,p.nome=:nome, p.sobrenome=:sobrenome,p.cpf=:cpf,p.sexo=:sexo,p.email=:email,p.telefone=:telefone,data_nascimento=:data_nascimento,p.imagem=:imagem,p.cep=:cep,p.estado=:estado,p.cidade=:cidade,p.bairro=:bairro,p.logradouro=:logradouro,p.numero_endereco=:numero_endereco,p.complemento=:complemento,p.ibge=:ibge,p.registro_geral=:registro_geral,p.orgao_emissor=:orgao_emissor,p.data_expedicao=:data_expedicao,p.nome_pai=:nome_pai,p.nome_mae=:nome_mae,p.intTipo_sanguineo=:intTipo_sanguineo,i.nome_contato_urgente=:nome_contato_urgente,i.strTelefone_contato_urgente_1=:strTelefone_contato_urgente_1,i.strTelefone_contato_urgente_2=:strTelefone_contato_urgente_2,i.strTelefone_contato_urgente_3=:strTelefone_contato_urgente_3,i.observacao=:observacao,i.certidao_nascimento=:certidao,i.curatela=:curatela,i.inss=:inss,i.loas=:loas,i.bpc=:bpc,i.funrural=:funrural,i.saf=:saf,i.sus=:sus,i.certidao_casamento=:certidao_casamento,i.ctps=:ctps,i.titulo=:titulo where a.pessoa_id_pessoa=:id_pessoa';
 
         $sql = str_replace("'", "\'", $sql);
-        $pdo = Conexao::connect();
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        
+        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         $nome = $atendido->getNome();
         $sobrenome = $atendido->getSobrenome();
@@ -385,7 +367,7 @@ class AtendidoDAO
         $telefone = $atendido->getTelefone();
         $nascimento = $atendido->getDataNascimento();
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
 
         $stmt->bindValue(':nome', $nome);
         $stmt->bindValue(':sobrenome', $sobrenome);
@@ -403,9 +385,8 @@ class AtendidoDAO
         }
 
         $atendidos = array();
-        $pdo = Conexao::connect();
 
-        $consulta = $pdo->prepare("SELECT p.nome,p.sobrenome,p.cpf,p.telefone,a.idatendido FROM pessoa p INNER JOIN atendido a 
+        $consulta = $this->pdo->prepare("SELECT p.nome,p.sobrenome,p.cpf,p.telefone,a.idatendido FROM pessoa p INNER JOIN atendido a 
             ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.atendido_status_idatendido_status = ?");
 
         $consulta->bindParam(1, $status, PDO::PARAM_INT);
@@ -430,8 +411,8 @@ class AtendidoDAO
     public function listarTodos2()
     {
         $pessoas = array();
-        $pdo = Conexao::connect();
-        $consulta = $pdo->query("SELECT p.nome,p.sobrenome,p.cpf,i.id_pessoa FROM pessoa p INNER JOIN pessoa i ON p.id_pessoa = i.id_pessoa");
+        
+        $consulta = $this->pdo->query("SELECT p.nome,p.sobrenome,p.cpf,i.id_pessoa FROM pessoa p INNER JOIN pessoa i ON p.id_pessoa = i.id_pessoa");
 
         $x = 0;
         while ($linha = $consulta->fetch(PDO::FETCH_ASSOC)) {
@@ -459,10 +440,8 @@ class AtendidoDAO
 
     public function listar($id)
     {
-        $pdo = Conexao::connect();
-
         $sql = "SELECT a.idatendido AS id, a.idatendido, a.pessoa_id_pessoa, p.imagem,p.nome,p.sobrenome,p.cpf, p.sexo, p.email, p.telefone,p.data_nascimento, p.cep,p.estado,p.cidade,p.bairro,p.logradouro,p.numero_endereco,p.complemento,p.ibge,p.registro_geral,p.orgao_emissor,p.data_expedicao,p.nome_pai,p.nome_mae,p.tipo_sanguineo,p.cns, a.atendido_status_idatendido_status FROM pessoa p LEFT JOIN atendido a ON p.id_pessoa = a.pessoa_id_pessoa WHERE a.idatendido=:id";
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindParam(':id', $id);
 
         $stmt->execute();
@@ -481,8 +460,8 @@ class AtendidoDAO
     public function listarcpf()
     {
         $cpfs = array();
-        $pdo = Conexao::connect();
-        $consulta = $pdo->query("SELECT cpf from pessoa p INNER JOIN atendido a ON(p.id_pessoa=a.pessoa_id_pessoa)");
+        
+        $consulta = $this->pdo->query("SELECT cpf from pessoa p INNER JOIN atendido a ON(p.id_pessoa=a.pessoa_id_pessoa)");
         $x = 0;
         while ($linha = $consulta->fetch(PDO::FETCH_ASSOC)) {
             $cpfs[$x] = array('cpf' => $linha['cpf']);
@@ -492,12 +471,54 @@ class AtendidoDAO
         return json_encode($cpfs);
     }
 
+    public function buscarCpfPorId(int $idAtendido)
+    {
+        $sql = "SELECT p.cpf FROM atendido a
+                JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa
+                WHERE a.idatendido = :idatendido";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn();
+    }
+
+    public function cpfJaCadastrado(string $cpf, int $idAtendido): bool
+    {
+        $sql = "SELECT COUNT(*) FROM pessoa
+                WHERE cpf = :cpf
+                AND id_pessoa != (
+                    SELECT pessoa_id_pessoa FROM atendido
+                    WHERE idatendido = :idatendido
+                )";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':cpf', $cpf);
+        $stmt->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchColumn() > 0;
+    }
+
+    public function buscarDataExpedicaoPorId(int $idAtendido)
+    {
+        $sql = "SELECT p.data_expedicao FROM atendido a
+                JOIN pessoa p ON a.pessoa_id_pessoa = p.id_pessoa
+                WHERE a.idatendido = :idatendido";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+
     public function alterarInfPessoal($atendido)
     {
-        $pdo = Conexao::connect();
-
         $sql_id_pessoa = "SELECT pessoa_id_pessoa FROM atendido WHERE idatendido = :idatendido";
-        $stmt_id = $pdo->prepare($sql_id_pessoa);
+        $stmt_id = $this->pdo->prepare($sql_id_pessoa);
         $idAtendido = $atendido->getIdatendido();
         $stmt_id->bindValue(':idatendido', $idAtendido, PDO::PARAM_INT);
         $stmt_id->execute();
@@ -508,7 +529,7 @@ class AtendidoDAO
         }
 
         $sql_cpf_atual = "SELECT cpf FROM pessoa WHERE id_pessoa = :id_pessoa";
-        $stmt_cpf = $pdo->prepare($sql_cpf_atual);
+        $stmt_cpf = $this->pdo->prepare($sql_cpf_atual);
         $stmt_cpf->bindValue(':id_pessoa', $id_pessoa, PDO::PARAM_INT);
         $stmt_cpf->execute();
         $cpfAtual = $stmt_cpf->fetchColumn();
@@ -522,8 +543,6 @@ class AtendidoDAO
             email = :email,
             telefone = :telefone,
             data_nascimento = :data_nascimento,
-            nome_pai = :nome_pai,
-            nome_mae = :nome_mae,
             tipo_sanguineo = :tipo_sanguineo,
             cns = :cns";
 
@@ -534,13 +553,11 @@ class AtendidoDAO
             ':email' => $atendido->getEmail(),
             ':telefone' => $atendido->getTelefone(),
             ':data_nascimento' => $atendido->getDataNascimento(),
-            ':nome_pai' => $atendido->getNomePai(),
-            ':nome_mae' => $atendido->getNomeMae(),
             ':tipo_sanguineo' => $atendido->getTipoSanguineo(),
             ':cns' => ($cns !== '' ? $cns : null)
         ];
 
-        if ($cpfAtual === null || $cpfAtual === '') {
+        if ($cpfAtual === null || $cpfAtual === '' || $cpfAtual === 'Não informado') {
             $sql .= ", cpf = :cpf";
             $params[':cpf'] = $atendido->getCpf();
         }
@@ -548,9 +565,9 @@ class AtendidoDAO
         $sql .= " WHERE id_pessoa = :id_pessoa";
         $params[':id_pessoa'] = $id_pessoa;
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value);
+            $stmt->bindValue($key, $value, $value === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         }
 
         $stmt->execute();
@@ -565,24 +582,14 @@ class AtendidoDAO
 
             $sql = str_replace("'", "\'", $sql);
 
-            $pdo = Conexao::connect();
-            $stmt = $pdo->prepare($sql);
+            
+            $stmt = $this->pdo->prepare($sql);
 
             $cpf = $atendido->getCpf();
             $idatendido = $atendido->getIdatendido();
             $registro_geral = $atendido->getRegistroGeral();
             $orgao_emissor = $atendido->getOrgaoEmissor();
             $data_expedicao = $atendido->getDataExpedicao();
-
-            /*if(count($data_expedicao) <10){
-                $data_expedicao= null;
-            }*/
-
-            /* $cpf='065.123.587-16';
-            $idatendido=1;
-            $registro_geral='22.555.555-7';
-            $orgao_emissor='detram';
-            $data_expedicao='2003-11-28';*/
 
             $stmt->bindValue(':cpf', $cpf);
             $stmt->bindValue(':idatendido', $idatendido, PDO::PARAM_INT);
@@ -598,11 +605,9 @@ class AtendidoDAO
     {
         try {
             $sql = 'update pessoa as p inner join atendido as a on p.id_pessoa=a.pessoa_id_pessoa set cep=:cep,estado=:estado,cidade=:cidade,bairro=:bairro,logradouro=:logradouro,numero_endereco=:numero_endereco,complemento=:complemento,ibge=:ibge where idatendido=:idatendido';
-
             $sql = str_replace("'", "\'", $sql);
 
-            $pdo = Conexao::connect();
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
 
             $idatendido = $atendido->getIdatendido();
             $cep = $atendido->getCep();
@@ -633,21 +638,15 @@ class AtendidoDAO
     {
         try {
             $pessoa = array();
-            $pdo = Conexao::connect();
+            
             $sql = "SELECT sobrenome from pessoa WHERE cpf = :cpf";
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
             $stmt->bindParam(':cpf', $cpf);
             $stmt->execute();
             $linha = $stmt->fetch(PDO::FETCH_ASSOC);
-            // $x=0;
-            // while($linha = $consulta->fetch(PDO::FETCH_ASSOC)){
-            //     $pessoa[$x]=$linha['id_pessoa'];
-            //     $x++;
-            // }
         } catch (PDOException $e) {
             Util::tratarException($e);
         }
-        // return $pessoa;
         return $linha['sobrenome'];
     }
 
@@ -656,36 +655,25 @@ class AtendidoDAO
     {
         try {
             $pessoa = array();
-            $pdo = Conexao::connect();
+            
             $sql = "SELECT id_pessoa from pessoa WHERE cpf = :cpf";
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
             $stmt->bindParam(':cpf', $cpf);
             $stmt->execute();
             $linha = $stmt->fetch(PDO::FETCH_ASSOC);
-            // $x=0;
-            // while($linha = $consulta->fetch(PDO::FETCH_ASSOC)){
-            //     $pessoa[$x]=$linha['id_pessoa'];
-            //     $x++;
-            // }
         } catch (PDOException $e) {
             Util::tratarException($e);
         }
-        // return $pessoa;
         return $linha['id_pessoa'];
     }
 
     public function listarPessoaExistente($cpf)
     {
         try {
-
-            $pdo = Conexao::connect();
+ 
             $sql = "SELECT id_pessoa,nome,sobrenome,sexo,email,telefone,data_nascimento,cpf FROM `pessoa` WHERE cpf = :cpf";
-            // $cpf = '577.153.780-20';
-            // echo file_put_contents('ar.txt', $cpf);
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
             $stmt->bindParam(':cpf', $cpf);
-            // echo file_put_contents('ar.txt', $sql);
-
             $stmt->execute();
             $funcionario = array();
 
@@ -702,13 +690,9 @@ class AtendidoDAO
     {
         $sql = 'UPDATE atendido SET atendido_status_idatendido_status=:idStatus WHERE idatendido=:idAtendido';
 
-        $pdo = Conexao::connect();
-
-        $stmt = $pdo->prepare($sql);
-
+        $stmt = $this->pdo->prepare($sql);
         $stmt->bindParam(':idStatus', $idStatus);
         $stmt->bindParam(':idAtendido', $idAtendido);
-
         $stmt->execute();
     }
 }

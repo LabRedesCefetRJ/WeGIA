@@ -78,7 +78,7 @@ class MemorandoControle
     //Verifica memorando
     public function verificarMemorando()
     {
-        session_start();
+        iniciarSessaoWeb();
         $cpf_usuario = filter_var($_SESSION["usuario"], FILTER_SANITIZE_SPECIAL_CHARS);
         $assunto = filter_input(INPUT_POST, 'assunto', FILTER_SANITIZE_SPECIAL_CHARS);
         if ((!isset($assunto)) || (empty($assunto))) {
@@ -100,7 +100,7 @@ class MemorandoControle
     public function alterarIdStatusMemorando()
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         extract($_REQUEST);
@@ -146,7 +146,7 @@ class MemorandoControle
     public function buscarUltimoDespacho($id_memorando)
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+            iniciarSessaoWeb();
         }
         $memorandoDAO = new MemorandoDAO();
         $despacho = $memorandoDAO->buscarUltimoDespacho($id_memorando);
@@ -157,7 +157,7 @@ class MemorandoControle
     public function buscarIdStatusMemorando($id_memorando)
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+            iniciarSessaoWeb();
         }
         $memorandoDAO = new MemorandoDAO();
         $id = $memorandoDAO->buscarIdStatusMemorando($id_memorando);
@@ -168,7 +168,7 @@ class MemorandoControle
     public function issetMemorando($id_memorando)
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+            iniciarSessaoWeb();
         }
         $memorandoDAO = new MemorandoDAO();
         $isset = $memorandoDAO->issetMemorando($id_memorando);

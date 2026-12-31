@@ -8,7 +8,7 @@ class Csrf
     public static function generateToken(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         if (empty($_SESSION['csrf_token'])) {
@@ -33,7 +33,7 @@ class Csrf
     public static function validateToken(?string $token): bool
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+            iniciarSessaoWeb();
         }
 
         return isset($_SESSION['csrf_token']) &&
